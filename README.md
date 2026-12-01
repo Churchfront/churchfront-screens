@@ -7,6 +7,11 @@ screen in the room, the stage and the stream. It can be set up and run by talkin
 
 Made by [Churchfront](https://churchfront.com).
 
+## Download
+
+The signed, notarized app is free with a Churchfront account: [churchfront.com/churchfront-screens](https://churchfront.com/churchfront-screens/).
+It runs on Macs with Apple silicon (M1 or later), macOS 14 or later. Building from source is below.
+
 ## What it does
 
 - **Services:** songs, sermons, scripture and announcements in a service order, with arrangements, chord charts and
