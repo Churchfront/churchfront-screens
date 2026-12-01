@@ -25,7 +25,7 @@ Made by [Churchfront](https://churchfront.com).
 ## Requirements
 
 - macOS 14 or later.
-- To build: Xcode 16 or the matching Command Line Tools (Swift 6).
+- To build: Xcode 26 or the matching Command Line Tools (Swift 6.2, macOS 26 SDK).
 - Optional: Blackmagic Desktop Video for DeckLink output, NDI Tools for NDI.
 
 ## Building
