@@ -5,7 +5,8 @@ whether they are safe to run on a Sunday morning.
 
 ## Getting set up
 
-You need macOS 14 or later and Xcode 16 or the matching Command Line Tools (Swift 6).
+You need Xcode 26 or the matching Command Line Tools (Swift 6.2, macOS 26 SDK) to build. The app itself runs on macOS 14 and
+later; features that need macOS 26 (hearing the guide track, timing slides from audio) switch off on older systems.
 
 ```sh
 swift build                      # debug build, self-tests included
