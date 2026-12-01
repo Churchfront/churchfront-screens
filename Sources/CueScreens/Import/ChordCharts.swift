@@ -63,10 +63,11 @@ enum ChordCharts {
         return t.lowercased().filter { $0.isLetter || $0.isNumber }
     }
 
-    /// Where Churchfront keeps charts, for the file picker to start in.
+    /// The Chord Charts folder: the folder the operator last picked a chart from, else Documents/Chord Charts
+    /// when there is one. Searched for a song's chart, and where the file picker starts.
     static var defaultFolder: URL? {
-        let d = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/CloudStorage/Dropbox-Churchfront/04 Application Support/Chord Charts")
+        let picked = UserDefaults.standard.string(forKey: "chordChartsFolder").map { URL(fileURLWithPath: $0) }
+        let d = picked ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents/Chord Charts")
         return FileManager.default.fileExists(atPath: d.path) ? d : nil
     }
 }

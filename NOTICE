@@ -1,11 +1,15 @@
 Churchfront Screens
 Copyright 2026 Churchfront LLC
 
-This product includes the King James Version of the Bible, which is in the
-public domain (Resources/Bibles/KJV.json).
+This product includes the King James Version of the Bible
+(Resources/Bibles/KJV.json, from github.com/thiagobodruk/bible, en_kjv.json).
+The text is in the public domain in most countries. In the United Kingdom,
+rights in the King James Version are vested in the Crown and administered by
+Cambridge University Press; check those terms before distributing it there.
 
-NDI is a registered trademark of Vizrt NDI AB. The NDI runtime is not included;
-Churchfront Screens loads it at run time when it is installed.
+NDI is a registered trademark of Vizrt NDI AB (https://ndi.video). The NDI
+runtime is not included; Churchfront Screens loads the shared NDI runtime at
+run time when it is installed.
 
 Blackmagic, DeckLink and Desktop Video are trademarks of Blackmagic Design. The
 Desktop Video SDK is not included; see Vendor/DeckLinkSDK/README.md.

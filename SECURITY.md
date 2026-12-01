@@ -16,7 +16,13 @@ informed while we fix it, and credit you in the release notes if you would like.
 
 - Network control (RossTalk, TCP, UDP, OSC, HTTP and the presentation API) is off in a new library. Other computers
   are refused unless the operator allows them in Setup > Network, optionally by address.
+- Churchfront Sync and the Churchfront Tracks feed follow the same rule: an app found on the network by Bonjour is
+  connected only when its address passes that check (apps on this Mac always do). Changing the setting closes
+  connections it no longer allows.
+- Commands from the network can't put another app's window or a camera on screen, however they're worded; a macro or
+  text mapping the operator set up can.
 - The web remote needs a password from another computer and refuses requests from web pages in a browser.
 - The Claude connector talks to the app only on this Mac. It cannot open the app to the network, and it asks the
-  operator before deleting, streaming, or making a macro or slide send to a new address.
+  operator before deleting, streaming, reading a file outside the usual document folders (by any tool), following a
+  Churchfront Tracks address, or making a macro or slide send to a new address (HTTP, TCP, UDP, OSC or RossTalk).
 - Keys and passwords are kept in the macOS keychain, never in the library or the source.

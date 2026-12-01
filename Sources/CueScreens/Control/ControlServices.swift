@@ -50,6 +50,12 @@ final class ControlServices {
         let new = Store.shared.show.control
         guard let old = running else { apply(new); return }
         NetAccess.update(new)
+        if old.allowRemoteControl != new.allowRemoteControl || old.allowedHosts != new.allowedHosts {
+            // Narrowing who may connect also ends sessions that are already open.
+            for s in [rossTalk, tcp, udp, osc, http, presentationAPI] as [NetServer] { s.revalidate() }
+            PlaybackSync.shared.revalidate()
+            DirectorFeed.shared.revalidate()
+        }
         if old.midiEnabled != new.midiEnabled || old.midiSources != new.midiSources {
             new.midiEnabled ? startMIDI() : stopMIDI()
         }

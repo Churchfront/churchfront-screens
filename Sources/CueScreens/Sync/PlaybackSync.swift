@@ -65,6 +65,9 @@ final class PlaybackSync {
     @ObservationIgnored private var connections: [ObjectIdentifier: NWConnection] = [:]
     @ObservationIgnored private var names: [ObjectIdentifier: String] = [:]
     @ObservationIgnored private var outbound: Set<String> = []
+    /// Connections whose messages are acted on and that get what's on screen: ones that came in past
+    /// NetAccess, and ones we found by Bonjour once the address they reached passes NetAccess too.
+    @ObservationIgnored private var trusted: Set<ObjectIdentifier> = []
     @ObservationIgnored private var lastAutoIndex: Int?
     @ObservationIgnored private var positionAt = Date()
     @ObservationIgnored private var tick: Timer?
@@ -84,7 +87,7 @@ final class PlaybackSync {
             l.newConnectionHandler = { [weak self] c in
                 // Another computer only when the operator allowed control from other computers (NetAccess).
                 guard NetAccess.allows(c.endpoint) else { c.cancel(); return }
-                Task { @MainActor in self?.accept(c, name: nil) }
+                Task { @MainActor in self?.accept(c, name: nil, trusted: true) }
             }
             l.stateUpdateHandler = { [weak self] st in
                 Task { @MainActor in
@@ -114,7 +117,7 @@ final class PlaybackSync {
         udpSource?.cancel(); udpSource = nil
         browser?.cancel(); browser = nil
         for c in connections.values { c.cancel() }
-        connections = [:]; names = [:]; outbound = []; peers = []
+        connections = [:]; names = [:]; outbound = []; peers = []; trusted = []
         tick?.invalidate(); tick = nil
         DirectorFeed.shared.stop()
         status = "Off"
@@ -129,7 +132,7 @@ final class PlaybackSync {
                 for r in results {
                     guard case .service(let name, _, _, _) = r.endpoint, !self.outbound.contains(name) else { continue }
                     self.outbound.insert(name)
-                    self.accept(NWConnection(to: r.endpoint, using: .tcp), name: name)
+                    self.accept(NWConnection(to: r.endpoint, using: .tcp), name: name, trusted: false)
                 }
             }
         }
@@ -139,19 +142,34 @@ final class PlaybackSync {
 
     // MARK: Connections
 
-    private func accept(_ c: NWConnection, name: String?) {
+    /// `trusted`: it came in through the listener, which already asked NetAccess. A connection we opened to a
+    /// Bonjour service is judged once it's connected, by the address it reached: anyone on the network can
+    /// advertise a playback service, so the name alone proves nothing.
+    private func accept(_ c: NWConnection, name: String?, trusted: Bool) {
+        // A playback app or two is normal; a flood of connections is not.
+        guard connections.count < 32 else { c.cancel(); return }
         let id = ObjectIdentifier(c)
         connections[id] = c
         names[id] = name ?? Self.describe(c.endpoint)
+        if trusted { self.trusted.insert(id) }
         c.stateUpdateHandler = { [weak self] st in
             Task { @MainActor in
                 guard let self else { return }
                 switch st {
                 case .ready:
+                    if !self.trusted.contains(id) {
+                        guard NetAccess.allows(c) else {
+                            Live.shared.log("Sync: didn't connect to \(self.names[id] ?? "a playback app"), control from other computers is off or it isn't listed")
+                            c.cancel()
+                            return
+                        }
+                        self.trusted.insert(id)
+                    }
                     self.refreshPeers()
                     self.send(["v": 1, "type": "hello", "app": "CueScreens", "role": "slides"], on: c)
                 case .failed, .cancelled:
                     self.connections[id] = nil
+                    self.trusted.remove(id)
                     if let n = self.names.removeValue(forKey: id) { self.outbound.remove(n) }
                     self.refreshPeers()
                 default: break
@@ -168,11 +186,16 @@ final class PlaybackSync {
                 guard let self else { return }
                 var buf = buffer
                 if let data { buf.append(data) }
+                // Data can arrive before the ready handler has judged the connection; judge it here the same way.
+                let id = ObjectIdentifier(c)
+                if !self.trusted.contains(id), self.connections[id] != nil, NetAccess.allows(c) { self.trusted.insert(id) }
+                let ok = self.trusted.contains(id)
                 while let nl = buf.firstIndex(of: 0x0A) {
                     let line = buf[buf.startIndex..<nl]
                     buf.removeSubrange(buf.startIndex...nl)
-                    self.receive(Data(line), from: c)
+                    if ok { self.receive(Data(line), from: c) }
                 }
+                if buf.count > NetAccess.maxMessageBytes { c.cancel(); return }
                 if done || error != nil { c.cancel(); return }
                 self.read(c, buffer: buf)
             }
@@ -220,8 +243,17 @@ final class PlaybackSync {
         udpSource = src
     }
 
+    /// Drops connections the access settings no longer allow (Setup changed them).
+    func revalidate() {
+        for (id, c) in connections where c.state == .ready && !NetAccess.allows(c) {
+            trusted.remove(id)
+            Live.shared.log("Sync: disconnected \(names[id] ?? "a playback app"), no longer allowed by the access settings")
+            c.cancel()
+        }
+    }
+
     private func refreshPeers() {
-        peers = connections.keys.compactMap { id in connections[id]?.state == .ready ? names[id] : nil }.sorted()
+        peers = connections.keys.compactMap { id in connections[id]?.state == .ready && trusted.contains(id) ? names[id] : nil }.sorted()
     }
 
     private func send(_ obj: [String: Any], on c: NWConnection) {
@@ -233,7 +265,7 @@ final class PlaybackSync {
     /// Tells every connected app what is on screen, so a playback app can
     /// show it (and a second CueScreens can follow).
     private func broadcast(_ obj: [String: Any]) {
-        for c in connections.values where c.state == .ready { send(obj, on: c) }
+        for (id, c) in connections where c.state == .ready && trusted.contains(id) { send(obj, on: c) }
     }
 
     private static func describe(_ e: NWEndpoint) -> String {

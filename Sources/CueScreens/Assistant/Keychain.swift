@@ -46,6 +46,7 @@ enum Keychain {
     }
 
     static let anthropic = "anthropic-api-key"
+    static let webRemote = "web-remote-password"
     static let openAI = "openai-api-key"
 }
 

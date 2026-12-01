@@ -37,6 +37,9 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Connector/CueScreens.mcpb "$APP/Contents/Resources/"
 # Public domain Bibles (the KJV), read by the Bible tool.
 cp -R Resources/Bibles "$APP/Contents/Resources/"
+# The license and notices go with every copy (Apache 2.0, section 4); Settings, About opens them.
+cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
+cp NOTICE "$APP/Contents/Resources/NOTICE.txt"
 # Sign with an Apple Development identity when it is here, so macOS keeps
 # the camera and Local Network permissions across builds; ad hoc otherwise.
 IDENTITY=$(security find-identity -p codesigning -v 2>/dev/null | awk -F'"' '/Apple Development/ {print $2; exit}')

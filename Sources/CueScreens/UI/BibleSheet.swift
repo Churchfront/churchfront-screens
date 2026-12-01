@@ -125,7 +125,7 @@ enum BibleTools {
     nonisolated(unsafe) static let definitions: [[String: Any]] = [[
         "name": "bible", "eager_input_streaming": true,
         "description": """
-            The King James Version is built in (public domain). lookup returns the verses for a reference \
+            The King James Version is built in (public domain in most countries). lookup returns the verses for a reference \
             ("John 3:16", "Psalm 23", "1 Cor 13:4-7; Matthew 11:28-30"). slides makes a scripture presentation \
             (a slide per screenful, the reference on each), optionally added to the upcoming service or shown now. \
             For other translations the church provides the text.

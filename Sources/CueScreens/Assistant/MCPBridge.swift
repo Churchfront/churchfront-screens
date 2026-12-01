@@ -90,6 +90,8 @@ final class MCPBridge {
                     buf = Data(buf[buf.index(after: nl)...])
                     await self.handle(Data(line), on: c)
                 }
+                // A request can carry a whole manuscript, so the limit is generous; it only stops a line that never ends.
+                if buf.count > 64 << 20 { c.cancel(); return }
                 if done || error != nil { c.cancel() } else { self.receive(c, buffer: buf) }
             }
         }

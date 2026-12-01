@@ -23,7 +23,10 @@ else
 fi
 cp Design/Logo/mark-icon-1024.png "$STAGE/icon.png" && sips -Z 512 "$STAGE/icon.png" >/dev/null
 cp Connector/manifest.json "$STAGE/manifest.json"
+# The license and notices go with the connector too (Apache 2.0, section 4).
+cp LICENSE "$STAGE/LICENSE"
+cp NOTICE "$STAGE/NOTICE"
 rm -f Connector/CueScreens.mcpb
-(cd "$STAGE" && zip -qr -X "$OLDPWD/Connector/CueScreens.mcpb" manifest.json icon.png server)
+(cd "$STAGE" && zip -qr -X "$OLDPWD/Connector/CueScreens.mcpb" manifest.json icon.png server LICENSE NOTICE)
 rm -rf "$STAGE"
 echo "Built Connector/CueScreens.mcpb"

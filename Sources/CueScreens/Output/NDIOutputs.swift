@@ -33,7 +33,7 @@ final class NDIOutputs {
         }
         for (id, config) in wanted where outputs[id] == nil {
             guard NDIFeed.runtime != nil, let handle = (Self.prefix + config.name).withCString({ ndi_send_open($0) }) else {
-                lastError = "NDI isn't installed on this Mac. Install NDI Tools from ndi.video."
+                lastError = "NDI isn't installed on this Mac. Install the free NDI runtime from ndi.video (it comes with the NDI SDK for Apple)."
                 continue
             }
             let sink = NDISink(handle: handle)
