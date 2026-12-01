@@ -5,6 +5,8 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-01
+
 ### Added
 - MIDI note map: notes select playlists and items, fire slides, clear layers and run macros.
 - Presentation API: answers the requests documented for ProPresenter's network API on a port of its own, so
@@ -26,6 +28,7 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 - The packaged app and the Claude connector include LICENSE and NOTICE; Settings, About opens them. NOTICE gives the
   KJV text's source and says it isn't public domain in the United Kingdom.
 - CI runs the main self-test suite on every pull request.
+- Release builds no longer carry the path of the folder they were built in.
 
 ### Security
 - The new integrations are off in a new library, reach other computers only through Setup > Network, and can't be

@@ -16,12 +16,15 @@ final class Bible: @unchecked Sendable {
 
     init(resource: String) {
         var url = Bundle.main.url(forResource: resource, withExtension: "json", subdirectory: "Bibles")
+        #if DEBUG
         if url == nil {
-            // A development build runs from .build, next to the project's Resources.
+            // A development build runs from .build, next to the project's Resources. Debug only, so a release
+            // binary doesn't carry the path of the folder it was built in.
             let here = URL(fileURLWithPath: #filePath)
             url = here.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
                 .deletingLastPathComponent().appendingPathComponent("Resources/Bibles/\(resource).json")
         }
+        #endif
         if let url, let data = try? Data(contentsOf: url), let f = try? JSONDecoder().decode(File.self, from: data) {
             translation = f.translation; abbreviation = f.abbreviation
             // The source sets a space before some punctuation ("the LORD , all").
