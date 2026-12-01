@@ -43,13 +43,10 @@ const char *ndi_load(void) {
         "/usr/local/lib/libndi.dylib",
         "/Library/NDI SDK for Apple/lib/macOS/libndi.dylib",
         "/Library/Application Support/NewTek/NDI/libndi.dylib",
-        "/Applications/NDI Tools/NDI Virtual Input.app/Contents/Frameworks/libndi.dylib",
         "/Library/NDI/libndi.dylib",
-        // NDI Tools 6 ships no shared runtime on the Mac, only copies inside its own apps.
-        "/Applications/NDI Scan Converter.app/Contents/Frameworks/libndi.dylib",
-        "/Library/CoreMediaIO/Plug-Ins/DAL/NDIVideoOut.plugin/Contents/Frameworks/libndi.dylib",
-        "/Applications/NDI Router.app/Contents/Frameworks/NTFramework.framework/Versions/A/Frameworks/libndi.dylib",
-        "/Applications/NDI Video Monitor.app/Contents/Frameworks/libndi_advanced.dylib",
+        // Only the shared runtime NDI installs for other apps to load (docs.ndi.video, "Dynamic Loading of NDI
+        // Libraries"), never a copy inside one of NDI's own apps: those belong to that app, and one of them is
+        // the Advanced SDK, which has its own license.
     };
     for (unsigned i = 0; i < sizeof(paths) / sizeof(paths[0]); i++) {
         if (!paths[i]) continue;

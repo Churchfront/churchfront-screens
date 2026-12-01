@@ -559,6 +559,9 @@ struct ScreenRow: View {
                         Toggle("Alpha", isOn: Binding(get: { a }, set: { screen.output = .ndi(name: n, alpha: $0) })).toggleStyle(.checkbox)
                         Text(NDIFeed.runtime == nil ? "NDI isn't installed on this Mac" : "Appears as \"\(NDIOutputs.prefix)\(n)\"")
                             .font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
+                        // NDI's license asks for a link to ndi.video wherever NDI is offered.
+                        Link("NDI® at ndi.video", destination: URL(string: "https://ndi.video")!)
+                            .font(Signal.mono(11))
                     }
                 }
                 // Every screen goes to CueLights on this Mac unless turned off here.

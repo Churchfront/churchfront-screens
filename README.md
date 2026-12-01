@@ -26,7 +26,7 @@ Made by [Churchfront](https://churchfront.com).
 
 - macOS 14 or later.
 - To build: Xcode 26 or the matching Command Line Tools (Swift 6.2, macOS 26 SDK).
-- Optional: Blackmagic Desktop Video for DeckLink output, NDI Tools for NDI.
+- Optional: Blackmagic Desktop Video for DeckLink output, and the NDI runtime from [ndi.video](https://ndi.video) (it comes with the free NDI SDK for Apple) for NDI. NDI® is a registered trademark of Vizrt NDI AB.
 
 ## Building
 
@@ -37,7 +37,7 @@ Tools/make_app.sh release        # makes "Release/Churchfront Screens.app"
 
 Blackmagic DeckLink output needs Blackmagic's Desktop Video SDK headers, which are not included. See
 [`Vendor/DeckLinkSDK/README.md`](Vendor/DeckLinkSDK/README.md). Without them the app builds and runs, and DeckLink
-screens report that output is not built in. NDI is loaded at run time when NDI Tools or the NDI SDK is installed.
+screens report that output is not built in. NDI is loaded at run time from the shared NDI runtime when it is installed ([ndi.video](https://ndi.video)).
 
 When developing, point the app at a throwaway library so it never touches a real one:
 

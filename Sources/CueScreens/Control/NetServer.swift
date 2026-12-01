@@ -136,6 +136,17 @@ class NetServer: @unchecked Sendable {
         order.removeAll { $0 == key }
     }
 
+    /// Closes every open connection the access settings no longer allow, so turning off control from other
+    /// computers (or taking an address off the list) ends sessions that are already connected.
+    func revalidate() {
+        queue.async {
+            for c in Array(self.connections.values) where !NetAccess.allows(c.endpoint) {
+                controlLog("\(self.name) closed \(NetServer.peer(c)): no longer allowed by the access settings")
+                self.close(c)
+            }
+        }
+    }
+
     /// Closes a connection. On queue.
     func close(_ c: NWConnection) {
         c.cancel()

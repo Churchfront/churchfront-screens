@@ -18,6 +18,11 @@ final class DirectorFeed {
     private var heard: [String: Date] = [:]                 // last message from each connection
     private var watchdog: Timer?
     private var followed = Set<String>()                    // connections that reached Director
+    /// Connections acted on: Director on this Mac and an address the operator typed (`pinned`), and ones found
+    /// by Bonjour once the address they reached passes NetAccess. Anyone on the network can advertise a show feed.
+    private var trusted = Set<String>()
+    private var pinned = Set<String>()
+    private var refused: [String: Date] = [:]               // Bonjour finds NetAccess turned away, retried after a while
     private var songs: [String: [String: Any]] = [:]       // Director's songs by id
     private var loadedID: String?
     private var mappedID: String?                           // the song whose map Sync has
@@ -106,8 +111,9 @@ final class DirectorFeed {
         // CUESCREENS_DIRECTOR_VIA_NETWORK=1 treats a Director on this Mac as another computer (tests the
         // Bonjour path two Macs take).
         let viaNetwork = ProcessInfo.processInfo.environment["CUESCREENS_DIRECTOR_VIA_NETWORK"] != nil
-        for (name, ep) in endpoints where (viaNetwork || name != here) && connections[name] == nil {
-            connect(NWConnection(to: ep, using: .tcp), name: name)
+        for (name, ep) in endpoints where (viaNetwork || name != here) && connections[name] == nil
+            && Date().timeIntervalSince(refused[name] ?? .distantPast) > 30 {
+            connect(NWConnection(to: ep, using: .tcp), name: name, pinned: false)
         }
         // A Director at an address set by hand: networks where Bonjour doesn't cross (separate VLANs).
         let addr = Store.shared.show.control.directorAddress.trimmingCharacters(in: .whitespaces)
@@ -115,7 +121,7 @@ final class DirectorFeed {
             lastAddressTry = Date()
             let parts = addr.split(separator: ":")
             let port = parts.count > 1 ? UInt16(parts[1]) ?? Self.port : Self.port
-            connect(NWConnection(host: NWEndpoint.Host(String(parts[0])), port: NWEndpoint.Port(rawValue: port)!, using: .tcp), name: addr)
+            connect(NWConnection(host: NWEndpoint.Host(String(parts[0])), port: NWEndpoint.Port(rawValue: port)!, using: .tcp), name: addr, pinned: true)
         }
         if viaNetwork { return }
         // Director on this Mac is tried on its fixed port whether or not Bonjour has seen it: browsing needs
@@ -123,7 +129,7 @@ final class DirectorFeed {
         // answers), and loopback needs none.
         if connections[here] == nil, Date().timeIntervalSince(lastLocalTry) > 4 {
             lastLocalTry = Date()
-            connect(NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: Self.port)!, using: .tcp), name: here)
+            connect(NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: Self.port)!, using: .tcp), name: here, pinned: true)
         }
     }
     private var lastLocalTry = Date.distantPast
@@ -138,17 +144,22 @@ final class DirectorFeed {
         browser?.cancel(); browser = nil
         watchdog?.invalidate(); watchdog = nil
         for c in connections.values { c.stateUpdateHandler = nil; c.cancel() }
-        connections = [:]; endpoints = [:]; heard = [:]; songs = [:]; loadedID = nil; mappedID = nil; linkedPresentation = nil; linkedTitle = nil
+        connections = [:]; endpoints = [:]; heard = [:]; trusted = []; pinned = []; refused = [:]; songs = [:]; loadedID = nil; mappedID = nil; linkedPresentation = nil; linkedTitle = nil
     }
 
-    private func connect(_ c: NWConnection, name: String) {
+    /// `pinned`: Director on this Mac, or the address the operator typed in Setup. Anything else is judged
+    /// once connected, by the address it reached.
+    private func connect(_ c: NWConnection, name: String, pinned: Bool) {
         connections[name] = c
         heard[name] = Date()
+        trusted.remove(name)
+        if pinned { self.pinned.insert(name); trusted.insert(name) } else { self.pinned.remove(name) }
         c.stateUpdateHandler = { [weak self, weak c] st in
             Task { @MainActor in
                 guard let self, let c, self.connections[name] === c else { return }
                 switch st {
                 case .ready:
+                    guard self.judge(c, name: name) else { return }
                     Live.shared.log("Churchfront Tracks: following \(name)")
                     self.followed.insert(name); self.publish()
                     // Director sends its show (songs and sections) to a station that says hello, and otherwise
@@ -156,6 +167,7 @@ final class DirectorFeed {
                     self.write(c, ["hello": ["role": "CueScreens", "name": Host.current().localizedName ?? "CueScreens", "version": 1]])
                 case .failed, .cancelled:
                     self.connections[name] = nil
+                    self.trusted.remove(name)
                     if self.followed.remove(name) != nil { self.publish() }
                 default: break
                 }
@@ -163,6 +175,34 @@ final class DirectorFeed {
         }
         c.start(queue: .main)
         read(c, name: name, buffer: Data())
+    }
+
+    /// Whether a connection is acted on. Pinned ones always are; a Bonjour find only when the address it
+    /// reached passes NetAccess, otherwise it's closed and left alone for a while.
+    private func judge(_ c: NWConnection, name: String) -> Bool {
+        if trusted.contains(name) { return true }
+        guard c.state == .ready else { return false }
+        if NetAccess.allows(c) { trusted.insert(name); return true }
+        if refused[name] == nil || Date().timeIntervalSince(refused[name]!) > 30 {
+            Live.shared.log("Churchfront Tracks: didn't follow \(name), control from other computers is off or it isn't listed")
+        }
+        refused[name] = Date()
+        c.stateUpdateHandler = nil
+        c.cancel()
+        if connections[name] === c { connections[name] = nil }
+        return false
+    }
+
+    /// Drops Bonjour-found connections the access settings no longer allow (Setup changed them).
+    func revalidate() {
+        for (name, c) in connections where !pinned.contains(name) && c.state == .ready && !NetAccess.allows(c) {
+            trusted.remove(name)
+            Live.shared.log("Churchfront Tracks: stopped following \(name), no longer allowed by the access settings")
+            c.stateUpdateHandler = nil
+            c.cancel()
+            connections[name] = nil
+            if followed.remove(name) != nil { publish() }
+        }
     }
 
     /// One message to Director, in its framing: a Swift enum as JSON, one per line.
@@ -178,10 +218,16 @@ final class DirectorFeed {
                 guard let self else { return }
                 var buf = buffer
                 if let data, !data.isEmpty { buf.append(data); if self.connections[name] === c { self.heard[name] = Date() } }
+                let ok = self.connections[name] === c && self.judge(c, name: name)
                 while let nl = buf.firstIndex(of: 0x0A) {
                     let line = buf[buf.startIndex..<nl]
                     buf = Data(buf[buf.index(after: nl)...])
-                    if !line.isEmpty { self.handle(Data(line)) }
+                    if ok, !line.isEmpty { self.handle(Data(line)) }
+                }
+                if buf.count > NetAccess.maxMessageBytes {
+                    c.cancel()
+                    if self.connections[name] === c { self.connections[name] = nil }
+                    return
                 }
                 if done || err != nil {
                     c.cancel()

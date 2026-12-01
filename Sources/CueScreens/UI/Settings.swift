@@ -872,6 +872,14 @@ struct GeneralSettings: View {
             PraiseChartsSettings()
             Section("About") {
                 Text(Notices.text).font(Signal.sans(11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                // The license and notices travel inside the app (Apache 2.0, section 4).
+                HStack(spacing: 16) {
+                    ForEach(["LICENSE", "NOTICE"], id: \.self) { f in
+                        if let url = Bundle.main.url(forResource: f, withExtension: "txt") {
+                            Button(f == "LICENSE" ? "License (Apache 2.0)" : "Notices") { NSWorkspace.shared.open(url) }.buttonStyle(.link)
+                        }
+                    }
+                }
             }
             Section("Keys") {
                 Text("Right, down or space: next slide. Left or up: previous. F1 clear all, F2 slide, F3 media, F4 overlays, F5 messages, F6 logo. C, V, B, P, T, E, I jump to Chorus, Verse, Bridge, Pre-Chorus, Tag, Ending, Intro. Command up and down change playlist item. Command 1 shows or hides screens.")
@@ -1012,7 +1020,8 @@ enum Notices {
         Renewed Vision. ProPresenter is a registered trademark of Renewed Vision, LLC; Churchfront Screens reads its files \
         only so churches can bring their own songs over. NDI is a registered trademark of Vizrt NDI AB. Planning Center, \
         PraiseCharts, MultiTracks, SongSelect and CCLI, YouTube, Facebook, Resi and Blackmagic Design are trademarks of their owners, \
-        named here only to say what Churchfront Screens works with. The King James Version text is in the public domain.
+        named here only to say what Churchfront Screens works with. The King James Version text is in the public domain \
+        in most countries; in the United Kingdom the Crown holds rights in it.
         """
 }
 

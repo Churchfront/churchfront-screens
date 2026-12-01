@@ -177,9 +177,19 @@ enum AssistantTools {
                 }
             }
         }
+        // A Director address typed in is trusted to drive the slides without NetAccess, so a new one needs a yes.
+        if name == "playback", let addr = (input["director_address"] as? String)?.trimmingCharacters(in: .whitespaces),
+           !addr.isEmpty, addr != Store.shared.show.control.directorAddress {
+            guard await confirm("Let Claude follow Churchfront Tracks at \(addr)? That computer will be able to change the slides.") else {
+                return Outcome(text: "The operator said no. Nothing was changed.", isError: true, summary: "Didn't set the Director address")
+            }
+        }
         let reads = name.hasPrefix("get_") || name.hasPrefix("search_") || ["read_document", "live", "open", "undo", "setup_tools"].contains(name)
-        if name == "read_document", let raw = input["path"] as? String, !DocumentText.isUsualPlace(raw) {
-            guard await confirm("Let Claude read \(raw)?") else {
+        // Every tool that reads a file's contents back to Claude asks first for anything outside the usual
+        // places (hidden folders, Library, system folders), whichever tool it goes through.
+        let unusual = readPaths(name, input).filter { !DocumentText.isUsualPlace($0) }
+        if !unusual.isEmpty {
+            guard await confirm("Let Claude read \(unusual.joined(separator: ", "))?") else {
                 return Outcome(text: "The operator said no.", isError: true, summary: "Didn't read it")
             }
         }
@@ -193,6 +203,19 @@ enum AssistantTools {
         Store.shared.revertConnectorChange(to: snapshot)
         return Outcome(text: "The operator said no to sending to \(added.joined(separator: ", ")). The change was undone.", isError: true,
                        summary: "Undid a change that sent off this Mac")
+    }
+
+    /// The files a tool call would read and hand back to Claude (as text, slides, a chart or timing).
+    static func readPaths(_ name: String, _ input: [String: Any]) -> [String] {
+        func one(_ k: String) -> [String] {
+            let v = (input[k] as? String ?? "").trimmingCharacters(in: .whitespaces)
+            return v.isEmpty ? [] : [v]
+        }
+        switch name {
+        case "read_document", "import_library", "attach_chord_chart": return one("path")
+        case "playback": return (input["paths"] as? [String] ?? []).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        default: return []
+        }
     }
 
     private static func runTool(_ name: String, _ input: [String: Any], confirm: (String) async -> Bool) async -> Outcome {
@@ -453,7 +476,7 @@ enum AssistantTools {
             var all = NDIFeed.shared.sources()
             if all.isEmpty { Thread.sleep(forTimeInterval: 1.5); all = NDIFeed.shared.sources() }
             guard let n = all.first(where: { want.isEmpty || $0.lowercased().contains(want) }) else {
-                throw ToolError(message: all.isEmpty ? (NDIFeed.runtime == nil ? "NDI isn't installed on this Mac." : "No NDI sources on the network yet.")
+                throw ToolError(message: all.isEmpty ? (NDIFeed.runtime == nil ? "NDI isn't installed on this Mac. The free NDI runtime is at ndi.video (it comes with the NDI SDK for Apple)." : "No NDI sources on the network yet.")
                                 : "No NDI source called \(want). There are: \(all.joined(separator: ", ")).")
             }
             return NDIFeed.ref(for: n)

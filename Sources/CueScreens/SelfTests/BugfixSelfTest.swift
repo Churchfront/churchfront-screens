@@ -4,6 +4,7 @@ import Foundation
 import AppKit
 import CoreImage
 import AVFoundation
+import Network
 
 /// Regression checks: CUESCREENS_BUGFIXTEST=<report.json> (or 1, which
 /// writes bugfix-report.json in the library) on a throwaway library (CUESCREENS_LIBRARY). Writes every
@@ -718,7 +719,11 @@ enum BugfixSelfTest {
         check("sec.documentsFree", DocumentText.isUsualPlace("~/Documents/Sermon.docx") && !DocumentText.isUsualPlace("~/Library/Keychains/x.txt"))
         let keep = store.show.control
         store.editShow { $0.control.allowRemoteControl = false; $0.control.allowedHosts = [] }
-        _ = await AssistantTools.run("set_object", ["kind": "control", "object": ["allowRemoteControl": true, "allowedHosts": ["1.2.3.4"]]]) { _ in true }
+        // The real call (a setting named control), with a harmless port change alongside, so the check proves the
+        // call reached the control settings and only the network keys were held back.
+        let aiTry = await AssistantTools.run("set_object", ["kind": "setting", "id": "control", "object": ["value": [
+            "allowRemoteControl": true, "allowedHosts": ["1.2.3.4"], "tcpPort": 57999]]]) { _ in true }
+        check("sec.aiControlCallApplied", !aiTry.isError && store.show.control.tcpPort == 57999)
         check("sec.aiCantOpenNetwork", !store.show.control.allowRemoteControl && store.show.control.allowedHosts.isEmpty)
         NetAccess.update(store.show.control)
         check("sec.loopbackAlways", NetAccess.allows(host: "127.0.0.1") && NetAccess.allows(host: "::1"))
@@ -748,8 +753,67 @@ enum BugfixSelfTest {
         PasswordGuard.reset()
         check("sec.remoteNoLocalStorage", !RemotePage.html.contains("localStorage.setItem"))
         check("names.ndiPrefix", NDIOutputs.prefix == "Churchfront Screens ")
+        await releaseReviewGuards(check)
         store.editShow { $0.control = keep }
         NetAccess.update(store.show.control)
+    }
+
+    /// The pre-release review's findings: every way around a guard gets the same answer as the direct way.
+    private static func releaseReviewGuards(_ check: (String, Bool) -> Void) async {
+        let store = Store.shared
+        store.editShow { $0.control.allowRemoteControl = false; $0.control.allowedHosts = [] }
+        NetAccess.update(store.show.control)
+
+        // Sync: a Bonjour service name proves nothing about who answers, so it is never trusted by name.
+        let service = NWConnection(to: .service(name: "Guard Test", type: "_cfplayback._tcp", domain: "local.", interface: nil), using: .tcp)
+        check("sec.serviceNameNotTrusted", !NetAccess.allows(service))
+        // This Mac's own network address counts as this Mac (Bonjour resolves an app here to it); others don't.
+        let mine = NetAccess.localAddresses().first { !NetAccess.isLoopback($0) && !$0.hasPrefix("fe80") }
+        check("sec.thisMacAddressLocal", mine.map { NetAccess.isThisMac($0) && NetAccess.allows(host: $0) } ?? true)
+        check("sec.otherAddressRefused", !NetAccess.isThisMac("203.0.113.5") && !NetAccess.allows(host: "203.0.113.5"))
+
+        // Network commands: a window or camera is refused however the command is worded.
+        let win = WindowFeed.ref(bundleID: "", app: "guard-test-app", title: "")
+        store.editShow { $0.media.append(win) }
+        let wrapped = "go to media \(win.id.uuidString)"
+        let parsed = CommandParser.parse(wrapped)
+        check("sec.wrapperParsesToWindow", parsed.contains(where: TextCommand.capturesThisMac))
+        check("sec.wrapperRefusedFromNetwork", !TextCommand.run(wrapped, source: "TCP") && !TextCommand.run("media\t\(win.id.uuidString)", source: "OSC"))
+        check("sec.otherCommandsStillWork", !CommandParser.parse("go to slide 1").contains(where: TextCommand.capturesThisMac))
+        store.editShow { $0.media.removeAll { $0.id == win.id } }
+
+        // Files: importing (or attaching a chart) from a hidden folder asks first, like reading does.
+        let hidden = FileManager.default.temporaryDirectory.appendingPathComponent(".guard-test-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: hidden, withIntermediateDirectories: true)
+        let note = hidden.appendingPathComponent("Guard Test Notes.txt")
+        try? "Line one of a harmless test file".write(to: note, atomically: true, encoding: .utf8)
+        let count = store.presentations.count
+        var importAsked = false
+        let imp = await AssistantTools.run("import_library", ["path": note.path]) { _ in importAsked = true; return false }
+        check("sec.importAsksOutsideUsualPlaces", importAsked && imp.isError && store.presentations.count == count)
+        var chartAsked = false
+        _ = await AssistantTools.run("attach_chord_chart", ["presentation": "anything", "path": note.path]) { _ in chartAsked = true; return false }
+        check("sec.chartAsksOutsideUsualPlaces", chartAsked)
+        try? FileManager.default.removeItem(at: hidden)
+
+        // Outbound: RossTalk is a destination like the rest, and a refused one leaves nothing behind.
+        check("sec.rossTalkIsDestination", Action.sendRossTalk(host: "10.0.0.9", port: 7788, command: "GPI 1").destination == "RossTalk 10.0.0.9:7788")
+        let ross: [String: Any] = ["name": "Ross Guard Test", "actions": [["sendRossTalk": ["host": "guard-test.invalid", "port": 7788, "command": "GPI 1"]]]]
+        var rossAsked = ""
+        let rossNo = await AssistantTools.run("set_object", ["kind": "macro", "object": ross]) { q in rossAsked = q; return false }
+        check("sec.rossTalkAsked", rossAsked.contains("RossTalk guard-test.invalid:7788"))
+        check("sec.rossTalkRefusedUndone", rossNo.isError && !store.show.macros.contains { $0.name == "Ross Guard Test" })
+
+        // The Director address is the operator's to set, or Claude's with a yes.
+        let dir = store.show.control.directorAddress
+        _ = await AssistantTools.run("set_object", ["kind": "setting", "id": "control", "object": ["value": ["directorAddress": "198.51.100.7"]]]) { _ in true }
+        check("sec.directorAddressOperatorOnly", store.show.control.directorAddress == dir)
+        var dirAsked = false
+        let dirNo = await AssistantTools.run("playback", ["action": "follow", "on": true, "director_address": "198.51.100.7"]) { _ in dirAsked = true; return false }
+        check("sec.directorAddressAsked", dirAsked && dirNo.isError && store.show.control.directorAddress == dir)
+
+        // Release tidy-up: no company folder baked in.
+        check("names.noCompanyChartFolder", !(ChordCharts.defaultFolder?.path.contains("Dropbox-Churchfront") ?? false))
     }
 
     private static func vocalFollower(_ check: (String, Bool) -> Void) {

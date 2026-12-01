@@ -105,7 +105,7 @@ final class Store {
             show = Defaults.show()
             showDirty = true
         }
-        show.control.remotePassword = UserDefaults.standard.string(forKey: "remotePassword") ?? ""
+        show.control.remotePassword = Self.loadRemotePassword()
         // Who may control this Mac from the network is this Mac's setting, not the library's: a library someone
         // shares can't open the app to their network. The first load keeps what the library had (older libraries
         // were reachable from the network), and from then on this Mac's setting wins.
@@ -613,7 +613,7 @@ final class Store {
         dirty = failed
         if showDirty && !showFileLocked {
             var copy = show
-            UserDefaults.standard.set(copy.control.remotePassword, forKey: "remotePassword")
+            Self.saveRemotePassword(copy.control.remotePassword)
             UserDefaults.standard.set(copy.control.allowRemoteControl, forKey: "allowRemoteControl")
             UserDefaults.standard.set(copy.control.allowedHosts, forKey: "allowedHosts")
             copy.control.remotePassword = ""
@@ -658,3 +658,28 @@ extension Store {
         return l
     }
 }
+
+// MARK: The web remote's password
+
+extension Store {
+    /// The web remote's password lives in the login keychain, like the API keys. One saved in the app's
+    /// preferences by an earlier version moves over on first load.
+    static func loadRemotePassword() -> String {
+        if let old = UserDefaults.standard.string(forKey: "remotePassword") {
+            if !old.isEmpty { Keychain.set(Keychain.webRemote, old) }
+            UserDefaults.standard.removeObject(forKey: "remotePassword")
+        }
+        let p = Keychain.get(Keychain.webRemote) ?? ""
+        savedRemotePassword = p
+        return p
+    }
+
+    /// Writes the keychain only when the password changed, since the library saves often.
+    static func saveRemotePassword(_ p: String) {
+        guard p != savedRemotePassword else { return }
+        Keychain.set(Keychain.webRemote, p)
+        savedRemotePassword = p
+    }
+}
+
+nonisolated(unsafe) private var savedRemotePassword: String?   // touched only from Store, on the main thread

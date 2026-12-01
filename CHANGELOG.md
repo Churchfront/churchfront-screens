@@ -18,6 +18,14 @@ All notable changes to Churchfront Screens are recorded here. The format follows
   Movies/Churchfront Screens, and NDI outputs appear as "Churchfront Screens <name>". A Mac with an existing
   CueScreens folder keeps using it, so no library or recording moves. NDI receivers set up for "CueScreens <name>"
   need to pick the new source name once.
+- NDI loads only the shared NDI runtime (installed from ndi.video; it comes with the free NDI SDK for Apple), not
+  copies inside NDI's own apps. A Mac with only NDI Tools needs the runtime installed once. Screen Setup links to
+  ndi.video next to the NDI output.
+- The Chord Charts folder is the folder last picked a chart from, or Documents/Chord Charts, instead of a fixed
+  company folder.
+- The packaged app and the Claude connector include LICENSE and NOTICE; Settings, About opens them. NOTICE gives the
+  KJV text's source and says it isn't public domain in the United Kingdom.
+- CI runs the main self-test suite on every pull request.
 
 ### Security
 - The new integrations are off in a new library, reach other computers only through Setup > Network, and can't be
@@ -26,6 +34,20 @@ All notable changes to Churchfront Screens are recorded here. The format follows
   password wrong five times in a minute is refused for a minute.
 - Churchfront Sync over UDP carries only playback position (song, section, transport). Cue and command messages,
   which act on the screens, need a TCP connection, since a UDP sender's address can be faked.
+- Apps found on the network by Bonjour (Churchfront Sync playback apps, Churchfront Tracks show feeds) are judged by
+  the address they reach, against Setup > Network, before anything they send is acted on or they get slide text.
+  Apps on this Mac always pass, whether Bonjour finds them on loopback or the Mac's own network address.
+- Changing Setup > Network closes open connections the new setting no longer allows (control ports, Sync and
+  Churchfront Tracks).
+- Network commands are refused when what they do would put another app's window or a camera on screen, however
+  they're worded ("go to camera", a media bin item, a canvas command). Macros and text mappings set up here still can.
+- Every connector tool that reads a file back to Claude (import, chord charts, audio timing, documents) asks first
+  for a path outside the usual document folders.
+- A macro or slide action Claude adds that sends RossTalk asks first, like HTTP, TCP, UDP and OSC. Every action type
+  now says whether it sends off this Mac, so a new one can't be missed.
+- The Churchfront Tracks address set by hand is the operator's setting; Claude can set it only with a yes.
+- Sync, Churchfront Tracks and connector messages have a size limit, and Sync takes at most 32 connections.
+- The web remote's password is kept in the keychain (moved from the app's preferences on first launch).
 - Release builds ignore the Planning Center test settings (`CUESCREENS_PCO_BASE`, `CUESCREENS_PCO_TOKEN`), so
   Planning Center credentials only ever go to Planning Center.
 

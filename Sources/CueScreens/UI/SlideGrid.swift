@@ -479,6 +479,7 @@ struct SlideGrid: View {
         panel.allowsOtherFileTypes = true
         if let d = ChordCharts.defaultFolder { panel.directoryURL = d }
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        UserDefaults.standard.set(url.deletingLastPathComponent().path, forKey: "chordChartsFolder")
         do { chordNote = try ChordCharts.attach(url, to: p).message }
         catch { chordNote = error.localizedDescription }
         Live.shared.log(chordNote ?? "")

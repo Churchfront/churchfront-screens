@@ -352,20 +352,30 @@ enum TextCommand {
     /// that would let anyone who can reach the port show the operator's mail or files to the room (security
     /// review). The operator still can, from Setup, a macro or the assistant.
     static let networkSources: Set<String> = ["TCP", "UDP", "OSC", "HTTP", "RossTalk", "Playback"]
-    static let localOnlyCommands: Set<String> = ["window", "app", "camera", "input"]
+
+    /// Puts another app's window or a camera on a layer. Judged on what a command does, not how it's
+    /// worded, so "go to camera", a media bin item that is a window, or a canvas command are refused alike.
+    static func capturesThisMac(_ a: Action) -> Bool {
+        switch a {
+        case .playMedia(let m): return m.kind == .window || m.kind == .camera
+        case .canvasMedia(_, let m): return m.map { $0.kind == .window || $0.kind == .camera } ?? false
+        default: return false
+        }
+    }
 
     @discardableResult
     static func run(_ line: String, source: String) -> Bool {
         let t = line.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return false }
-        if networkSources.contains(source),
-           let first = t.split(separator: " ").first.map({ $0.lowercased() }), localOnlyCommands.contains(first) {
-            ControlServices.shared.note(t, source: source, ok: false)
-            Live.shared.log("\(source): \"\(first)\" works only from this Mac")
-            return false
-        }
+        let fromNetwork = networkSources.contains(source)
+        // A text mapping is the operator's own (Setup), so it may show what it was set up to show.
         if ControlRouter.handle(.text(t), source: source) { ControlServices.shared.note(t, source: source, ok: true); return true }
         let actions = CommandParser.parse(t)
+        if fromNetwork, actions.contains(where: capturesThisMac) {
+            ControlServices.shared.note(t, source: source, ok: false)
+            Live.shared.log("\(source): windows and cameras go on screen only from this Mac (or a macro set up here)")
+            return false
+        }
         ControlServices.shared.note(t, source: source, ok: !actions.isEmpty)
         guard !actions.isEmpty else {
             Live.shared.log("\(source): unknown command \"\(t)\"")

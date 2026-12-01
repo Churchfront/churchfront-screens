@@ -5,8 +5,8 @@ import SwiftUI
 
 /// NDI in: any NDI source on the network (a camera,
 /// vMix, OBS, another CueScreens, another presentation app) on the media layer, like a
-/// camera. The NDI runtime is loaded when first needed, from NDI Tools or the
-/// NDI SDK.
+/// camera. The shared NDI runtime is loaded when first needed (installed from
+/// ndi.video; see NDIBridge.c for where it's looked for).
 final class NDIFeed: @unchecked Sendable {
     static let shared = NDIFeed()
 
@@ -80,7 +80,7 @@ final class NDIFeed: @unchecked Sendable {
 
     private func receive(_ name: String, _ gen: Int) {
         guard let recv = name.withCString({ ndi_recv_open($0) }) else {
-            Task { @MainActor in Live.shared.log("NDI isn't installed on this Mac. Install the free NDI Tools from ndi.video.") }
+            Task { @MainActor in Live.shared.log("NDI isn't installed on this Mac. Install the free NDI runtime from ndi.video (it comes with the NDI SDK for Apple).") }
             return
         }
         defer { ndi_recv_close(recv) }
