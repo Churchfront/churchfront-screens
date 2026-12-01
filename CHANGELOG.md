@@ -14,10 +14,20 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ### Changed
 - Self-tests are compiled into debug builds only.
+- The app's folders and NDI outputs use its name: a new library goes in Documents/Churchfront Screens, recordings in
+  Movies/Churchfront Screens, and NDI outputs appear as "Churchfront Screens <name>". A Mac with an existing
+  CueScreens folder keeps using it, so no library or recording moves. NDI receivers set up for "CueScreens <name>"
+  need to pick the new source name once.
 
 ### Security
 - The new integrations are off in a new library, reach other computers only through Setup > Network, and can't be
   switched on by the Claude connector.
+- The web remote keeps its password for the open tab only, not in the browser for good, and an address that gets the
+  password wrong five times in a minute is refused for a minute.
+- Churchfront Sync over UDP carries only playback position (song, section, transport). Cue and command messages,
+  which act on the screens, need a TCP connection, since a UDP sender's address can be faked.
+- Release builds ignore the Planning Center test settings (`CUESCREENS_PCO_BASE`, `CUESCREENS_PCO_TOKEN`), so
+  Planning Center credentials only ever go to Planning Center.
 
 ## 0.1.0
 

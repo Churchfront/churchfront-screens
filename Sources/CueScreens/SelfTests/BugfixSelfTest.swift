@@ -498,7 +498,7 @@ enum BugfixSelfTest {
         try? Data([1]).write(to: busy.appendingPathComponent("other file.txt"))
         check("214.isLibrary", LibraryLocation.isLibrary(src) && !LibraryLocation.isLibrary(empty))
         check("214.target.empty", LibraryLocation.moveTarget(in: empty) == empty)
-        check("214.target.busy", LibraryLocation.moveTarget(in: busy) == busy.appendingPathComponent("CueScreens"))
+        check("214.target.busy", LibraryLocation.moveTarget(in: busy) == busy.appendingPathComponent(LibraryLocation.folderName))
         let dest = LibraryLocation.moveTarget(in: busy)
         try? LibraryLocation.copyLibrary(from: src, to: dest)
         check("214.copied", LibraryLocation.isLibrary(dest) && fm.fileExists(atPath: dest.appendingPathComponent("Presentations/Song.json").path)
@@ -727,6 +727,27 @@ enum BugfixSelfTest {
         NetAccess.update(on)
         check("sec.allowListed", NetAccess.allows(host: "::ffff:192.168.1.20") && !NetAccess.allows(host: "192.168.1.21"))
         check("sec.networkNoWindow", !TextCommand.run("window Finder", source: "TCP") && !TextCommand.run("camera", source: "HTTP"))
+        // UDP sync can't act on the screens; its sender's address can be faked.
+        let beforeUDP = Live.shared.stageMessage
+        let udpCommand = try! JSONSerialization.data(withJSONObject: ["type": "command", "text": "stage UDP test"])
+        PlaybackSync.shared.receive(udpCommand, from: nil, overUDP: true)
+        check("sec.udpNoCommand", Live.shared.stageMessage == beforeUDP)
+        PlaybackSync.shared.receive(udpCommand, from: nil)          // the same message from this app itself does act
+        check("sec.syncCommandStillWorks", Live.shared.stageMessage == "UDP test")
+        Live.shared.perform(.hideStageMessage, source: "Test")
+        check("sec.udpConnectionOnly", PlaybackSync.connectionOnly == ["cue", "command"])
+        // The web remote: five wrong passwords from one address lock that address out, and nobody else.
+        PasswordGuard.reset()
+        for _ in 0..<PasswordGuard.limit { PasswordGuard.failed("192.168.1.30") }
+        check("sec.guessLockout", PasswordGuard.isLockedOut("::ffff:192.168.1.30") && !PasswordGuard.isLockedOut("192.168.1.31"))
+        check("sec.guessLockoutEnds", !PasswordGuard.isLockedOut("192.168.1.30", now: Date().addingTimeInterval(PasswordGuard.lockout + 1)))
+        PasswordGuard.reset()
+        for _ in 0..<(PasswordGuard.limit - 1) { PasswordGuard.failed("192.168.1.32") }
+        PasswordGuard.succeeded("192.168.1.32"); PasswordGuard.failed("192.168.1.32")
+        check("sec.guessResetOnSuccess", !PasswordGuard.isLockedOut("192.168.1.32"))
+        PasswordGuard.reset()
+        check("sec.remoteNoLocalStorage", !RemotePage.html.contains("localStorage.setItem"))
+        check("names.ndiPrefix", NDIOutputs.prefix == "Churchfront Screens ")
         store.editShow { $0.control = keep }
         NetAccess.update(store.show.control)
     }

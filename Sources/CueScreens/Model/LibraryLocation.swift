@@ -1,14 +1,35 @@
 import Foundation
 import AppKit
 
-/// Where the library lives. Documents/CueScreens unless the operator chose another folder
-/// (Settings, Library and Backups), saved as `libraryPath`. A chosen folder that isn't there at
-/// launch (a drive unplugged, a cloud folder not synced) is asked about, never replaced by an
-/// empty library.
+/// Where the library lives. Documents/Churchfront Screens unless the operator chose another folder
+/// (Settings, Library and Backups), saved as `libraryPath`. A Mac that already has Documents/CueScreens
+/// (the folder's earlier name) keeps using it, so an existing library is never moved or left behind.
+/// A chosen folder that isn't there at launch (a drive unplugged, a cloud folder not synced) is asked
+/// about, never replaced by an empty library.
 enum LibraryLocation {
     static let key = "libraryPath"
+    static let folderName = "Churchfront Screens"
+    static let earlierFolderName = "CueScreens"
+
+    /// The app's own folder inside `base` (Documents, Movies): the earlier CueScreens folder while one is there,
+    /// since it holds a library or recordings already, otherwise Churchfront Screens.
+    static func appFolder(in base: URL) -> URL {
+        let earlier = base.appendingPathComponent(earlierFolderName)
+        var isDir: ObjCBool = false
+        if FileManager.default.fileExists(atPath: earlier.path, isDirectory: &isDir), isDir.boolValue { return earlier }
+        return base.appendingPathComponent(folderName)
+    }
+
     static var defaultRoot: URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("CueScreens")
+        appFolder(in: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0])
+    }
+
+    /// "Documents/Churchfront Screens" (or the earlier name), for buttons and messages.
+    static var defaultName: String { "Documents/" + defaultRoot.lastPathComponent }
+
+    /// Recordings go in Movies, in the app's folder there.
+    static var recordingsFolder: URL {
+        appFolder(in: FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0])
     }
     static var chosen: String? { UserDefaults.standard.string(forKey: key) }
     static var isCustom: Bool { chosen != nil }
@@ -36,7 +57,7 @@ enum LibraryLocation {
             a.informativeText = "It's set to \(path), and that folder can't be found. It may be on a drive that's unplugged, or in a cloud folder that hasn't synced yet."
             a.addButton(withTitle: "Try Again")
             a.addButton(withTitle: "Choose…")
-            a.addButton(withTitle: "Use Documents/CueScreens")
+            a.addButton(withTitle: "Use \(defaultName)")
             a.addButton(withTitle: "Quit")
             switch a.runModal() {
             case .alertFirstButtonReturn:
@@ -75,10 +96,10 @@ enum LibraryLocation {
     }
 
     /// Where a move into `folder` puts the library: the folder itself when it's empty, else a
-    /// CueScreens folder inside it.
+    /// Churchfront Screens folder inside it.
     static func moveTarget(in folder: URL) -> URL {
         let items = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { !$0.hasPrefix(".") }
-        return items.isEmpty ? folder : folder.appendingPathComponent("CueScreens")
+        return items.isEmpty ? folder : folder.appendingPathComponent(folderName)
     }
 
     static func set(_ url: URL?) {

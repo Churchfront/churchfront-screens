@@ -38,7 +38,7 @@ struct BroadcastWorkspace: View {
     }
 
     private func revealRecordings() {
-        let dir = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0].appendingPathComponent("CueScreens")
+        let dir = LibraryLocation.recordingsFolder
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         NSWorkspace.shared.open(dir)
     }

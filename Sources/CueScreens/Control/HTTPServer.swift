@@ -35,6 +35,7 @@ struct HTTPResponse: Sendable {
         case 404: "Not Found"
         case 405: "Method Not Allowed"
         case 413: "Payload Too Large"
+        case 429: "Too Many Requests"
         default: "Error"
         }
     }
@@ -162,7 +163,14 @@ enum RemoteAPI {
             return .error(401, "set a remote password in Setup > Network to use the remote from another computer")
         }
         if !password.isEmpty {
-            guard constantTimeEqual(req.headers["x-password"] ?? "", password) else { return .error(401, "password required") }
+            if PasswordGuard.isLockedOut(req.peer) { return .error(429, "too many wrong passwords; try again in a minute") }
+            let given = req.headers["x-password"] ?? ""
+            guard constantTimeEqual(given, password) else {
+                // Only a wrong password counts; asking without one is how the remote learns it needs one.
+                if !given.isEmpty { PasswordGuard.failed(req.peer) }
+                return .error(401, "password required")
+            }
+            PasswordGuard.succeeded(req.peer)
         }
 
         switch (req.method, path) {
@@ -416,4 +424,44 @@ enum RemoteAPI {
         }
         return ["id": pl.id.uuidString, "name": pl.name, "items": items]
     }
+}
+
+/// Slows down guessing the remote password: five wrong passwords from one address within a minute lock that
+/// address out for a minute. Other addresses, and the right password from anywhere else, are unaffected.
+@MainActor
+enum PasswordGuard {
+    static let limit = 5
+    static let window: TimeInterval = 60
+    static let lockout: TimeInterval = 60
+
+    private static var misses: [String: [Date]] = [:]
+    private static var lockedUntil: [String: Date] = [:]
+
+    static func isLockedOut(_ peer: String, now: Date = Date()) -> Bool {
+        let key = NetAccess.normal(peer)
+        guard let until = lockedUntil[key] else { return false }
+        if until > now { return true }
+        lockedUntil[key] = nil
+        return false
+    }
+
+    static func failed(_ peer: String, now: Date = Date()) {
+        let key = NetAccess.normal(peer)
+        var recent = (misses[key] ?? []).filter { now.timeIntervalSince($0) < window }
+        recent.append(now)
+        if recent.count >= limit {
+            lockedUntil[key] = now.addingTimeInterval(lockout)
+            misses[key] = nil
+            controlLog("Web remote: too many wrong passwords from \(key); refused for a minute")
+        } else {
+            misses[key] = recent
+        }
+        if misses.count > 256 { misses = misses.filter { $0.value.contains { now.timeIntervalSince($0) < window } } }
+    }
+
+    static func succeeded(_ peer: String) {
+        misses[NetAccess.normal(peer)] = nil
+    }
+
+    static func reset() { misses = [:]; lockedUntil = [:] }
 }

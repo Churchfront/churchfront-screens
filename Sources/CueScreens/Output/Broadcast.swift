@@ -219,7 +219,7 @@ final class Broadcast {
     func startRecording() throws {
         guard !recording else { return }
         try ensurePipeline()
-        let dir = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0].appendingPathComponent("CueScreens")
+        let dir = LibraryLocation.recordingsFolder
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH.mm.ss"
         let url = dir.appendingPathComponent("\(screen?.name ?? "Program") \(f.string(from: Date())).mov")

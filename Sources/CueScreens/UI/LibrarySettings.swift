@@ -28,7 +28,7 @@ struct LibrarySettings: View {
                 HStack {
                     Button("Move Library…") { moveLibrary() }
                     Button("Open Another Library…") { openLibrary() }
-                    if LibraryLocation.isCustom { Button("Use Documents/CueScreens") { switchTo(nil, why: "use the library in Documents/CueScreens") } }
+                    if LibraryLocation.isCustom { Button("Use \(LibraryLocation.defaultName)") { switchTo(nil, why: "use the library in \(LibraryLocation.defaultName)") } }
                 }
                 Text("Slides and settings live here. Pictures, videos and sounds stay where they are (your media folders) and are linked, so the library stays small. A library in a OneDrive or Dropbox folder is copied off this Mac too; open it on one Mac at a time (Churchfront Screens warns if another has it open).")
                     .font(.caption).foregroundStyle(.secondary)
@@ -139,8 +139,9 @@ struct LibrarySettings: View {
 
     private func openLibrary() {
         guard let folder = pickFolder("Choose a folder with a Churchfront Screens library in it (or an empty folder for a new library)") else { return }
-        let target = LibraryLocation.isLibrary(folder) ? folder
-            : (LibraryLocation.isLibrary(folder.appendingPathComponent("CueScreens")) ? folder.appendingPathComponent("CueScreens") : folder)
+        // A library may be the folder itself or one inside it, under either name.
+        let inside = [LibraryLocation.folderName, LibraryLocation.earlierFolderName].map { folder.appendingPathComponent($0) }
+        let target = LibraryLocation.isLibrary(folder) ? folder : (inside.first(where: LibraryLocation.isLibrary) ?? folder)
         switchTo(target, why: LibraryLocation.isLibrary(target) ? "open the library in \(target.path)" : "start a new library in \(target.path)")
     }
 

@@ -15,7 +15,26 @@ enum PlanningCenter {
 
     struct Problem: LocalizedError { var message: String; var errorDescription: String? { message } }
 
-    static var base: String { ProcessInfo.processInfo.environment["CUESCREENS_PCO_BASE"] ?? "https://api.planningcenteronline.com" }
+    static let liveBase = "https://api.planningcenteronline.com"
+
+    /// Debug builds can point at the stand-in server (Tools/dev/pco_mock.py). A release build always talks to
+    /// Planning Center itself, so nothing in the environment can send a church's credentials somewhere else.
+    static var base: String {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["CUESCREENS_PCO_BASE"] ?? liveBase
+        #else
+        return liveBase
+        #endif
+    }
+
+    /// The stand-in server's "id:secret", debug builds only. A release build reads only the keychain.
+    static var testToken: [String]? {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["CUESCREENS_PCO_TOKEN"]?.split(separator: ":", maxSplits: 1).map(String.init)
+        #else
+        return nil
+        #endif
+    }
     static var signedIn: Bool { Keychain.get(appIDKey)?.isEmpty == false && Keychain.get(secretKey)?.isEmpty == false }
 
     static func save(appID: String, secret: String) {
@@ -26,8 +45,8 @@ enum PlanningCenter {
     // MARK: HTTP
 
     static func get(_ path: String) async throws -> [String: Any] {
-        // Tests pass a token for the stand-in server (Tools/dev/pco_mock.py) instead of touching the keychain.
-        let testToken = ProcessInfo.processInfo.environment["CUESCREENS_PCO_TOKEN"]?.split(separator: ":", maxSplits: 1).map(String.init)
+        // Debug tests pass a token for the stand-in server instead of touching the keychain.
+        let testToken = Self.testToken
         guard let id = testToken?.first ?? Keychain.get(appIDKey), let secret = (testToken?.count == 2 ? testToken?.last : nil) ?? Keychain.get(secretKey),
               !id.isEmpty, !secret.isEmpty else {
             throw Problem(message: "Planning Center isn't connected. Add a Personal Access Token in Settings, General, Planning Center.")
