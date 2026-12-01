@@ -10,6 +10,9 @@ import NDIBridge
 final class NDIOutputs {
     static let shared = NDIOutputs()
 
+    /// Every NDI output's source name starts with the app's name: "Churchfront Screens Front".
+    nonisolated static let prefix = "Churchfront Screens "
+
     private struct Config: Equatable { var name: String; var alpha: Bool }
     private final class Output {
         let config: Config, compositor: FrameCompositor, sink: NDISink
@@ -29,7 +32,7 @@ final class NDIOutputs {
             outputs[id] = nil; running[id] = nil
         }
         for (id, config) in wanted where outputs[id] == nil {
-            guard NDIFeed.runtime != nil, let handle = ("CueScreens " + config.name).withCString({ ndi_send_open($0) }) else {
+            guard NDIFeed.runtime != nil, let handle = (Self.prefix + config.name).withCString({ ndi_send_open($0) }) else {
                 lastError = "NDI isn't installed on this Mac. Install NDI Tools from ndi.video."
                 continue
             }

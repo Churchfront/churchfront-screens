@@ -80,7 +80,7 @@ final class PlaybackSync {
             let tcp = NWParameters.tcp
             tcp.allowLocalEndpointReuse = true
             let l = try NWListener(using: tcp, on: port)
-            l.service = NWListener.Service(name: Host.current().localizedName ?? "CueScreens", type: "_cfsync._tcp")
+            l.service = NWListener.Service(name: Host.current().localizedName ?? "Churchfront Screens", type: "_cfsync._tcp")
             l.newConnectionHandler = { [weak self] c in
                 // Another computer only when the operator allowed control from other computers (NetAccess).
                 guard NetAccess.allows(c.endpoint) else { c.cancel(); return }
@@ -212,7 +212,7 @@ final class PlaybackSync {
                 inet_ntop(AF_INET, &a, &text, socklen_t(INET_ADDRSTRLEN))
                 guard NetAccess.allows(host: String(cString: text)) else { continue }
                 let d = Data(buf[0..<n])
-                MainActor.assumeIsolated { self?.receive(d, from: nil) }
+                MainActor.assumeIsolated { self?.receive(d, from: nil, overUDP: true) }
             }
         }
         src.setCancelHandler { close(fd) }
@@ -244,9 +244,19 @@ final class PlaybackSync {
 
     // MARK: Messages
 
-    func receive(_ data: Data, from c: NWConnection?) {
+    /// Message types refused over UDP.
+    static let connectionOnly: Set<String> = ["cue", "command"]
+
+    /// `overUDP` marks a datagram from the network, as opposed to a TCP connection or this app itself.
+    func receive(_ data: Data, from c: NWConnection?, overUDP: Bool = false) {
         guard let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let type = obj["type"] as? String else { return }
+        // A UDP sender's address can be faked, so UDP carries only where the music is (song, section, position).
+        // Anything that acts on the screens directly ("cue", "command") must come over a TCP connection.
+        if overUDP, Self.connectionOnly.contains(type) {
+            Live.shared.log("Churchfront Sync: ignored a \(type) message sent over UDP; it needs a TCP connection")
+            return
+        }
         lastHeard = Date()
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss.SSS"
         let from = c.map { Self.describe($0.endpoint) } ?? "udp"

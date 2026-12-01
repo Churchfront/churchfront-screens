@@ -460,7 +460,7 @@ struct ScreenSetupView: View {
             (deckLink.devices.first { $0.index == i }?.name ?? "Blackmagic \(i + 1)") + " \(mode)" + (key ? ", fill and key" : "")
         case .decklinkFillKey(let f, let k, let mode):
             "fill on \(deckLink.name(f)), key on \(deckLink.name(k)) \(mode)"
-        case .ndi(let name, let alpha): "NDI as \"CueScreens \(name)\"" + (alpha ? " with alpha" : "")
+        case .ndi(let name, let alpha): "NDI as \"\(NDIOutputs.prefix)\(name)\"" + (alpha ? " with alpha" : "")
         case .decklinkGroup(let t): t.map { deckLink.name($0.device) }.joined(separator: " + ")
         }
     }
@@ -557,7 +557,7 @@ struct ScreenRow: View {
                         Text("NDI NAME").font(Signal.label).tracking(12 * 0.09).foregroundStyle(Signal.inkMuted).frame(width: 70, alignment: .leading)
                         TextField("", text: Binding(get: { n }, set: { screen.output = .ndi(name: $0, alpha: a) })).frame(width: 180)
                         Toggle("Alpha", isOn: Binding(get: { a }, set: { screen.output = .ndi(name: n, alpha: $0) })).toggleStyle(.checkbox)
-                        Text(NDIFeed.runtime == nil ? "NDI isn't installed on this Mac" : "Appears as \"CueScreens \(n)\"")
+                        Text(NDIFeed.runtime == nil ? "NDI isn't installed on this Mac" : "Appears as \"\(NDIOutputs.prefix)\(n)\"")
                             .font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
                     }
                 }

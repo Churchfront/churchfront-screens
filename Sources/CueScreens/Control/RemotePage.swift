@@ -119,8 +119,10 @@ button:active { transform: scale(.98); }
 
 <script>
 (function () {
+  // The password is kept for this tab only (sessionStorage), so it isn't left on a phone or a shared computer.
   var pw = '';
-  try { pw = localStorage.getItem('cuescreens.remote.password') || ''; } catch (e) {}
+  try { localStorage.removeItem('cuescreens.remote.password'); } catch (e) {}
+  try { pw = sessionStorage.getItem('cuescreens.remote.password') || ''; } catch (e) {}
   var $ = function (id) { return document.getElementById(id); };
   var shownID = '', shownMod = 0, liveIndex = -1, locked = false;
 
@@ -130,13 +132,14 @@ button:active { transform: scale(.98); }
     if (pw) opts.headers['X-Password'] = pw;
     return fetch(path, opts).then(function (r) {
       if (r.status === 401) { lock(); throw new Error('locked'); }
+      if (r.status === 429) { $('err').textContent = 'Too many wrong passwords. Wait a minute, then try again.'; lock(); throw new Error('locked'); }
       return r.json();
     });
   }
   function lock() { locked = true; $('pw').classList.add('show'); }
   function unlock() {
     pw = $('pwIn').value;
-    try { localStorage.setItem('cuescreens.remote.password', pw); } catch (e) {}
+    try { sessionStorage.setItem('cuescreens.remote.password', pw); } catch (e) {}
     locked = false; $('pw').classList.remove('show'); loadLists(); poll();
   }
   function cmd(c) {
