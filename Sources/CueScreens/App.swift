@@ -1,9 +1,8 @@
 import SwiftUI
 import AppKit
+import ScreensIdentity
 
-enum AppIdentity {
-    static let name = "Churchfront Screens"
-}
+typealias AppIdentity = ScreensIdentity.AppIdentity
 
 /// One executable, three jobs: the app; `--screens-engine`, which draws the outputs;
 /// and `--screens-guard`, which keeps the engine running.
@@ -49,7 +48,7 @@ struct CueScreensApp: App {
         .defaultSize(width: 1320, height: 860)
 
         // Help > CueScreens Help (the item only said help isn't available).
-        Window("Churchfront Screens Help", id: "help") {
+        Window("\(AppIdentity.name) Help", id: "help") {
             HelpView().preferredColorScheme(.dark)
         }
         .windowResizability(.contentSize)
@@ -123,7 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if !live.props.isEmpty { showing.append("overlays") }
             if live.message != nil { showing.append("a message") }
             let a = NSAlert()
-            a.messageText = "Quit Churchfront Screens?"
+            a.messageText = "Quit \(AppIdentity.name)?"
             a.informativeText = showing.isEmpty
                 ? "Your library is saved."
                 : "The screens are showing \(ListFormatter.localizedString(byJoining: showing)), and they'll go dark. Your library is saved."
@@ -136,7 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             quit.hasDestructiveAction = true
             a.window.defaultButtonCell = cancel.cell as? NSButtonCell
             cancel.setAccessibilityLabel("Cancel")
-            quit.setAccessibilityLabel("Quit Churchfront Screens")
+            quit.setAccessibilityLabel("Quit \(AppIdentity.name)")
             NSApp.activate(ignoringOtherApps: true)
             return a.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
         }
@@ -318,13 +317,13 @@ struct CueScreensCommands: Commands {
                 .keyboardShortcut("s")
         }
         CommandGroup(replacing: .help) {
-            Button("Churchfront Screens Help") { openWindow(id: "help") }
+            Button("\(AppIdentity.name) Help") { openWindow(id: "help") }
                 .keyboardShortcut("?", modifiers: [.command])
         }
         CommandGroup(replacing: .appTermination) {
-            Button("Relaunch Churchfront Screens") { ScreensEngineLink.relaunch() }
+            Button("Relaunch \(AppIdentity.name)") { ScreensEngineLink.relaunch() }
                 .keyboardShortcut("q", modifiers: [.command, .option])
-            Button("Quit Churchfront Screens") { NSApp.terminate(nil) }
+            Button("Quit \(AppIdentity.name)") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
         }
         CommandGroup(replacing: .newItem) {
@@ -440,8 +439,8 @@ struct HelpView: View {
     ]
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Churchfront Screens Help").font(Signal.sans(20, .bold))
-            Text("Ask Claude to do it for you: add Churchfront Screens to the Claude app (Settings, Connections, Add to Claude), then ask it to build a Sunday, fix a slide or change a look.")
+            Text("\(AppIdentity.name) Help").font(Signal.sans(20, .bold))
+            Text("Ask Claude to do it for you: add \(AppIdentity.name) to the Claude app (Settings, Connections, Add to Claude), then ask it to build a Sunday, fix a slide or change a look.")
                 .font(Signal.sans(13)).fixedSize(horizontal: false, vertical: true)
             Text("Keys").font(Signal.sans(13, .semibold)).foregroundStyle(Signal.inkMuted)
             Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 6) {
@@ -452,7 +451,7 @@ struct HelpView: View {
                     }
                 }
             }
-            Text("Closed an output window? Screens, Reopen Output Windows brings it back. Closed the operator window? Window, Churchfront Screens brings it back.")
+            Text("Closed an output window? Screens, Reopen Output Windows brings it back. Closed the operator window? Window, \(AppIdentity.name) brings it back.")
                 .font(Signal.sans(12)).foregroundStyle(Signal.inkMuted).fixedSize(horizontal: false, vertical: true)
             Link("Churchfront support: churchfront.com", destination: URL(string: "https://churchfront.com")!)
                 .font(Signal.sans(13, .semibold))

@@ -91,7 +91,7 @@ int ndi_sources(char *names, int max, int timeout_ms) {
     return count;
 }
 
-void *ndi_recv_open(const char *source_name) {
+void *ndi_recv_open(const char *source_name, const char *receiver_name) {
     if (!ndi_load()) return NULL;
     recv_create_v3_t rc;
     memset(&rc, 0, sizeof(rc));
@@ -99,7 +99,7 @@ void *ndi_recv_open(const char *source_name) {
     rc.color_format = 0;        // BGRX or BGRA
     rc.bandwidth = 100;         // highest
     rc.allow_video_fields = false;
-    rc.p_ndi_recv_name = "Churchfront Screens";
+    rc.p_ndi_recv_name = receiver_name;
     return f_recv_create_v3(&rc);
 }
 
