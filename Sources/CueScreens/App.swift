@@ -1,6 +1,10 @@
 import SwiftUI
 import AppKit
 
+enum AppIdentity {
+    static let name = "Churchfront Screens"
+}
+
 /// One executable, three jobs: the app; `--screens-engine`, which draws the outputs;
 /// and `--screens-guard`, which keeps the engine running.
 @main
@@ -19,7 +23,7 @@ struct CueScreensApp: App {
     init() { Migration.runOnce() }
 
     var body: some Scene {
-        Window("Churchfront Screens", id: "main") {
+        Window(AppIdentity.name, id: "main") {
             MainView()
                 .connectorConfirmations()   // claude asks before deleting
                 .preferredColorScheme(.dark)
@@ -158,7 +162,7 @@ enum WindowSize {
     static func fitOnFirstLaunch() {
         let key = "fittedToScreen"
         guard !UserDefaults.standard.bool(forKey: key) || ProcessInfo.processInfo.environment["CUESCREENS_FIT"] != nil,
-              let w = NSApp.windows.first(where: { $0.title == "Churchfront Screens" }),
+              let w = NSApp.windows.first(where: { $0.title == AppIdentity.name }),
               let screen = w.screen ?? NSScreen.main else { return }
         w.setFrame(screen.visibleFrame, display: true, animate: false)
         UserDefaults.standard.set(true, forKey: key)
@@ -199,7 +203,7 @@ final class KeyControl {
             return false
         }
         // Only the operator window drives slides, not Settings or a sheet.
-        guard e.window?.title == "Churchfront Screens" || e.window?.identifier?.rawValue.hasPrefix("main") == true else { return false }
+        guard e.window?.title == AppIdentity.name || e.window?.identifier?.rawValue.hasPrefix("main") == true else { return false }
         let live = Live.shared
         if [51, 117].contains(e.keyCode), e.modifierFlags.intersection([.shift, .option, .control]).isEmpty {
             return slideCommand("delete", in: e.window)                                 // Delete, Forward Delete
@@ -255,7 +259,7 @@ final class KeyControl {
     /// A slide grid command, from a key or the Edit menu: "c" copy, "x" cut, "v" paste, "d" duplicate, "delete".
     /// False when the slide grid isn't what the operator is working in, so the command goes on to whatever is.
     func slideCommand(_ key: String, in window: NSWindow?) -> Bool {
-        guard window?.title == "Churchfront Screens" || window?.identifier?.rawValue.hasPrefix("main") == true else { return false }
+        guard window?.title == AppIdentity.name || window?.identifier?.rawValue.hasPrefix("main") == true else { return false }
         let ui = UIState.shared
         guard !ui.editing, let pid = ui.presentationID, let p = Store.shared.presentation(pid) else { return false }
         // The selection only counts while it is still in the open presentation.
@@ -305,7 +309,7 @@ struct CueScreensCommands: Commands {
         CommandGroup(replacing: .saveItem) {
             Button("Close Window") {
                 guard let w = NSApp.keyWindow else { return }
-                if w.title == "Churchfront Screens" || w.identifier?.rawValue.hasPrefix("main") == true { NSSound.beep(); return }
+                if w.title == AppIdentity.name || w.identifier?.rawValue.hasPrefix("main") == true { NSSound.beep(); return }
                 w.performClose(nil)
             }
             .keyboardShortcut("w")

@@ -5,6 +5,9 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+### Changed
+- Use one application name for the operator window and the commands that find it.
+
 ## 0.2.0 - 2026-12-01
 
 ### Added

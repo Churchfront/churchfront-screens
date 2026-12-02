@@ -62,7 +62,8 @@ enum MacKeysSelfTest {
             }
 
             // Slide grid: Delete, undo, Cut, Paste.
-            let window = NSApp.windows.first { $0.title == "Churchfront Screens" }
+            let window = NSApp.windows.first { $0.title == AppIdentity.name }
+            check("operator window uses the application name", window?.title == "Churchfront Screens")
             if let p = store.presentations.first(where: { $0.groups.contains { $0.slides.count >= 2 } }), let window {
                 ui.editing = false
                 ui.presentationID = p.id
