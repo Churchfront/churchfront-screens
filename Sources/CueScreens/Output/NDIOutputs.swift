@@ -11,7 +11,7 @@ final class NDIOutputs {
     static let shared = NDIOutputs()
 
     /// Every NDI output's source name starts with the app's name: "Churchfront Screens Front".
-    nonisolated static let prefix = "Churchfront Screens "
+    nonisolated static let prefix = "\(AppIdentity.name) "
 
     private struct Config: Equatable { var name: String; var alpha: Bool }
     private final class Output {

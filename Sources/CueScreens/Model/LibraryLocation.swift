@@ -53,7 +53,7 @@ enum LibraryLocation {
         if isEngine || isTest || !Thread.isMainThread { return url }
         while true {
             let a = NSAlert()
-            a.messageText = "Your Churchfront Screens library isn't where it was"
+            a.messageText = "Your \(AppIdentity.name) library isn't where it was"
             a.informativeText = "It's set to \(path), and that folder can't be found. It may be on a drive that's unplugged, or in a cloud folder that hasn't synced yet."
             a.addButton(withTitle: "Try Again")
             a.addButton(withTitle: "Choose…")
@@ -64,7 +64,7 @@ enum LibraryLocation {
                 if FileManager.default.fileExists(atPath: path) { return url }
             case .alertSecondButtonReturn:
                 let panel = NSOpenPanel()
-                panel.message = "Choose the folder your Churchfront Screens library is in"
+                panel.message = "Choose the folder your \(AppIdentity.name) library is in"
                 panel.canChooseFiles = false; panel.canChooseDirectories = true
                 if panel.runModal() == .OK, let u = panel.url {
                     UserDefaults.standard.set(u.path, forKey: key)
@@ -145,7 +145,7 @@ enum LibraryLock {
         if env["CUESCREENS_ENGINE"] != nil || env.keys.contains(where: { $0.hasPrefix("CUESCREENS_") && $0.hasSuffix("TEST") }) { return true }
         if let h = otherHolder(root), Thread.isMainThread {
             let a = NSAlert()
-            a.messageText = "This library is open on \(h.host == host ? "another copy of Churchfront Screens on this Mac" : h.host)"
+            a.messageText = "This library is open on \(h.host == host ? "another copy of \(AppIdentity.name) on this Mac" : h.host)"
             a.informativeText = "If both save, one will write over the other's changes. Open it without saving here, or open it anyway if \(h.host == host ? "that copy" : h.host) is finished with it."
             a.addButton(withTitle: "Open Without Saving")
             a.addButton(withTitle: "Open Anyway")

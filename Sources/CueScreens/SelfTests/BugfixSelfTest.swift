@@ -753,6 +753,7 @@ enum BugfixSelfTest {
         PasswordGuard.reset()
         check("sec.remoteNoLocalStorage", !RemotePage.html.contains("localStorage.setItem"))
         check("names.ndiPrefix", NDIOutputs.prefix == "Churchfront Screens ")
+        check("names.remoteTitle", RemotePage.html.contains("<title>\(AppIdentity.name) Remote</title>"))
         await releaseReviewGuards(check)
         store.editShow { $0.control = keep }
         NetAccess.update(store.show.control)
