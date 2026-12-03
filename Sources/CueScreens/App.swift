@@ -32,9 +32,11 @@ struct CueScreensApp: App {
         Window("Screen Setup", id: "screens") {
             ScreenSetupView()
                 .preferredColorScheme(.dark)
-                .frame(minWidth: 860, minHeight: 640)
+                // Wider than this the screen cards just stretch; taller is fine (more screens without scrolling).
+                .frame(minWidth: 860, maxWidth: 1120, minHeight: 640)
         }
         .defaultSize(width: 1040, height: 820)
+        .windowResizability(.contentSize)
 
         // Looks, Themes and Stage, side by side in their own window.
         Window("Looks, Themes and Stage", id: "design") {
