@@ -41,7 +41,7 @@ enum Signal {
     static let rXS: CGFloat = 2, rSM: CGFloat = 4, rMD: CGFloat = 6, rLG: CGFloat = 10
     static let controlSM: CGFloat = 28, controlMD: CGFloat = 36, controlLG: CGFloat = 44
 
-    // Type. Figtree only; system monospace for data.
+    // Type. Figtree only (bundled, see BundledFonts); system monospace for data.
     static func sans(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font { .custom("Figtree", size: size).weight(weight) }
     static let title = sans(28, .bold)          // ALL CAPS, five words at most
     static let heading = sans(20, .bold)
@@ -72,6 +72,25 @@ enum Brand {
     static let live = Signal.accent
     static func font(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font { Signal.sans(size, weight) }
     static func mono(_ size: CGFloat, _ weight: Font.Weight = .medium) -> Font { Signal.mono(size, weight) }
+}
+
+/// Figtree ships in the app (Resources/Fonts, SIL OFL 1.1) and is registered for this process only,
+/// so the UI, themes and graphics don't fall back to the system font on a Mac without it.
+enum BundledFonts {
+    static func register() {
+        var dir = Bundle.main.url(forResource: "Fonts", withExtension: nil)
+        #if DEBUG
+        if dir == nil {
+            // A development build runs from .build, next to the project's Resources (as Bible does).
+            dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources/Fonts")
+        }
+        #endif
+        guard let dir, let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return }
+        for url in files where url.pathExtension == "ttf" {
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
+    }
 }
 
 /// Eyebrow: 11px, bold, ALL CAPS, tracked 0.14em. Accent by default.
