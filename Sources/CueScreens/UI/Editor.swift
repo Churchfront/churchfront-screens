@@ -185,7 +185,7 @@ struct EditorView: View {
     }
 
     @ViewBuilder private var headerIdentity: some View {
-        TextField("Name", text: p.name).textFieldStyle(.plain).font(Brand.font(18, .bold)).frame(minWidth: 180, maxWidth: 280)
+        TextField(L10n.t("Name"), text: p.name).textFieldStyle(.plain).font(Brand.font(18, .bold)).frame(minWidth: 180, maxWidth: 280)
         if !full && !asText { summaryMenu } else { headerPickers }
     }
 
@@ -195,20 +195,20 @@ struct EditorView: View {
         let arr = pr.arrangements.first { $0.id == pr.arrangementID }?.name
         let parts: [String] = [pr.kind.title, store.baseTheme(for: pr).name] + (pr.arrangements.isEmpty ? [] : [arr ?? "As written"])
         return Menu {
-            Picker("Type", selection: Binding(get: { pr.kind }, set: { k in
+            Picker(L10n.t("Type"), selection: Binding(get: { pr.kind }, set: { k in
                 p.wrappedValue.kind = k
                 if k == .announcement { p.wrappedValue.loops = true }
             })) {
                 ForEach(PresentationKind.allCases, id: \.self) { Label($0.title, systemImage: $0.icon).tag($0) }
             }
-            Picker("Theme", selection: Binding(get: { pr.themeID }, set: { p.wrappedValue.themeID = $0 })) {
+            Picker(L10n.t("Theme"), selection: Binding(get: { pr.themeID }, set: { p.wrappedValue.themeID = $0 })) {
                 Text("\(pr.kind.plural) theme (\(store.typeTheme(pr.kind)?.name ?? store.defaultTheme.name))").tag(UUID?.none)
                 Divider()
                 ForEach(store.show.themes) { Text($0.name).tag(Optional($0.id)) }
             }
             if !pr.arrangements.isEmpty {
-                Picker("Arrangement", selection: p.arrangementID) {
-                    Text("Groups as written").tag(UUID?.none)
+                Picker(L10n.t("Arrangement"), selection: p.arrangementID) {
+                    Text(L10n.t("Groups as written")).tag(UUID?.none)
                     ForEach(pr.arrangements) { Text($0.name).tag(Optional($0.id)) }
                 }
             }
@@ -220,7 +220,7 @@ struct EditorView: View {
             .font(Signal.sans(11, .medium)).foregroundStyle(Signal.inkMuted)
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-        .help("Type, theme and arrangement")
+        .help(L10n.t("Type, theme and arrangement"))
     }
 
     @ViewBuilder private var headerPickers: some View {
@@ -230,15 +230,15 @@ struct EditorView: View {
         })) {
             ForEach(PresentationKind.allCases, id: \.self) { Label($0.title, systemImage: $0.icon).tag($0) }
         }.labelsHidden().frame(width: 150)
-            .help("The type: announcements play on the Announcements layer, everything else on the Slide layer")
+            .help(L10n.t("The type: announcements play on the Announcements layer, everything else on the Slide layer"))
         ThemePicker(presentation: p.wrappedValue) { p.wrappedValue.themeID = $0 }.frame(width: 220)
     }
 
     @ViewBuilder private var headerSettings: some View {
         // The header asks only what this type uses.
         if p.wrappedValue.kind == .announcement || p.wrappedValue.loops {
-            Toggle("Loop", isOn: p.loops).toggleStyle(.checkbox).fixedSize()
-                .help("Go back to the first slide after the last one")
+            Toggle(L10n.t("Loop"), isOn: p.loops).toggleStyle(.checkbox).fixedSize()
+                .help(L10n.t("Go back to the first slide after the last one"))
         }
         if p.wrappedValue.kind == .announcement { AdvanceMenu(presentation: p) }
         PresentationBuildButton(presentation: p, open: $wholeBuildOpen, preview: { previewStart = Date() }).fixedSize()
@@ -253,30 +253,30 @@ struct EditorView: View {
     @ViewBuilder private var arrangementPicker: some View {
         if !p.wrappedValue.arrangements.isEmpty {
             Picker("", selection: p.arrangementID) {
-                Text("Groups as written").tag(UUID?.none)
+                Text(L10n.t("Groups as written")).tag(UUID?.none)
                 ForEach(p.wrappedValue.arrangements) { Text($0.name).tag(Optional($0.id)) }
             }
-            .labelsHidden().fixedSize().help("Arrangement: the order the sections are sung. Edit it under More.")
+            .labelsHidden().fixedSize().help(L10n.t("Arrangement: the order the sections are sung. Edit it under More."))
         }
     }
 
     @ViewBuilder private var insertTools: some View {
         Rectangle().fill(Signal.line).frame(width: 1, height: 18)
-        Button { insert(SlideElement(text: "Text", box: Box(x: 460, y: 390, w: 1000, h: 300))) } label: { Label("Text", systemImage: "textformat") }
-            .help("Add a text box")
+        Button { insert(SlideElement(text: L10n.t("Text"), box: Box(x: 460, y: 390, w: 1000, h: 300))) } label: { Label(L10n.t("Text"), systemImage: "textformat") }
+            .help(L10n.t("Add a text box"))
         Menu {
             ForEach(ShapeKind.allCases, id: \.self) { k in Button { insertShape(k) } label: { Label(k.title, systemImage: k.icon) } }
-            Button { insertShape(.rectangle, pill: true) } label: { Label("Pill", systemImage: "capsule") }
-        } label: { Label("Shape", systemImage: "square.on.circle") }.fixedSize().help("Add a shape")
+            Button { insertShape(.rectangle, pill: true) } label: { Label(L10n.t("Pill"), systemImage: "capsule") }
+        } label: { Label(L10n.t("Shape"), systemImage: "square.on.circle") }.fixedSize().help(L10n.t("Add a shape"))
         Menu {
-            Button("Choose a file…") {
+            Button(L10n.t("Choose a file…")) {
                 if let path = pickFile(), let m = MediaRef.from(url: URL(fileURLWithPath: path)), m.kind != .audio { insert(PlacedMedia.element(for: m)) }
             }
             let bin = store.show.media.filter { $0.kind == .image || $0.kind == .video }
             if !bin.isEmpty {
-                Section("From the media bin") { ForEach(bin) { m in Button(m.name) { var c = m; c.id = UUID(); insert(PlacedMedia.element(for: c)) } } }
+                Section(L10n.t("From the media bin")) { ForEach(bin) { m in Button(m.name) { var c = m; c.id = UUID(); insert(PlacedMedia.element(for: c)) } } }
             }
-        } label: { Label("Media", systemImage: "photo") }.fixedSize().help("Add a picture or video on the slide")
+        } label: { Label(L10n.t("Media"), systemImage: "photo") }.fixedSize().help(L10n.t("Add a picture or video on the slide"))
     }
 
     private func insert(_ e: SlideElement) {
@@ -296,22 +296,22 @@ struct EditorView: View {
     /// Text, shapes and media behind one Add menu.
     private var addMenu: some View {
         Menu {
-            Button { insert(SlideElement(text: "Text", box: Box(x: 460, y: 390, w: 1000, h: 300))) } label: { Label("Text box", systemImage: "textformat") }
+            Button { insert(SlideElement(text: L10n.t("Text"), box: Box(x: 460, y: 390, w: 1000, h: 300))) } label: { Label(L10n.t("Text box"), systemImage: "textformat") }
             Menu {
                 ForEach(ShapeKind.allCases, id: \.self) { k in Button { insertShape(k) } label: { Label(k.title, systemImage: k.icon) } }
-                Button { insertShape(.rectangle, pill: true) } label: { Label("Pill", systemImage: "capsule") }
-            } label: { Label("Shape", systemImage: "square.on.circle") }
+                Button { insertShape(.rectangle, pill: true) } label: { Label(L10n.t("Pill"), systemImage: "capsule") }
+            } label: { Label(L10n.t("Shape"), systemImage: "square.on.circle") }
             Menu {
-                Button("Choose a file…") {
+                Button(L10n.t("Choose a file…")) {
                     if let path = pickFile(), let m = MediaRef.from(url: URL(fileURLWithPath: path)), m.kind != .audio { insert(PlacedMedia.element(for: m)) }
                 }
                 let bin = store.show.media.filter { $0.kind == .image || $0.kind == .video }
                 if !bin.isEmpty {
-                    Section("From the media bin") { ForEach(bin) { m in Button(m.name) { var c = m; c.id = UUID(); insert(PlacedMedia.element(for: c)) } } }
+                    Section(L10n.t("From the media bin")) { ForEach(bin) { m in Button(m.name) { var c = m; c.id = UUID(); insert(PlacedMedia.element(for: c)) } } }
                 }
-            } label: { Label("Picture or video", systemImage: "photo") }
-        } label: { Label("Add", systemImage: "plus") }
-        .fixedSize().help("Add a text box, a shape or media to this slide")
+            } label: { Label(L10n.t("Picture or video"), systemImage: "photo") }
+        } label: { Label(L10n.t("Add"), systemImage: "plus") }
+        .fixedSize().help(L10n.t("Add a text box, a shape or media to this slide"))
     }
 
     @ViewBuilder private var headerEnd: some View {
@@ -319,42 +319,42 @@ struct EditorView: View {
             addMenu
             HStack(spacing: 0) {
                 Button(action: undo) { Image(systemName: "arrow.uturn.backward").frame(width: 26, height: 22) }
-                    .disabled(undoStack.isEmpty).help("Undo (Command-Z)")
+                    .disabled(undoStack.isEmpty).help(L10n.t("Undo (Command-Z)"))
                 Button(action: redo) { Image(systemName: "arrow.uturn.forward").frame(width: 26, height: 22) }
-                    .disabled(redoStack.isEmpty).help("Redo (Shift-Command-Z)")
+                    .disabled(redoStack.isEmpty).help(L10n.t("Redo (Shift-Command-Z)"))
             }
             .buttonStyle(.plain).foregroundStyle(Signal.inkMuted)
         }
         Button { full.toggle() } label: { Label(full ? "Simple" : "More", systemImage: full ? "rectangle.compress.vertical" : "slider.horizontal.3") }
             .help(full ? "Back to the simple editor" : "The full editor: arrangements, builds, transitions, objects, slide settings, actions and chords")
-        Toggle("Edit as text", isOn: Binding(get: { asText }, set: { v in
+        Toggle(L10n.t("Edit as text"), isOn: Binding(get: { asText }, set: { v in
             if v { draftText = Self.asLyrics(p.wrappedValue) }
             asText = v
         })).toggleStyle(.switch).fixedSize()
-            .help("Edit all the words as plain text, then Apply to rebuild the slides")
-        PillButton(title: "Done", prominent: true) { ui.editing = false }
-            .help("Close the editor and go back to the slides")
+            .help(L10n.t("Edit all the words as plain text, then Apply to rebuild the slides"))
+        PillButton(title: L10n.t("Done"), prominent: true) { ui.editing = false }
+            .help(L10n.t("Close the editor and go back to the slides"))
     }
 
     // MARK: Text mode
 
     private var textMode: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Section names in brackets, like [Chorus], start a group. A blank line starts a new slide.")
+            Text(L10n.t("Section names in brackets, like [Chorus], start a group. A blank line starts a new slide."))
                 .font(Brand.font(12)).foregroundStyle(Brand.dim)
             TextEditor(text: $draftText)
                 .font(.custom("Figtree", size: 15))
                 .scrollContentBackground(.hidden)
                 .padding(8).background(RoundedRectangle(cornerRadius: 8).fill(Brand.raised))
             HStack {
-                Picker("Lines per slide", selection: $linesPerSlide) {
-                    Text("As written").tag(0)
+                Picker(L10n.t("Lines per slide"), selection: $linesPerSlide) {
+                    Text(L10n.t("As written")).tag(0)
                     ForEach(1...6, id: \.self) { Text("\($0)").tag($0) }
                 }.frame(width: 220)
-                .help("How many lines go on each slide")
+                .help(L10n.t("How many lines go on each slide"))
                 Spacer()
-                PillButton(title: "Apply", prominent: true) { applyText() }
-                    .help("Rebuild the slides from the text above")
+                PillButton(title: L10n.t("Apply"), prominent: true) { applyText() }
+                    .help(L10n.t("Rebuild the slides from the text above"))
             }
         }
         .padding(14)
@@ -438,7 +438,7 @@ struct EditorView: View {
                                 if hasBuild(s) {
                                     Spacer(minLength: 4)
                                     Image(systemName: "sparkles").font(.system(size: 10)).foregroundStyle(Signal.accent)
-                                        .help("This slide has a build")
+                                        .help(L10n.t("This slide has a build"))
                                 }
                             }
                             .padding(.vertical, 2)
@@ -450,38 +450,38 @@ struct EditorView: View {
                             .contentShape(Rectangle())
                             .onTapGesture { groupID = g.id; slideID = s.id }
                             .contextMenu {
-                                Button("Duplicate slide") { var c = s; c.id = UUID(); g.slides.insert(c, at: i + 1) }
-                                Button("Delete slide", role: .destructive) { g.slides.remove(at: i) }
+                                Button(L10n.t("Duplicate slide")) { var c = s; c.id = UUID(); g.slides.insert(c, at: i + 1) }
+                                Button(L10n.t("Delete slide"), role: .destructive) { g.slides.remove(at: i) }
                             }
                         }
                         .onMove { g.slides.move(fromOffsets: $0, toOffset: $1) }
                         Button { let s = Slide.text(""); g.slides.append(s); groupID = g.id; slideID = s.id } label: {
-                            Label("Slide", systemImage: "plus").font(Brand.font(11))
+                            Label(L10n.t("Slide"), systemImage: "plus").font(Brand.font(11))
                         }.buttonStyle(.borderless).help("Add a slide to \(g.name)")
                     } header: {
                         HStack(spacing: 6) {
                             ColorPicker("", selection: Binding(get: { g.color.color }, set: { g.color = RGBA($0) }))
                                 .labelsHidden().fixedSize()     // its own width; a fixed 24 let it cover the name
-                                .help("Group colour")
-                            TextField("Group", text: $g.name).textFieldStyle(.plain).font(Brand.font(12, .bold))
+                                .help(L10n.t("Group colour"))
+                            TextField(L10n.t("Group"), text: $g.name).textFieldStyle(.plain).font(Brand.font(12, .bold))
                             Menu {
-                                Button("Move up") { moveGroup(g.id, -1) }
-                                Button("Move down") { moveGroup(g.id, 1) }
-                                Button("Delete group", role: .destructive) { p.wrappedValue.groups.removeAll { $0.id == g.id } }
+                                Button(L10n.t("Move up")) { moveGroup(g.id, -1) }
+                                Button(L10n.t("Move down")) { moveGroup(g.id, 1) }
+                                Button(L10n.t("Delete group"), role: .destructive) { p.wrappedValue.groups.removeAll { $0.id == g.id } }
                             } label: { Image(systemName: "ellipsis") }.menuStyle(.borderlessButton).fixedSize()
-                                .help("Move or delete this group")
+                                .help(L10n.t("Move or delete this group"))
                         }
                     }
                 }
             }
             .listStyle(.sidebar).scrollContentBackground(.hidden)
             HStack {
-                Menu("Add group") {
+                Menu(L10n.t("Add group")) {
                     ForEach(["Verse", "Pre-Chorus", "Chorus", "Bridge", "Tag", "Intro", "Ending", "Title", "Point"], id: \.self) { name in
                         Button(name) { addGroup(name) }
                     }
                 }.fixedSize()
-                .help("Add a section, such as a verse or chorus")
+                .help(L10n.t("Add a section, such as a verse or chorus"))
                 Spacer()
             }
             .padding(10)
@@ -563,9 +563,9 @@ struct EditorView: View {
                         .padding(pad)
                     Divider().overlay(Brand.line)
                     HStack(spacing: 0) {
-                        stripArrow("chevron.left", help: "Previous slide") { step(-1) }
+                        stripArrow("chevron.left", help: L10n.t("Previous slide")) { step(-1) }
                         SlideThumbRail(presentation: p, groupID: $groupID, slideID: $slideID, theme: theme, horizontal: true)
-                        stripArrow("chevron.right", help: "Next slide") { step(1) }
+                        stripArrow("chevron.right", help: L10n.t("Next slide")) { step(1) }
                     }
                     .frame(height: stripH)
                     .background(Brand.panel)
@@ -584,7 +584,7 @@ struct EditorView: View {
                 }
             }
         } else {
-            Text("Choose a slide").foregroundStyle(Brand.dim).frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text(L10n.t("Choose a slide")).foregroundStyle(Brand.dim).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -625,7 +625,7 @@ struct EditorView: View {
                         .background(Color.black)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
                         .frame(maxWidth: 900)
-                    Text("Click to select, Shift-click or drag across to select more. Drag to move, handles to size (Shift keeps the shape), arrows to nudge (Shift for 10), double-click words to type on the slide. Hold Command to move without snapping.")
+                    Text(L10n.t("Click to select, Shift-click or drag across to select more. Drag to move, handles to size (Shift keeps the shape), arrows to nudge (Shift for 10), double-click words to type on the slide. Hold Command to move without snapping."))
                         .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).frame(maxWidth: 900, alignment: .leading)
                     ObjectList(slide: s, selection: $selection, themeText: store.theme(for: p.wrappedValue).text,
                                onBuild: { id in selection = [id]; buildScroll += 1 })
@@ -642,74 +642,74 @@ struct EditorView: View {
                         Text("\(selection.count) objects selected. Use Align and Arrange above, or drag them together.")
                             .font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
                     }
-                    Caps("Slide").padding(.top, 6)
+                    Caps(L10n.t("Slide")).padding(.top, 6)
                     Form {
-                        TextField("Label", text: s.label)
+                        TextField(L10n.t("Label"), text: s.label)
                         HStack {
-                            Toggle("Background color", isOn: Binding(get: { s.wrappedValue.background != nil },
+                            Toggle(L10n.t("Background color"), isOn: Binding(get: { s.wrappedValue.background != nil },
                                                                      set: { s.wrappedValue.background = $0 ? .black : nil }))
                             if let bg = s.wrappedValue.background {
                                 ColorPicker("", selection: Binding(get: { bg.color }, set: { s.wrappedValue.background = RGBA($0) })).labelsHidden()
                             }
                         }
-                        .help("A color behind this slide's objects, over the theme's background")
-                        Toggle("Enabled", isOn: s.enabled)
+                        .help(L10n.t("A color behind this slide's objects, over the theme's background"))
+                        Toggle(L10n.t("Enabled"), isOn: s.enabled)
                         HStack {
-                            Toggle("Advance after", isOn: Binding(get: { s.wrappedValue.autoAdvance != nil },
+                            Toggle(L10n.t("Advance after"), isOn: Binding(get: { s.wrappedValue.autoAdvance != nil },
                                                                   set: { s.wrappedValue.autoAdvance = $0 ? 8 : nil }))
                             if s.wrappedValue.autoAdvance != nil {
                                 TextField("", value: Binding(get: { s.wrappedValue.autoAdvance ?? 8 }, set: { s.wrappedValue.autoAdvance = $0 }),
                                           format: .number).frame(width: 60)
-                                Text("seconds")
+                                Text(L10n.t("seconds"))
                             }
                         }
                         HStack {
-                            Text("Media behind the words")
+                            Text(L10n.t("Media behind the words"))
                             Picker("", selection: s.media) {
-                                Text("None").tag(MediaRef?.none)
+                                Text(L10n.t("None")).tag(MediaRef?.none)
                                 ForEach(store.show.media.filter { $0.kind != .audio }) { Text($0.name).tag(Optional($0)) }
                                 if let m = s.wrappedValue.media, !store.show.media.contains(m) { Text(m.name).tag(Optional(m)) }
                             }.labelsHidden()
-                            Button("Choose…") {
+                            Button(L10n.t("Choose…")) {
                                 if let path = pickFile(), let m = MediaRef.from(url: URL(fileURLWithPath: path)), m.kind != .audio { s.wrappedValue.media = m }
                             }
                             if s.wrappedValue.media != nil {
-                                Button("Edit…") { editingMedia = .slideBackground }
+                                Button(L10n.t("Edit…")) { editingMedia = .slideBackground }
                             }
                         }
                         HStack {
-                            Text("Audio")
+                            Text(L10n.t("Audio"))
                             Picker("", selection: s.audio) {
-                                Text("None").tag(MediaRef?.none)
+                                Text(L10n.t("None")).tag(MediaRef?.none)
                                 ForEach(store.show.media.filter { $0.kind == .audio }) { Text($0.name).tag(Optional($0)) }
                                 if let a = s.wrappedValue.audio, !store.show.media.contains(a) { Text(a.name).tag(Optional(a)) }
                             }.labelsHidden()
-                            Button("Choose…") {
+                            Button(L10n.t("Choose…")) {
                                 let panel = NSOpenPanel(); panel.allowedContentTypes = [.audio]
                                 if panel.runModal() == .OK, let u = panel.url, let m = MediaRef.from(url: u) { s.wrappedValue.audio = m }
                             }
                             if let a = s.wrappedValue.audio {
-                                Toggle("Loop", isOn: Binding(get: { a.loop }, set: { s.wrappedValue.audio?.loop = $0 })).toggleStyle(.checkbox)
+                                Toggle(L10n.t("Loop"), isOn: Binding(get: { a.loop }, set: { s.wrappedValue.audio?.loop = $0 })).toggleStyle(.checkbox)
                             }
                         }
-                        Text("The media and audio both start when this slide goes live. Audio keeps playing through later slides until it ends, is cleared, or another slide fires audio.")
+                        Text(L10n.t("The media and audio both start when this slide goes live. Audio keeps playing through later slides until it ends, is cleared, or another slide fires audio."))
                             .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
-                        InheritedTransitionEditor(title: "Words come in with", transition: s.transition,
+                        InheritedTransitionEditor(title: L10n.t("Words come in with"), transition: s.transition,
                                                   inherited: p.wrappedValue.slideTransition ?? store.show.slideTransition,
                                                   inheritedFrom: p.wrappedValue.slideTransition == nil ? "the show's" : "this presentation's", opaque: false)
                         if s.wrappedValue.media != nil {
-                            InheritedTransitionEditor(title: "Its media comes in with", transition: s.mediaTransition,
+                            InheritedTransitionEditor(title: L10n.t("Its media comes in with"), transition: s.mediaTransition,
                                                       inherited: p.wrappedValue.mediaTransition ?? store.show.mediaTransition,
                                                       inheritedFrom: p.wrappedValue.mediaTransition == nil ? "the show's" : "this presentation's")
                         }
-                        TextField("Notes for the stage", text: s.notes, axis: .vertical).lineLimit(2...6)
+                        TextField(L10n.t("Notes for the stage"), text: s.notes, axis: .vertical).lineLimit(2...6)
                     }
                     .formStyle(.grouped).scrollDisabled(true).frame(maxWidth: 720)
                     if p.wrappedValue.kind == .song || s.wrappedValue.chords != nil {
                         ChordEditor(slide: s, presentation: p.wrappedValue)
                     }
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("WHEN THIS SLIDE GOES LIVE").font(Brand.font(11, .bold)).tracking(1).foregroundStyle(Brand.dim)
+                        Text(L10n.t("WHEN THIS SLIDE GOES LIVE")).font(Brand.font(11, .bold)).tracking(1).foregroundStyle(Brand.dim)
                         ActionListEditor(actions: s.actions)
                     }
                     .frame(maxWidth: 720)
@@ -719,7 +719,7 @@ struct EditorView: View {
             .onChange(of: buildScroll) { withAnimation { proxy.scrollTo("buildCard", anchor: .top) } }
             }
         } else {
-            Text("Choose a slide").foregroundStyle(Brand.dim).frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text(L10n.t("Choose a slide")).foregroundStyle(Brand.dim).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }
@@ -740,22 +740,22 @@ struct ElementEditor: View {
                 }
                 Spacer()
                 if element.kind == .media {
-                    Button("Edit media…", action: onEditMedia).buttonStyle(.link).font(Brand.font(11))
-                    Button("Full screen") { element.box = Box(x: 0, y: 0, w: canvasSize.width, h: canvasSize.height) }.buttonStyle(.link).font(Brand.font(11))
+                    Button(L10n.t("Edit media…"), action: onEditMedia).buttonStyle(.link).font(Brand.font(11))
+                    Button(L10n.t("Full screen")) { element.box = Box(x: 0, y: 0, w: canvasSize.width, h: canvasSize.height) }.buttonStyle(.link).font(Brand.font(11))
                     if let m = element.media, element.media?.kind == .video {
-                        Toggle("Loop", isOn: Binding(get: { m.endBehavior == .loop }, set: { v in
+                        Toggle(L10n.t("Loop"), isOn: Binding(get: { m.endBehavior == .loop }, set: { v in
                             var a = m.adjust ?? MediaAdjust(); a.end = v ? .loop : .hold; element.media?.adjust = a; element.media?.loop = v
                         })).toggleStyle(.checkbox).font(Brand.font(11))
                     }
                 }
                 if element.kind == .text {
-                    Toggle("Own style", isOn: Binding(get: { element.style != nil },
+                    Toggle(L10n.t("Own style"), isOn: Binding(get: { element.style != nil },
                                                       set: { element.style = $0 ? store.defaultTheme.text : nil }))
                         .toggleStyle(.checkbox).font(Brand.font(11))
-                        .help("Give this text its own style instead of the theme's")
+                        .help(L10n.t("Give this text its own style instead of the theme's"))
                 }
                 Button(role: .destructive, action: onDelete) { Image(systemName: "trash") }.buttonStyle(.borderless)
-                    .help("Delete this object")
+                    .help(L10n.t("Delete this object"))
             }
             if element.kind == .text {
                 TextEditor(text: $element.text)
@@ -770,7 +770,7 @@ struct ElementEditor: View {
             if element.box != .safe || element.kind != .text {
                 BoxEditor(box: $element.box)
             } else {
-                Button("Position it myself") { element.box = Box(x: 120, y: 90, w: 1680, h: 899) }.buttonStyle(.link).font(Brand.font(11))
+                Button(L10n.t("Position it myself")) { element.box = Box(x: 120, y: 90, w: 1680, h: 899) }.buttonStyle(.link).font(Brand.font(11))
             }
         }
         .frame(maxWidth: 720)
@@ -799,27 +799,27 @@ struct ArrangementEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("ARRANGEMENT").font(Brand.font(11, .bold)).tracking(1).foregroundStyle(Brand.dim)
+                Text(L10n.t("ARRANGEMENT")).font(Brand.font(11, .bold)).tracking(1).foregroundStyle(Brand.dim)
                 Spacer()
-                Button("New") {
+                Button(L10n.t("New")) {
                     let a = Arrangement(name: "Arrangement \(presentation.arrangements.count + 1)", groupIDs: presentation.groups.map(\.id))
                     presentation.arrangements.append(a)
                     presentation.arrangementID = a.id
                 }.buttonStyle(.link).font(Brand.font(11))
             }
             Picker("", selection: $presentation.arrangementID) {
-                Text("Groups as written").tag(UUID?.none)
+                Text(L10n.t("Groups as written")).tag(UUID?.none)
                 ForEach(presentation.arrangements) { Text($0.name).tag(Optional($0.id)) }
             }.labelsHidden()
             if let ai = presentation.arrangements.firstIndex(where: { $0.id == presentation.arrangementID }) {
-                TextField("Name", text: $presentation.arrangements[ai].name).textFieldStyle(.roundedBorder)
+                TextField(L10n.t("Name"), text: $presentation.arrangements[ai].name).textFieldStyle(.roundedBorder)
                 FlowChips(ids: $presentation.arrangements[ai].groupIDs, groups: presentation.groups)
-                Menu("Add group") {
+                Menu(L10n.t("Add group")) {
                     ForEach(presentation.groups) { g in
                         Button(g.name) { presentation.arrangements[ai].groupIDs.append(g.id) }
                     }
                 }.fixedSize()
-                Button("Delete arrangement", role: .destructive) {
+                Button(L10n.t("Delete arrangement"), role: .destructive) {
                     presentation.arrangements.remove(at: ai); presentation.arrangementID = nil
                 }.buttonStyle(.link).font(Brand.font(11))
             }
@@ -837,14 +837,14 @@ struct FlowChips: View {
                     HStack(spacing: 2) {
                         Text(g.name).font(Brand.font(10, .bold)).lineLimit(1)
                         Button { ids.remove(at: i) } label: { Image(systemName: "xmark").font(.system(size: 8, weight: .bold)) }
-                            .buttonStyle(.plain).help("Take this section out of the arrangement")
+                            .buttonStyle(.plain).help(L10n.t("Take this section out of the arrangement"))
                     }
                     .foregroundStyle(g.color.textOn)
                     .padding(.horizontal, 6).padding(.vertical, 3)
                     .background(RoundedRectangle(cornerRadius: 4).fill(g.color.color))
                     .contextMenu {
-                        if i > 0 { Button("Move left") { ids.swapAt(i, i - 1) } }
-                        if i < ids.count - 1 { Button("Move right") { ids.swapAt(i, i + 1) } }
+                        if i > 0 { Button(L10n.t("Move left")) { ids.swapAt(i, i - 1) } }
+                        if i < ids.count - 1 { Button(L10n.t("Move right")) { ids.swapAt(i, i + 1) } }
                     }
                 }
             }
@@ -871,26 +871,26 @@ struct LyricPasteSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("New song from lyrics").font(Brand.font(18, .bold))
-            TextField("Song title", text: $name).textFieldStyle(.roundedBorder)
+            Text(L10n.t("New song from lyrics")).font(Brand.font(18, .bold))
+            TextField(L10n.t("Song title"), text: $name).textFieldStyle(.roundedBorder)
             HStack {
-                TextField("CCLI song number", text: $ccli).textFieldStyle(.roundedBorder)
-                TextField("Author", text: $author).textFieldStyle(.roundedBorder)
+                TextField(L10n.t("CCLI song number"), text: $ccli).textFieldStyle(.roundedBorder)
+                TextField(L10n.t("Author"), text: $author).textFieldStyle(.roundedBorder)
             }
-            Text("Paste the lyrics. Section names like [Verse 1] or Chorus on their own line start a group.")
+            Text(L10n.t("Paste the lyrics. Section names like [Verse 1] or Chorus on their own line start a group."))
                 .font(Brand.font(12)).foregroundStyle(Brand.dim)
             TextEditor(text: $text).font(.custom("Figtree", size: 14)).frame(minHeight: 280)
                 .scrollContentBackground(.hidden).padding(6).background(RoundedRectangle(cornerRadius: 6).fill(Brand.raised))
             HStack {
-                Picker("Lines per slide", selection: $lines) {
-                    Text("As written").tag(0)
+                Picker(L10n.t("Lines per slide"), selection: $lines) {
+                    Text(L10n.t("As written")).tag(0)
                     ForEach(1...6, id: \.self) { Text("\($0)").tag($0) }
                 }.frame(width: 220)
                 let groups = LyricParser.parse(text, linesPerSlide: lines)
                 Text("\(groups.count) groups, \(groups.reduce(0) { $0 + $1.slides.count }) slides").font(Brand.font(12)).foregroundStyle(Brand.dim)
                 Spacer()
-                Button("Cancel") { dismiss() }
-                Button("Create") {
+                Button(L10n.t("Cancel")) { dismiss() }
+                Button(L10n.t("Create")) {
                     var p = Presentation(name: name.isEmpty ? "Untitled Song" : name, kind: .song, groups: groups)
                     p.ccli.songNumber = ccli; p.ccli.author = author
                     store.update(p)
@@ -953,8 +953,8 @@ struct PresentationBuildButton: View {
                     Caps("Build for the whole \(name)")
                     Picker("", selection: mode) {
                         Text("Theme's (\(base.name))").tag(Mode.theme)
-                        Text("None").tag(Mode.off)
-                        Text("Its own").tag(Mode.own)
+                        Text(L10n.t("None")).tag(Mode.off)
+                        Text(L10n.t("Its own")).tag(Mode.own)
                     }.pickerStyle(.segmented).labelsHidden()
                     switch mode.wrappedValue {
                     case .theme:
@@ -962,17 +962,17 @@ struct PresentationBuildButton: View {
                              ?? "The \(base.name) theme has no build, so the words appear with each slide.")
                             .font(Signal.bodySm).fixedSize(horizontal: false, vertical: true)
                     case .off:
-                        Text("No build: the words appear with each slide.").font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
+                        Text(L10n.t("No build: the words appear with each slide.")).font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
                     case .own:
                         TextBuildInspector(animation: own, preview: preview, embedded: true)
                     }
                     Divider()
                     if slidesOwn == 0 {
-                        Text("Every slide follows this.").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
+                        Text(L10n.t("Every slide follows this.")).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                     } else {
                         Text(slidesOwn == 1 ? "1 slide has its own build." : "\(slidesOwn) slides have their own build.")
                             .font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
-                        Button("Make every slide follow this") { Self.everySlideFollows($presentation) }
+                        Button(L10n.t("Make every slide follow this")) { Self.everySlideFollows($presentation) }
                             .help("Clears each slide's own build, so the whole \(name) builds alike")
                     }
                 }
@@ -1000,14 +1000,14 @@ struct PresentationTransitionsButton: View {
     @State private var open = false
 
     var body: some View {
-        Button("Transitions") { open.toggle() }
+        Button(L10n.t("Transitions")) { open.toggle() }
             .popover(isPresented: $open, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 14) {
-                    InheritedTransitionEditor(title: "Slides (words)", transition: $presentation.slideTransition,
+                    InheritedTransitionEditor(title: L10n.t("Slides (words)"), transition: $presentation.slideTransition,
                                               inherited: store.show.slideTransition, inheritedFrom: "the show's", opaque: false)
-                    InheritedTransitionEditor(title: "Media its slides fire", transition: $presentation.mediaTransition,
+                    InheritedTransitionEditor(title: L10n.t("Media its slides fire"), transition: $presentation.mediaTransition,
                                               inherited: store.show.mediaTransition, inheritedFrom: "the show's")
-                    Text("Each slide can also have its own, below its notes.").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
+                    Text(L10n.t("Each slide can also have its own, below its notes.")).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                 }
                 .padding(14).frame(width: 360)
             }
@@ -1053,13 +1053,13 @@ struct AdvanceMenu: View {
         let all = presentation.groups.flatMap(\.slides).map(\.autoAdvance)
         let same = Set(all.map { $0 ?? 0 }).count == 1 ? all.first ?? nil : nil
         Menu {
-            Button("Off") { setAll(nil) }
+            Button(L10n.t("Off")) { setAll(nil) }
             ForEach([5.0, 8, 10, 15, 20, 30], id: \.self) { s in Button("Every \(Int(s)) seconds") { setAll(s) } }
         } label: {
             Text(same.map { "Every \(Int($0)) s" } ?? (all.allSatisfy { $0 == nil } ? "Advance off" : "Advance mixed"))
         }
         .menuStyle(.borderlessButton).fixedSize()
-        .help("How long each slide stays up before the next one")
+        .help(L10n.t("How long each slide stays up before the next one"))
     }
 
     private func setAll(_ s: Double?) {

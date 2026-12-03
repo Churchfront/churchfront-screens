@@ -15,7 +15,7 @@ struct MeterColumn: View {
         VStack(spacing: 6) {
             VMeter(levels: deck.mainMuted ? (-80, -80) : deck.levels, width: 4)
                 .frame(maxHeight: .infinity)
-                .help("Sound going out: music, slide audio and videos")
+                .help(L10n.t("Sound going out: music, slide audio and videos"))
             Button { withAnimation(.easeOut(duration: 0.15)) { mixerOpen.toggle() } } label: {
                 Image(systemName: "slider.vertical.3").font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(mixerOpen ? Signal.accent : Signal.inkMuted)
@@ -111,42 +111,42 @@ struct MixerPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Caps("Audio")
+                Caps(L10n.t("Audio"))
                 Spacer()
                 Button { withAnimation(.easeOut(duration: 0.15)) { mixerOpen = false } } label: {
-                    HStack(spacing: 3) { Image(systemName: "chevron.up").font(.system(size: 8, weight: .bold)); Text("Hide mixer") }
+                    HStack(spacing: 3) { Image(systemName: "chevron.up").font(.system(size: 8, weight: .bold)); Text(L10n.t("Hide mixer")) }
                         .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                 }.buttonStyle(.plain)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 10) {
                     group("In") {
-                        Strip(name: "Guide", device: guideMenu, levels: guide.running ? deck.guideLevels : (-80, -80),
+                        Strip(name: L10n.t("Guide"), device: guideMenu, levels: guide.running ? deck.guideLevels : (-80, -80),
                               state: guide.running ? "Listening" : "Off", stateOn: guide.running,
-                              help: "The guide track from Playback, heard to follow the song sections. Set up in Settings > Automation.")
-                        Strip(name: "Singer", device: AnyView(label(singerName, menu: false)),
+                              help: L10n.t("The guide track from Playback, heard to follow the song sections. Set up in Settings > Automation."))
+                        Strip(name: L10n.t("Singer"), device: AnyView(label(singerName, menu: false)),
                               levels: VocalFollow.shared.running ? deck.vocalLevels : (-80, -80),
                               state: VocalFollow.shared.running ? "Listening" : "Off", stateOn: VocalFollow.shared.running,
-                              help: "The vocal mic Follow the singer hears (Settings > Audio): its channel, before anything else.")
-                        Strip(name: "Record", device: recordMenu, levels: broadcast.recording || broadcast.streaming ? broadcast.inputLevels : (-80, -80),
+                              help: L10n.t("The vocal mic Follow the singer hears (Settings > Audio): its channel, before anything else."))
+                        Strip(name: L10n.t("Record"), device: recordMenu, levels: broadcast.recording || broadcast.streaming ? broadcast.inputLevels : (-80, -80),
                               state: broadcast.recording ? "Recording" : broadcast.streaming ? "Streaming" : "Off",
                               stateOn: broadcast.recording || broadcast.streaming,
-                              help: "The sound recorded and streamed with the program.")
+                              help: L10n.t("The sound recorded and streamed with the program."))
                     }
                     Rectangle().fill(Signal.line).frame(width: 1).padding(.vertical, 18)
                     group("Out") {
-                        Strip(name: "Music", device: AnyView(label(deck.playing?.name ?? "Audio playlists", menu: false)),
+                        Strip(name: L10n.t("Music"), device: AnyView(label(deck.playing?.name ?? "Audio playlists", menu: false)),
                               levels: deck.musicLevels, fader: Binding(get: { deck.volume }, set: { deck.volume = $0 }),
                               muted: Binding(get: { deck.musicMuted }, set: { deck.musicMuted = $0 }),
-                              help: "The audio bin: playlists and sound cues.")
-                        Strip(name: "Video", device: AnyView(label("Slides and media", menu: false)),
+                              help: L10n.t("The audio bin: playlists and sound cues."))
+                        Strip(name: L10n.t("Video"), device: AnyView(label("Slides and media", menu: false)),
                               levels: deck.videoLevels, fader: Binding(get: { deck.videoVolume }, set: { deck.videoVolume = $0 }),
                               muted: Binding(get: { deck.videoMuted }, set: { deck.videoMuted = $0 }),
-                              help: "Sound from videos on the media layer.")
-                        Strip(name: "Main", device: outputMenu, levels: deck.mainMuted ? (-80, -80) : deck.levels,
+                              help: L10n.t("Sound from videos on the media layer."))
+                        Strip(name: L10n.t("Main"), device: outputMenu, levels: deck.mainMuted ? (-80, -80) : deck.levels,
                               fader: Binding(get: { deck.master }, set: { deck.master = $0 }),
                               muted: Binding(get: { deck.mainMuted }, set: { deck.mainMuted = $0 }),
-                              help: "Everything Churchfront Screens sends, on its way to the output device.", main: true)
+                              help: L10n.t("Everything Churchfront Screens sends, on its way to the output device."), main: true)
                     }
                 }
             }
@@ -192,7 +192,7 @@ struct MixerPanel: View {
             }
         } label: { label(outputName) }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
-        .help("Where Churchfront Screens sends its sound"))
+        .help(L10n.t("Where Churchfront Screens sends its sound")))
     }
 
     /// The singer's input and channel, as a label.
@@ -215,7 +215,7 @@ struct MixerPanel: View {
             }
             Divider()
             Menu("Channel: \(ch)") {
-                Button("All, mixed") { setGuide { $0.guideChannel = 0 } }
+                Button(L10n.t("All, mixed")) { setGuide { $0.guideChannel = 0 } }
                 let max = ins.first { $0.uid == c.guideDevice }?.channels ?? 2
                 ForEach(1...Swift.max(1, Swift.min(max, 64)), id: \.self) { n in Button("Channel \(n)") { setGuide { $0.guideChannel = n } } }
             }
@@ -237,7 +237,7 @@ struct MixerPanel: View {
             }
         } label: { label(name) }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
-        .help("The input recorded and streamed with the program (changes take effect on the next start)"))
+        .help(L10n.t("The input recorded and streamed with the program (changes take effect on the next start)")))
     }
 }
 
@@ -265,7 +265,7 @@ private struct Strip: View {
             Text(readout).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
             if let muted {
                 Button { muted.wrappedValue.toggle() } label: {
-                    Text("M").font(Signal.sans(9, .bold)).frame(width: 26, height: 16)
+                    Text(L10n.t("M")).font(Signal.sans(9, .bold)).frame(width: 26, height: 16)
                         .foregroundStyle(muted.wrappedValue ? Color.black : Signal.inkMuted)
                         .background(RoundedRectangle(cornerRadius: 3).fill(muted.wrappedValue ? Signal.warning : Signal.surfaceRaised))
                 }.buttonStyle(.plain).help(muted.wrappedValue ? "Unmute \(name)" : "Mute \(name)")

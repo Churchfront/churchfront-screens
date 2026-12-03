@@ -75,5 +75,10 @@
 			<string>com.churchfront.cuescreens.command</string>
 		</dict>
 	</array>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>de</string>
+	</array>
 </dict>
 </plist>

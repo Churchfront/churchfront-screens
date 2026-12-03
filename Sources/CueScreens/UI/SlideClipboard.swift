@@ -56,7 +56,7 @@ enum SlideClipboard {
         if let id = slideID, let at = locate(id, in: p) {
             p.groups[at.group].slides.insert(contentsOf: slides, at: at.slide + 1)
         } else if p.groups.isEmpty {
-            p.groups = [SlideGroup(name: "Slides", color: SlideGroup.defaultColor(for: "Slides"), slides: slides)]
+            p.groups = [SlideGroup(name: L10n.t("Slides"), color: SlideGroup.defaultColor(for: "Slides"), slides: slides)]
         } else {
             p.groups[p.groups.count - 1].slides.append(contentsOf: slides)
         }
@@ -97,7 +97,7 @@ struct NewSlideSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Caps("New slide")
+            Caps(L10n.t("New slide"))
             Text(request.after == nil ? "Added at the end of the presentation." : "Added after the selected slide, in its group.")
                 .font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
             TextEditor(text: $text)
@@ -107,11 +107,11 @@ struct NewSlideSheet: View {
                 .background(RoundedRectangle(cornerRadius: Signal.rSM).fill(Signal.surfaceSunken))
                 .overlay(RoundedRectangle(cornerRadius: Signal.rSM).stroke(Signal.line))
                 .frame(height: 140)
-            Text("Leave a blank line to make more than one slide.").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
+            Text(L10n.t("Leave a blank line to make more than one slide.")).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
             HStack {
                 Spacer()
-                PillButton(title: "Cancel", quiet: true) { dismiss() }
-                PillButton(title: "Add", prominent: true) {
+                PillButton(title: L10n.t("Cancel"), quiet: true) { dismiss() }
+                PillButton(title: L10n.t("Add"), prominent: true) {
                     let blocks = text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n\n")
                         .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
                     let slides = blocks.isEmpty ? [SlideClipboard.newSlide("")] : blocks.map(SlideClipboard.newSlide)

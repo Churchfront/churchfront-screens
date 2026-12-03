@@ -139,7 +139,7 @@ struct StepList: View {
             Image(systemName: "line.3.horizontal").font(.system(size: 10)).foregroundStyle(Signal.inkSubtle)
                 .frame(width: 14, height: 24).contentShape(Rectangle())
                 .onDrag { NSItemProvider(object: "step:\(i)" as NSString) }
-                .help("Drag to change the order")
+                .help(L10n.t("Drag to change the order"))
             if numbered { Text("\(i + 1)").font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle).frame(width: 16, alignment: .trailing) }
             StepTag(action: a)
             Button { editing = i } label: {
@@ -147,7 +147,7 @@ struct StepList: View {
                     .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("Change this step")
+            .help(L10n.t("Change this step"))
             .popover(isPresented: Binding(get: { editing == i }, set: { if !$0 { editing = nil } }), arrowEdge: .leading) {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack { StepTag(action: a); Text(a.sentence).font(Signal.sans(12, .semibold)).lineLimit(2) }
@@ -164,7 +164,7 @@ struct StepList: View {
             }
             Button { actions.remove(at: i) } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)) }
                 .buttonStyle(.plain).foregroundStyle(Signal.inkSubtle).frame(width: 20, height: 20)
-                .help("Remove this step")
+                .help(L10n.t("Remove this step"))
         }
         .padding(.vertical, 5)
         .overlay(alignment: .bottom) { Rectangle().fill(Signal.line).frame(height: 1) }
@@ -194,55 +194,55 @@ struct AddStepMenu: View {
     var body: some View {
         let s = store.show
         Menu {
-            if !s.looks.isEmpty { Section("Look") { ForEach(s.looks) { l in Button("Every screen to \(l.name)") { add(.setLook(l.id)) } } } }
+            if !s.looks.isEmpty { Section(L10n.t("Look")) { ForEach(s.looks) { l in Button("Every screen to \(l.name)") { add(.setLook(l.id)) } } } }
             let lights = s.macros.filter { $0.name.lowercased().hasPrefix("lights") && $0.id != excludeMacro }
-            if !lights.isEmpty { Menu("Lights") { ForEach(lights) { m in Button(m.name) { add(.macro(m.id)) } } } }
+            if !lights.isEmpty { Menu(L10n.t("Lights")) { ForEach(lights) { m in Button(m.name) { add(.macro(m.id)) } } } }
             if !s.canvases.isEmpty || !s.media.isEmpty {
-                Menu("Screens and media") {
+                Menu(L10n.t("Screens and media")) {
                     ForEach(s.canvases) { c in
                         Menu("\(c.name) plays…") {
                             ForEach(s.media) { m in Button(m.name) { var r = m; if r.kind == .video { r.loop = true }; add(.canvasMedia(canvas: c.id, media: r)) } }
                         }
                         Button("\(c.name) back to the main media") { add(.canvasMedia(canvas: c.id, media: nil)) }
                     }
-                    if !s.media.isEmpty { Menu("Every screen plays…") { ForEach(s.media) { m in Button(m.name) { add(.playMedia(m)) } } } }
+                    if !s.media.isEmpty { Menu(L10n.t("Every screen plays…")) { ForEach(s.media) { m in Button(m.name) { add(.playMedia(m)) } } } }
                 }
             }
-            if !s.stageLayouts.isEmpty { Menu("Stage") { ForEach(s.stageLayouts) { l in Button("Stage shows \(l.name)") { add(.setStageLayout(screen: nil, layout: l.id)) } } } }
-            Menu("Music") {
+            if !s.stageLayouts.isEmpty { Menu(L10n.t("Stage")) { ForEach(s.stageLayouts) { l in Button("Stage shows \(l.name)") { add(.setStageLayout(screen: nil, layout: l.id)) } } } }
+            Menu(L10n.t("Music")) {
                 ForEach(s.audioPlaylists) { p in Button("Play \(p.name)") { add(.playAudioPlaylist(p.id)) } }
-                Button("Fade out the music") { add(.stopAudio) }
-                Button("Next song") { add(.nextTrack) }
+                Button(L10n.t("Fade out the music")) { add(.stopAudio) }
+                Button(L10n.t("Next song")) { add(.nextTrack) }
             }
             if !s.timers.isEmpty {
-                Menu("Timer") { ForEach(s.timers) { t in
+                Menu(L10n.t("Timer")) { ForEach(s.timers) { t in
                     Button("Start \(t.name)") { add(.startTimer(t.id)) }
                     Button("Reset \(t.name)") { add(.resetTimer(t.id)) }
                     Button("Stop \(t.name)") { add(.stopTimer(t.id)) }
                 } }
             }
             if !s.props.isEmpty || !s.messages.isEmpty {
-                Menu("Overlay or message") {
+                Menu(L10n.t("Overlay or message")) {
                     ForEach(s.props) { p in Button("Overlay \(p.name)") { add(.toggleProp(p.id)) } }
                     ForEach(s.messages) { m in Button("Message \(m.name)") { add(.showMessage(m.id, [:])) } }
-                    Button("Hide the message") { add(.hideMessage) }
+                    Button(L10n.t("Hide the message")) { add(.hideMessage) }
                 }
             }
-            Menu("Clear") {
-                Button("Clear every layer") { add(.clearAll) }
-                Button("Clear to the logo") { add(.clearToLogo) }
+            Menu(L10n.t("Clear")) {
+                Button(L10n.t("Clear every layer")) { add(.clearAll) }
+                Button(L10n.t("Clear to the logo")) { add(.clearToLogo) }
                 ForEach(Layer.allCases) { l in Button("Clear the \(l.title.lowercased()) layer") { add(.clear(l)) } }
             }
-            Button("Wait 1 second") { add(.wait(1)) }
+            Button(L10n.t("Wait 1 second")) { add(.wait(1)) }
             let others = s.macros.filter { !$0.name.lowercased().hasPrefix("lights") && $0.id != excludeMacro }
-            if !others.isEmpty { Menu("Run a macro") { ForEach(others) { m in Button(m.name) { add(.macro(m.id)) } } } }
+            if !others.isEmpty { Menu(L10n.t("Run a macro")) { ForEach(others) { m in Button(m.name) { add(.macro(m.id)) } } } }
             Divider()
             AddActionMenu(add: add)
         } label: {
-            Label("Add a step", systemImage: "plus").font(Signal.sans(12, .semibold))
+            Label(L10n.t("Add a step"), systemImage: "plus").font(Signal.sans(12, .semibold))
         }
         .menuStyle(.button).fixedSize()
-        .help("Add something that happens here, by kind")
+        .help(L10n.t("Add something that happens here, by kind"))
     }
 }
 
@@ -261,7 +261,7 @@ struct StepsPreview: View {
                 Spacer(minLength: 8)
                 ByBadge(by: by)
             }
-            if actions.isEmpty { Text("Nothing extra happens.").font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle) }
+            if actions.isEmpty { Text(L10n.t("Nothing extra happens.")).font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle) }
             ForEach(Array(actions.prefix(10).enumerated()), id: \.offset) { i, a in
                 HStack(spacing: 8) {
                     Text("\(i + 1)").font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle).frame(width: 14, alignment: .trailing)

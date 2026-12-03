@@ -64,7 +64,7 @@ struct PlayheadStrip: View {
                 Text(h.place).font(Signal.sans(10.5, .semibold)).foregroundStyle(Signal.ink).lineLimit(1)
                 Text(h.name).font(Signal.sans(10)).foregroundStyle(Signal.inkSubtle).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 4)
-                if h.loops { Image(systemName: "repeat").font(.system(size: 8, weight: .bold)).foregroundStyle(Signal.inkSubtle).help("Loops") }
+                if h.loops { Image(systemName: "repeat").font(.system(size: 8, weight: .bold)).foregroundStyle(Signal.inkSubtle).help(L10n.t("Loops")) }
                 Text(Self.clock(shown)).font(Signal.mono(10)).foregroundStyle(Signal.inkMuted)
                 Text("-" + Self.clock(max(0, h.duration - shown))).font(Signal.mono(10))
                     .foregroundStyle(!h.loops && h.duration - shown < 10 ? Signal.warning : Signal.ink)

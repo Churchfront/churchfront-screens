@@ -59,9 +59,9 @@ struct ControlSettingsView: View {
         case .cuesMap: midiMapCard
         case .network: network
         case .triggers: mappings
-        case .guide: SettingsCard(title: "Guide track", subtitle: "Section calls heard on the guide track put up each section of the open song. Its input is on the Audio page.") { GuideSection() }
-        case .sections: SettingsCard(title: "Sections and tempo from MIDI", subtitle: "A note or program change from the track app at each section puts up that section of the open song.") { MIDISectionsSection() }
-        case .proPresenter: SettingsCard(title: "Follow ProPresenter", subtitle: ProPresenterFollowSection.about) { ProPresenterFollowSection() }
+        case .guide: SettingsCard(title: L10n.t("Guide track"), subtitle: L10n.t("Section calls heard on the guide track put up each section of the open song. Its input is on the Audio page.")) { GuideSection() }
+        case .sections: SettingsCard(title: L10n.t("Sections and tempo from MIDI"), subtitle: L10n.t("A note or program change from the track app at each section puts up that section of the open song.")) { MIDISectionsSection() }
+        case .proPresenter: SettingsCard(title: L10n.t("Follow ProPresenter"), subtitle: ProPresenterFollowSection.about) { ProPresenterFollowSection() }
         }
     }
 
@@ -70,32 +70,32 @@ struct ControlSettingsView: View {
             VStack(alignment: .leading, spacing: 20) {
                 if !embedded {
                     VStack(alignment: .leading, spacing: 4) {
-                        Caps("System", color: Signal.accent)
-                        Text("AUTOMATION AND CONTROL").font(Signal.title).tracking(-0.28)
+                        Caps(L10n.t("System"), color: Signal.accent)
+                        Text(L10n.t("AUTOMATION AND CONTROL")).font(Signal.title).tracking(-0.28)
                     }
                 }
                 if part == nil { status }
                 if shows(.follow) {
-                    if part == nil { Caps("Follow").padding(.top, 6) }
+                    if part == nil { Caps(L10n.t("Follow")).padding(.top, 6) }
                     playback
-                    SettingsCard(title: "Guide track", subtitle: "Section calls heard on the guide track put up each section of the open song. Its input is on the Audio page.") {
+                    SettingsCard(title: L10n.t("Guide track"), subtitle: L10n.t("Section calls heard on the guide track put up each section of the open song. Its input is on the Audio page.")) {
                         GuideSection()
                     }
                 }
                 if shows(.midi) {
-                    if part == nil { Caps("MIDI").padding(.top, 6) }
+                    if part == nil { Caps(L10n.t("MIDI")).padding(.top, 6) }
                     midiIn
-                    SettingsCard(title: "Sections and tempo from MIDI", subtitle: "A note or program change from the track app at each section puts up that section of the open song.") {
+                    SettingsCard(title: L10n.t("Sections and tempo from MIDI"), subtitle: L10n.t("A note or program change from the track app at each section puts up that section of the open song.")) {
                         MIDISectionsSection()
                     }
                     midiMapCard
                 }
                 if shows(.network) {
-                    if part == nil { Caps("Network").padding(.top, 6) }
+                    if part == nil { Caps(L10n.t("Network")).padding(.top, 6) }
                     network
                 }
                 if part == nil || part == .midi {
-                    Caps("Mappings").padding(.top, 6)
+                    Caps(L10n.t("Mappings")).padding(.top, 6)
                     mappings
                 }
             }
@@ -112,8 +112,8 @@ struct ControlSettingsView: View {
     private func statusLine(_ name: String, _ text: String, on: Bool) -> some View {
         HStack(spacing: 10) {
             Circle().fill(on ? Signal.success : Signal.inkSubtle).frame(width: 7, height: 7)
-            Text(name).font(Signal.sans(13, .semibold)).frame(width: 150, alignment: .leading)
-            Text(text).font(Signal.mono(12)).foregroundStyle(Signal.inkMuted).lineLimit(1)
+            Text(L10n.t(name)).font(Signal.sans(13, .semibold)).frame(width: 150, alignment: .leading)
+            Text(StatusText.text(text)).font(Signal.mono(12)).foregroundStyle(Signal.inkMuted).lineLimit(1)
             Spacer(minLength: 0)
         }
     }
@@ -129,7 +129,7 @@ struct ControlSettingsView: View {
             if let url = services.remoteURL, let u = URL(string: url) {
                 HStack(spacing: 10) {
                     Circle().fill(Signal.success).frame(width: 7, height: 7)
-                    Text("Phone remote").font(Signal.sans(13, .semibold)).frame(width: 150, alignment: .leading)
+                    Text(L10n.t("Phone remote")).font(Signal.sans(13, .semibold)).frame(width: 150, alignment: .leading)
                     Link(url, destination: u).font(Signal.mono(12))
                     Spacer(minLength: 0)
                 }
@@ -143,24 +143,24 @@ struct ControlSettingsView: View {
     // MARK: Playback and Director
 
     private var playback: some View {
-        SettingsCard(title: "Playback and Churchfront Tracks", subtitle: "Churchfront Sync: a playback app (Churchfront Tracks) tells Churchfront Screens the song and where it is, and the slides follow.") {
+        SettingsCard(title: L10n.t("Playback and Churchfront Tracks"), subtitle: L10n.t("Churchfront Sync: a playback app (Churchfront Tracks) tells Churchfront Screens the song and where it is, and the slides follow.")) {
             port("Churchfront Sync", \.syncEnabled, \.syncPort)
-            Toggle("Slides follow the tracks", isOn: bind(\.followPlayback)).toggleStyle(.switch).controlSize(.small)
-            Toggle("Services follow Churchfront Tracks' setlists", isOn: bind(\.syncServicesWithDirector)).toggleStyle(.switch).controlSize(.small)
-                .help("Each Churchfront Tracks setlist is a service here: its songs fill the service's Worship section in Churchfront Tracks' order. Everything else in the service stays yours.")
-            Toggle("Make slides from a song's audio when it has none", isOn: bind(\.makeSlidesFromAudio)).toggleStyle(.switch).controlSize(.small)
+            Toggle(L10n.t("Slides follow the tracks"), isOn: bind(\.followPlayback)).toggleStyle(.switch).controlSize(.small)
+            Toggle(L10n.t("Services follow Churchfront Tracks' setlists"), isOn: bind(\.syncServicesWithDirector)).toggleStyle(.switch).controlSize(.small)
+                .help(L10n.t("Each Churchfront Tracks setlist is a service here: its songs fill the service's Worship section in Churchfront Tracks' order. Everything else in the service stays yours."))
+            Toggle(L10n.t("Make slides from a song's audio when it has none"), isOn: bind(\.makeSlidesFromAudio)).toggleStyle(.switch).controlSize(.small)
             HStack(spacing: 10) {
-                Text("Churchfront Tracks address").foregroundStyle(Signal.inkMuted).frame(width: 140, alignment: .leading)
-                TextField("Found automatically", text: bind(\.directorAddress)).textFieldStyle(.roundedBorder).frame(width: 220)
-                    .help("Only when Churchfront Tracks is on a network Bonjour doesn't reach, such as another VLAN: its IP address.")
+                Text(L10n.t("Churchfront Tracks address")).foregroundStyle(Signal.inkMuted).frame(width: 140, alignment: .leading)
+                TextField(L10n.t("Found automatically"), text: bind(\.directorAddress)).textFieldStyle(.roundedBorder).frame(width: 220)
+                    .help(L10n.t("Only when Churchfront Tracks is on a network Bonjour doesn't reach, such as another VLAN: its IP address."))
             }
             HStack(spacing: 10) {
-                Text("Slides come up").foregroundStyle(Signal.inkMuted).frame(width: 140, alignment: .leading)
+                Text(L10n.t("Slides come up")).foregroundStyle(Signal.inkMuted).frame(width: 140, alignment: .leading)
                 Stepper(value: Binding(get: { store.show.control.slideLead }, set: { v in store.editShow { $0.control.slideLead = (v * 10).rounded() / 10 } }),
                         in: 0...3, step: 0.1) {
                     Text(String(format: "%.1f s early", store.show.control.slideLead)).font(Signal.mono(12))
                 }
-                .help("How far ahead of the singing every timed slide comes up.")
+                .help(L10n.t("How far ahead of the singing every timed slide comes up."))
             }
         }
     }
@@ -168,9 +168,9 @@ struct ControlSettingsView: View {
     // MARK: MIDI
 
     private var midiIn: some View {
-        SettingsCard(title: "MIDI in", subtitle: "From Playback, Lightkey, a controller, or the IAC bus on this Mac. Unticked sources are ignored.") {
-            Toggle("Listen to MIDI", isOn: bind(\.midiEnabled)).toggleStyle(.switch).controlSize(.small)
-            if midi.sourceNames.isEmpty { Text("No MIDI sources on this Mac").foregroundStyle(Signal.inkSubtle) }
+        SettingsCard(title: L10n.t("MIDI in"), subtitle: L10n.t("From Playback, Lightkey, a controller, or the IAC bus on this Mac. Unticked sources are ignored.")) {
+            Toggle(L10n.t("Listen to MIDI"), isOn: bind(\.midiEnabled)).toggleStyle(.switch).controlSize(.small)
+            if midi.sourceNames.isEmpty { Text(L10n.t("No MIDI sources on this Mac")).foregroundStyle(Signal.inkSubtle) }
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(midi.sourceNames, id: \.self) { n in
                     Toggle(n, isOn: Binding(get: { store.show.control.midiSources.isEmpty || store.show.control.midiSources.contains(n) }, set: { on in
@@ -185,7 +185,7 @@ struct ControlSettingsView: View {
             }
             if !midi.recent.isEmpty {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Last received").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
+                    Text(L10n.t("Last received")).font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
                     ForEach(midi.recent.suffix(5), id: \.self) { Text($0).font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle) }
                 }
             }
@@ -195,7 +195,7 @@ struct ControlSettingsView: View {
     // MARK: Network
 
     private var network: some View {
-        SettingsCard(title: "Network control", subtitle: "Companion, Stream Deck, a switcher's RossTalk, or another Cue app. TCP, UDP, RossTalk, OSC and HTTP take the same words: next, previous, clear all, look <name>, macro <name>, group <name>, slide <n>, item <n>, stage <text>. OSC addresses work the same way, like /next or /look/Service.") {
+        SettingsCard(title: L10n.t("Network control"), subtitle: L10n.t("Companion, Stream Deck, a switcher's RossTalk, or another Cue app. TCP, UDP, RossTalk, OSC and HTTP take the same words: next, previous, clear all, look <name>, macro <name>, group <name>, slide <n>, item <n>, stage <text>. OSC addresses work the same way, like /next or /look/Service.")) {
             port("RossTalk", \.rossTalkEnabled, \.rossTalkPort)
             port("TCP text", \.tcpEnabled, \.tcpPort)
             port("UDP text", \.udpEnabled, \.udpPort)
@@ -203,8 +203,8 @@ struct ControlSettingsView: View {
             port("HTTP and phone remote", \.httpEnabled, \.httpPort)
             port("Presentation API (for apps built to drive ProPresenter's published API)", \.proPresenterAPIEnabled, \.proPresenterAPIPort)
             HStack(spacing: 10) {
-                Text("Remote password").foregroundStyle(Signal.inkMuted).frame(width: 140, alignment: .leading)
-                SecureField("Needed for the phone remote", text: bind(\.remotePassword)).textFieldStyle(.roundedBorder).frame(width: 220)
+                Text(L10n.t("Remote password")).foregroundStyle(Signal.inkMuted).frame(width: 140, alignment: .leading)
+                SecureField(L10n.t("Needed for the phone remote"), text: bind(\.remotePassword)).textFieldStyle(.roundedBorder).frame(width: 220)
             }
         }
     }
@@ -212,16 +212,16 @@ struct ControlSettingsView: View {
     // MARK: Mappings
 
     private var mappings: some View {
-        SettingsCard(title: "Triggers", subtitle: "A MIDI note, a RossTalk GPI or custom control, a text line or an OSC address that runs an action. Learn listens for the next MIDI message.") {
+        SettingsCard(title: L10n.t("Triggers"), subtitle: L10n.t("A MIDI note, a RossTalk GPI or custom control, a text line or an OSC address that runs an action. Learn listens for the next MIDI message.")) {
             if store.show.mappings.isEmpty {
-                Text("No triggers yet.").foregroundStyle(Signal.inkSubtle)
+                Text(L10n.t("No triggers yet.")).foregroundStyle(Signal.inkSubtle)
             }
             ForEach(store.showBinding.mappings) { $m in
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Toggle("", isOn: $m.enabled).labelsHidden()
                         TriggerEditor(trigger: $m.trigger)
-                        Button(learningID == m.id ? "Listening" : "Learn") { learn(m.id) }
+                        Button(learningID == m.id ? L10n.t("Listening") : L10n.t("Learn")) { learn(m.id) }
                         Button(role: .destructive) { store.editShow { $0.mappings.removeAll { $0.id == m.id } } } label: { Image(systemName: "trash") }
                             .buttonStyle(.borderless)
                     }
@@ -230,14 +230,14 @@ struct ControlSettingsView: View {
                 .padding(10)
                 .background(RoundedRectangle(cornerRadius: Signal.rSM).fill(Signal.surfaceRaised))
             }
-            Menu("Add trigger") {
-                Button("MIDI note") { add(.midiNote(channel: nil, note: 60)) }
-                Button("MIDI CC") { add(.midiCC(channel: nil, cc: 20, value: nil)) }
-                Button("MIDI program change") { add(.midiProgram(channel: nil, program: 0)) }
-                Button("RossTalk GPI") { add(.rossGPI(1)) }
-                Button("RossTalk custom control") { add(.rossCC(bank: 1, number: 1)) }
-                Button("Text line") { add(.text("go")) }
-                Button("OSC address") { add(.osc("/go")) }
+            Menu(L10n.t("Add trigger")) {
+                Button(L10n.t("MIDI note")) { add(.midiNote(channel: nil, note: 60)) }
+                Button(L10n.t("MIDI CC")) { add(.midiCC(channel: nil, cc: 20, value: nil)) }
+                Button(L10n.t("MIDI program change")) { add(.midiProgram(channel: nil, program: 0)) }
+                Button(L10n.t("RossTalk GPI")) { add(.rossGPI(1)) }
+                Button(L10n.t("RossTalk custom control")) { add(.rossCC(bank: 1, number: 1)) }
+                Button(L10n.t("Text line")) { add(.text("go")) }
+                Button(L10n.t("OSC address")) { add(.osc("/go")) }
             }.fixedSize()
         }
     }
@@ -252,7 +252,7 @@ struct ControlSettingsView: View {
 
     private var midiMapCard: some View {
         let m = store.show.control.midiMap
-        return SettingsCard(title: "MIDI note map", subtitle: "Notes on one channel run a function; for everything but the clears, the note's velocity is the number of the thing (1 to 127): Select playlist 2, Select playlist item 4 (numbered as the playlist shows, headers included), Trigger slide 1. The default numbers follow the layout in ProPresenter's published MIDI settings, so controllers and shows set up for that layout work here.") {
+        return SettingsCard(title: L10n.t("MIDI note map"), subtitle: L10n.t("Notes on one channel run a function; for everything but the clears, the note's velocity is the number of the thing (1 to 127): Select playlist 2, Select playlist item 4 (numbered as the playlist shows, headers included), Trigger slide 1. The default numbers follow the layout in ProPresenter's published MIDI settings, so controllers and shows set up for that layout work here.")) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 16) { mapControls(m); Spacer() }
                 VStack(alignment: .leading, spacing: 8) { mapControls(m) }
@@ -271,23 +271,23 @@ struct ControlSettingsView: View {
                             }
                         }
                     }
-                    Button("Reset to the default numbers") { store.editShow { $0.control.midiMap.notes = [:]; $0.control.midiMap.base = 100 } }
+                    Button(L10n.t("Reset to the default numbers")) { store.editShow { $0.control.midiMap.notes = [:]; $0.control.midiMap.base = 100 } }
                         .buttonStyle(.link).padding(.top, 6)
                 }
                 .padding(.top, 6)
             } label: {
-                Text("Notes for each function").font(Signal.sans(12, .semibold)).foregroundStyle(Signal.inkMuted)
+                Text(L10n.t("Notes for each function")).font(Signal.sans(12, .semibold)).foregroundStyle(Signal.inkMuted)
             }
         }
     }
 
     @ViewBuilder private func mapControls(_ m: MIDIMap) -> some View {
-        Toggle("Answer these notes", isOn: mapBinding(\.enabled)).toggleStyle(.switch).controlSize(.small)
-        Picker("Channel", selection: mapBinding(\.channel)) {
+        Toggle(L10n.t("Answer these notes"), isOn: mapBinding(\.enabled)).toggleStyle(.switch).controlSize(.small)
+        Picker(L10n.t("Channel"), selection: mapBinding(\.channel)) {
             ForEach(1...16, id: \.self) { Text("\($0)").tag($0) }
         }.fixedSize()
-        Picker("From", selection: mapBinding(\.source)) {
-            Text("Any MIDI source").tag("")
+        Picker(L10n.t("From"), selection: mapBinding(\.source)) {
+            Text(L10n.t("Any MIDI source")).tag("")
             ForEach(Array(Set(midi.sourceNames + (m.source.isEmpty ? [] : [m.source]))).sorted(), id: \.self) { Text($0).tag($0) }
         }.fixedSize()
     }
@@ -306,7 +306,7 @@ struct ControlSettingsView: View {
         HStack(spacing: 10) {
             Toggle(title, isOn: bind(on)).toggleStyle(.switch).controlSize(.small)
             Spacer()
-            Text("Port").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
+            Text(L10n.t("Port")).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
             TextField("", value: bind(p), format: .number.grouping(.never)).frame(width: 70).textFieldStyle(.roundedBorder)
         }
     }
@@ -332,19 +332,19 @@ struct TriggerEditor: View {
         HStack(spacing: 6) {
             switch trigger {
             case .midiNote(let ch, let n):
-                Text("Note"); num(n) { trigger = .midiNote(channel: ch, note: $0) }; channel(ch) { trigger = .midiNote(channel: $0, note: n) }
+                Text(L10n.t("Note")); num(n) { trigger = .midiNote(channel: ch, note: $0) }; channel(ch) { trigger = .midiNote(channel: $0, note: n) }
             case .midiCC(let ch, let cc, let v):
-                Text("CC"); num(cc) { trigger = .midiCC(channel: ch, cc: $0, value: v) }; channel(ch) { trigger = .midiCC(channel: $0, cc: cc, value: v) }
+                Text(L10n.t("CC")); num(cc) { trigger = .midiCC(channel: ch, cc: $0, value: v) }; channel(ch) { trigger = .midiCC(channel: $0, cc: cc, value: v) }
             case .midiProgram(let ch, let p):
-                Text("Program"); num(p) { trigger = .midiProgram(channel: ch, program: $0) }; channel(ch) { trigger = .midiProgram(channel: $0, program: p) }
+                Text(L10n.t("Program")); num(p) { trigger = .midiProgram(channel: ch, program: $0) }; channel(ch) { trigger = .midiProgram(channel: $0, program: p) }
             case .rossGPI(let n):
-                Text("GPI"); num(n) { trigger = .rossGPI($0) }
+                Text(L10n.t("GPI")); num(n) { trigger = .rossGPI($0) }
             case .rossCC(let b, let n):
-                Text("CC"); num(b) { trigger = .rossCC(bank: $0, number: n) }; Text(":"); num(n) { trigger = .rossCC(bank: b, number: $0) }
+                Text(L10n.t("CC")); num(b) { trigger = .rossCC(bank: $0, number: n) }; Text(":"); num(n) { trigger = .rossCC(bank: b, number: $0) }
             case .text(let s):
-                Text("Text"); TextField("", text: Binding(get: { s }, set: { trigger = .text($0) })).frame(width: 140)
+                Text(L10n.t("Text")); TextField("", text: Binding(get: { s }, set: { trigger = .text($0) })).frame(width: 140)
             case .osc(let a):
-                Text("OSC"); TextField("", text: Binding(get: { a }, set: { trigger = .osc($0) })).frame(width: 140)
+                Text(L10n.t("OSC")); TextField("", text: Binding(get: { a }, set: { trigger = .osc($0) })).frame(width: 140)
             }
         }
         .font(.caption)
@@ -354,8 +354,22 @@ struct TriggerEditor: View {
     }
     private func channel(_ ch: Int?, _ set: @escaping (Int?) -> Void) -> some View {
         Picker("", selection: Binding(get: { ch ?? 0 }, set: { set($0 == 0 ? nil : $0) })) {
-            Text("any ch").tag(0)
+            Text(L10n.t("any ch")).tag(0)
             ForEach(1...16, id: \.self) { Text("ch \($0)").tag($0) }
         }.labelsHidden().frame(width: 80)
+    }
+}
+
+/// The status a service reports, in the app's language. The services report fixed words, with a port,
+/// a name or an error after them; the words are translated and the rest is kept as it is.
+/// The status "Off" is compared in code, so the value itself is never changed, only the text shown.
+enum StatusText {
+    static let prefixes = ["Starting on ", "Listening on ", "Waiting for the network: ", "Could not listen on ",
+                           "Can't listen on ", "Can't listen: ", "CoreMIDI error ", "Following ", "Listening to "]
+
+    static func text(_ s: String) -> String {
+        if s == "Off" || s == "No MIDI sources" { return L10n.t(s) }
+        for p in prefixes where s.hasPrefix(p) { return L10n.t(p) + String(s.dropFirst(p.count)) }
+        return s
     }
 }

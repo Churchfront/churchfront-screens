@@ -24,7 +24,7 @@ struct TimingEditor: View {
         if let p = store.presentation(presentationID) {
             content(p)
         } else {
-            Text("This song was removed.").padding(40)
+            Text(L10n.t("This song was removed.")).padding(40)
         }
     }
 
@@ -40,7 +40,7 @@ struct TimingEditor: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Caps("Timing")
+                    Caps(L10n.t("Timing"))
                     Text(p.name).font(Signal.subheading)
                 }
                 Spacer()
@@ -55,8 +55,8 @@ struct TimingEditor: View {
                 Text("Every change saves at once. Slides also come up \(String(format: "%.1f", store.show.control.slideLead)) s early during playback (Sync panel).")
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                 Spacer()
-                Button("Revert") { revert(p) }.disabled(original == nil || original == p.timeline)
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button(L10n.t("Revert")) { revert(p) }.disabled(original == nil || original == p.timeline)
+                Button(L10n.t("Done")) { dismiss() }.keyboardShortcut(.defaultAction)
             }
         }
         .padding(18)
@@ -68,17 +68,17 @@ struct TimingEditor: View {
 
     private func zoomBar(_ p: Presentation) -> some View {
         HStack(spacing: 8) {
-            Text("Zoom").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
+            Text(L10n.t("Zoom")).font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
             Button { zoom = max(1, zoom / 1.5) } label: { Image(systemName: "minus.magnifyingglass") }.buttonStyle(.plain)
             Slider(value: Binding(get: { log2(zoom) }, set: { zoom = pow(2, $0) }), in: 0...log2(24)).frame(width: 180)
             Button { zoom = min(24, zoom * 1.5) } label: { Image(systemName: "plus.magnifyingglass") }.buttonStyle(.plain)
-            Button("Whole song") { zoom = 1 }.controlSize(.small).disabled(zoom == 1)
+            Button(L10n.t("Whole song")) { zoom = 1 }.controlSize(.small).disabled(zoom == 1)
             Text(String(format: "%.0f×", zoom)).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle).frame(width: 30, alignment: .leading)
             Spacer()
             if sync.presentationID == p.id {
-                Toggle("Follow the playhead", isOn: $follow).toggleStyle(.checkbox).font(Signal.sans(11))
+                Toggle(L10n.t("Follow the playhead"), isOn: $follow).toggleStyle(.checkbox).font(Signal.sans(11))
             }
-            Text("Pinch or use the slider to zoom; scroll sideways to move along the song.").font(Signal.sans(10)).foregroundStyle(Signal.inkSubtle)
+            Text(L10n.t("Pinch or use the slider to zoom; scroll sideways to move along the song.")).font(Signal.sans(10)).foregroundStyle(Signal.inkSubtle)
         }
     }
 
@@ -171,15 +171,15 @@ struct TimingEditor: View {
             ForEach([-1.0, -0.5, -0.1], id: \.self) { d in
                 Button(String(format: "%.1f s", d)) { nudge(p, targets, by: d) }.help("Earlier by \(String(format: "%.1f", -d)) s")
             }
-            Text("earlier · later").font(Signal.sans(10)).foregroundStyle(Signal.inkSubtle)
+            Text(L10n.t("earlier · later")).font(Signal.sans(10)).foregroundStyle(Signal.inkSubtle)
             ForEach([0.1, 0.5, 1.0], id: \.self) { d in
                 Button(String(format: "+%.1f s", d)) { nudge(p, targets, by: d) }.help("Later by \(String(format: "%.1f", d)) s")
             }
             Spacer()
-            Button("Select all") { selected = Set(times.keys) }
-            Button("Select none") { selected = [] }.disabled(selected.isEmpty)
-            Button("Untime", role: .destructive) { untime(p, selected) }.disabled(selected.isEmpty)
-                .help("Take the time off the selected slides; they then come up only when clicked")
+            Button(L10n.t("Select all")) { selected = Set(times.keys) }
+            Button(L10n.t("Select none")) { selected = [] }.disabled(selected.isEmpty)
+            Button(L10n.t("Untime"), role: .destructive) { untime(p, selected) }.disabled(selected.isEmpty)
+                .help(L10n.t("Take the time off the selected slides; they then come up only when clicked"))
         }
         .controlSize(.small)
         .disabled(targets.isEmpty)
@@ -197,7 +197,7 @@ struct TimingEditor: View {
                         Text(ps.group.name).font(Signal.sans(12, .semibold)).frame(width: 110, alignment: .leading).lineLimit(1)
                         Text(ps.slide.plainText.replacingOccurrences(of: "\n", with: " / ")).font(Signal.sans(12)).foregroundStyle(Signal.inkMuted)
                             .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                        TextField("not timed", text: Binding(get: { typing[ps.index] ?? times[ps.index].map(Self.clock) ?? "" },
+                        TextField(L10n.t("not timed"), text: Binding(get: { typing[ps.index] ?? times[ps.index].map(Self.clock) ?? "" },
                                                              set: { typing[ps.index] = $0 }))
                             .textFieldStyle(.roundedBorder).font(Signal.mono(11)).frame(width: 90)
                             .onSubmit { commitTyped(p, ps.index) }
