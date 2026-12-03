@@ -32,10 +32,13 @@ struct CueScreensApp: App {
         Window("Screen Setup", id: "screens") {
             ScreenSetupView()
                 .preferredColorScheme(.dark)
-                // Wider than this the screen cards just stretch; taller is fine (more screens without scrolling).
-                .frame(minWidth: 860, maxWidth: 1120, minHeight: 640)
+                // Fill the window: with contentSize the page would otherwise sit at its ideal width, centred.
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // The page is at most 980 pt wide (ScreenSetupView), so a wider window is only empty space.
+                // Taller is fine: more screens without scrolling.
+                .frame(minWidth: 860, maxWidth: 1000, minHeight: 640)
         }
-        .defaultSize(width: 1040, height: 820)
+        .defaultSize(width: 1000, height: 820)
         .windowResizability(.contentSize)
 
         // Looks, Themes and Stage, side by side in their own window.
