@@ -11,7 +11,8 @@ struct Sidebar: View {
     var body: some View {
         VStack(spacing: 0) {
             Segments(items: UIState.SidebarMode.visible.map { ($0, $0.rawValue) }, selection: $ui.sidebar,
-                     spacing: UIState.SidebarMode.visible.count > 2 ? 10 : 20, size: UIState.SidebarMode.visible.count > 2 ? 10 : 11)
+                     spacing: UIState.SidebarMode.visible.count > 2 ? 10 : 20, size: UIState.SidebarMode.visible.count > 2 ? 10 : 11,
+                     fills: UIState.SidebarMode.visible.count > 2)
                 .padding(.horizontal, UIState.SidebarMode.visible.count > 2 ? 12 : 16).padding(.top, 4)
                 .background(Signal.surfaceHeader)
             GateChips(gates: [.serviceTab, .libraryTab])
@@ -675,6 +676,8 @@ struct ServiceHeader: View {
 
     static func dateText(_ d: Date) -> String {
         // A short label for the sidebar; the full date style is used where there is room for it.
+        // "Short" and "ISO" are the date style picked in Settings: use it as it is written there.
+        if AppFormat.dateStyle != "long" { return AppFormat.date(d) }
         let f = AppFormat.formatter("EEE, MMM d")
         if !Calendar.current.isDate(d, equalTo: Date(), toGranularity: .year) { f.dateFormat = "EEE, MMM d, yyyy" }
         return f.string(from: d)
@@ -682,8 +685,8 @@ struct ServiceHeader: View {
 
     private func when(_ d: Date) -> String? {
         let cal = Calendar.current
-        if cal.isDateInToday(d) { return "today" }
-        if cal.isDate(d, equalTo: Date(), toGranularity: .weekOfYear) || (d > Date() && d.timeIntervalSinceNow < 6 * 86400) { return "this week" }
+        if cal.isDateInToday(d) { return L10n.t("today") }
+        if cal.isDate(d, equalTo: Date(), toGranularity: .weekOfYear) || (d > Date() && d.timeIntervalSinceNow < 6 * 86400) { return L10n.t("this week") }
         return nil
     }
 
@@ -713,7 +716,7 @@ struct ServiceHeader: View {
             }
             .buttonStyle(.plain).help(ui.playlistBinOpen ? "Hide the playlists (Option Command 0)" : "Show the playlists (Option Command 0)")
             VStack(alignment: .leading, spacing: 3) {
-                Text(current.map { p in p.date.map(Self.dateText) ?? p.name } ?? "No service")
+                Text(current.map { p in p.date.map(Self.dateText) ?? p.name } ?? L10n.t("No service"))
                     .font(Signal.sans(15, .semibold)).foregroundStyle(Signal.ink).lineLimit(1)
                 if let c = current {
                     Text(subtitle(c)).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).lineLimit(1)
@@ -724,8 +727,8 @@ struct ServiceHeader: View {
             .onTapGesture { withAnimation(.easeOut(duration: 0.15)) { ui.playlistBinOpen.toggle() } }
             .help(ui.playlistBinOpen ? "Click to hide the playlists" : "Click to show the playlists and pick another service")
             HStack(spacing: 4) {
-                arrow("chevron.left", step(-1), "Service before")
-                arrow("chevron.right", step(1), "Service after")
+                arrow("chevron.left", step(-1), L10n.t("Service before"))
+                arrow("chevron.right", step(1), L10n.t("Service after"))
             }
         }
     }

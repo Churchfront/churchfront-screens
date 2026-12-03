@@ -511,13 +511,16 @@ struct Segments<T: Hashable>: View {
     @Binding var selection: T
     var spacing: CGFloat = 20
     var size: CGFloat = 11
+    /// Share the width equally, and shrink a long label (German) rather than run past the edge.
+    var fills = false
     var body: some View {
         HStack(spacing: spacing) {
             ForEach(items, id: \.0) { item in
                 let on = selection == item.0
                 Button { selection = item.0 } label: {
                     LabelText(item.1, size: size)
-                        .lineLimit(1).fixedSize()
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .frame(maxWidth: fills ? .infinity : nil)
                         .foregroundStyle(on ? Signal.accent : Signal.inkSubtle)
                         .frame(height: 36)
                         .overlay(alignment: .bottom) { Rectangle().fill(on ? Signal.accent : .clear).frame(height: 2) }
@@ -525,7 +528,7 @@ struct Segments<T: Hashable>: View {
                 }
                 .buttonStyle(.plain)
             }
-            Spacer(minLength: 0)
+            if !fills { Spacer(minLength: 0) }
         }
         .overlay(alignment: .bottom) { Hairline() }
     }

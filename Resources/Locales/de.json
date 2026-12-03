@@ -1278,5 +1278,10 @@
  "Zoom in": "Vergrößern",
  "Zoom out": "Verkleinern",
  "Note or program number, then the section. \"Next\" is the song's next section; blank does nothing.": "Notiz- oder Programmnummer, dann der Abschnitt. „Next“ ist der nächste Abschnitt des Songs; leer tut nichts.",
- "The guide speaks a bar or so before the section. After the count: on the beat after \"two, three, four\" (MultiTracks), or for a guide that doesn't count, a bar after the call at the song's tempo, else the seconds set here.": "Die Ansage kommt etwa einen Takt vor dem Abschnitt. Nach dem Zählen: auf dem Schlag nach „zwei, drei, vier“ (MultiTracks), oder bei einer Ansage ohne Zählen einen Takt nach dem Aufruf im Tempo des Songs, sonst die hier eingestellten Sekunden."
+ "The guide speaks a bar or so before the section. After the count: on the beat after \"two, three, four\" (MultiTracks), or for a guide that doesn't count, a bar after the call at the song's tempo, else the seconds set here.": "Die Ansage kommt etwa einen Takt vor dem Abschnitt. Nach dem Zählen: auf dem Schlag nach „zwei, drei, vier“ (MultiTracks), oder bei einer Ansage ohne Zählen einen Takt nach dem Aufruf im Tempo des Songs, sonst die hier eingestellten Sekunden.",
+ "today": "heute",
+ "this week": "diese Woche",
+ "No service": "Kein Gottesdienst",
+ "Service before": "Gottesdienst davor",
+ "Service after": "Gottesdienst danach"
 }
