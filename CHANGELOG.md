@@ -15,6 +15,9 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 - Two stage screens with the same name no longer crash the app when the assistant reads what's live.
 ### Fixed
 - A countdown timer set to a huge number of minutes no longer crashes the app when its time is shown.
+### Fixed
+- The assistant can add a macro, overlay or other object with its own id written in lower case. It was refused with
+  "it doesn't fit the stored shape", and an id already taken got that message instead of saying the id exists.
 
 ## 0.2.0 - 2026-12-01
 
