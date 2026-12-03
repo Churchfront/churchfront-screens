@@ -572,6 +572,8 @@ struct MacrosSettings: View {
             }
             .frame(minWidth: 640)
         }
+        // The window's title bar sits over the top of the page; without this the search field and the macro's name are cut off.
+        .padding(.top, 12)
     }
 
     // MARK: The list
