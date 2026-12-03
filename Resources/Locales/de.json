@@ -1263,5 +1263,20 @@
  "sk-ant-...": "sk-ant-...",
  "w": "w",
  "x": "x",
- "y": "y"
+ "y": "y",
+ "Allow": "Erlauben",
+ "Don't allow": "Nicht erlauben",
+ "Move this step up": "Diesen Schritt nach oben verschieben",
+ "Move this step down": "Diesen Schritt nach unten verschieben",
+ "Delete this mapping": "Diese Zuordnung löschen",
+ "Remove the selected one": "Das ausgewählte entfernen",
+ "Remove this cue": "Diesen Cue entfernen",
+ "Remove this service time": "Diese Gottesdienstzeit entfernen",
+ "Delete this canvas; its screens go back to their own picture": "Dieses Canvas löschen; seine Bildschirme zeigen wieder ihr eigenes Bild",
+ "Show an app's window": "Das Fenster einer App zeigen",
+ "No windows are open in other apps.": "In anderen Apps sind keine Fenster geöffnet.",
+ "Zoom in": "Vergrößern",
+ "Zoom out": "Verkleinern",
+ "Note or program number, then the section. \"Next\" is the song's next section; blank does nothing.": "Notiz- oder Programmnummer, dann der Abschnitt. „Next“ ist der nächste Abschnitt des Songs; leer tut nichts.",
+ "The guide speaks a bar or so before the section. After the count: on the beat after \"two, three, four\" (MultiTracks), or for a guide that doesn't count, a bar after the call at the song's tempo, else the seconds set here.": "Die Ansage kommt etwa einen Takt vor dem Abschnitt. Nach dem Zählen: auf dem Schlag nach „zwei, drei, vier“ (MultiTracks), oder bei einer Ansage ohne Zählen einen Takt nach dem Aufruf im Tempo des Songs, sonst die hier eingestellten Sekunden."
 }

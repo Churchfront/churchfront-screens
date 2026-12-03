@@ -501,7 +501,7 @@ struct LayersPanel: View {
 
     private func icon(_ e: SlideElement) -> String {
         switch e.kind {
-        case .text: L10n.t("textformat")
+        case .text: "textformat"
         case .shape: e.source != nil ? "rectangle.on.rectangle" : e.shape.icon
         case .image: "photo"
         case .media: e.media?.kind == .video ? "film" : "photo"

@@ -216,7 +216,7 @@ struct WindowPickerSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Show an app's window").font(Signal.sans(17, .bold))
+            Text(L10n.t("Show an app's window")).font(Signal.sans(17, .bold))
             Text("Pick a window to add to the media bin. It plays like a camera: tap it, or drag it onto a slide. Open the app first; \(AppIdentity.name) finds the window again each time the app opens.")
                 .font(Signal.bodySm).foregroundStyle(Signal.inkMuted).fixedSize(horizontal: false, vertical: true)
             if let problem {
@@ -227,7 +227,7 @@ struct WindowPickerSheet: View {
             } else if loading {
                 ProgressView().frame(maxWidth: .infinity)
             } else if windows.isEmpty {
-                Text("No windows are open in other apps.").foregroundStyle(Signal.inkMuted)
+                Text(L10n.t("No windows are open in other apps.")).foregroundStyle(Signal.inkMuted)
             } else {
                 List(windows, id: \.windowID) { w in
                     Button {

@@ -10,8 +10,8 @@ struct ActionListEditor: View {
                 HStack(alignment: .top) {
                     ActionEditor(action: Binding(get: { actions[safe: i] ?? .next }, set: { if actions.indices.contains(i) { actions[i] = $0 } }))
                     VStack {
-                        Button { if i > 0 { actions.swapAt(i, i - 1) } } label: { Image(systemName: "chevron.up") }.help("Move this step up")
-                        Button { if i < actions.count - 1 { actions.swapAt(i, i + 1) } } label: { Image(systemName: "chevron.down") }.help("Move this step down")
+                        Button { if i > 0 { actions.swapAt(i, i - 1) } } label: { Image(systemName: "chevron.up") }.help(L10n.t("Move this step up"))
+                        Button { if i < actions.count - 1 { actions.swapAt(i, i + 1) } } label: { Image(systemName: "chevron.down") }.help(L10n.t("Move this step down"))
                     }.buttonStyle(.borderless).font(.system(size: 9))
                     Button(role: .destructive) { actions.remove(at: i) } label: { Image(systemName: "minus.circle") }
                         .help("Remove this step")

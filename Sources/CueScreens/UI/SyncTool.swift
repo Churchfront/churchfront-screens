@@ -205,7 +205,7 @@ struct GuideSection: View {
                         .help(c.guideTiming == "count" ? "For a guide that names the section without counting: this long after the call (or a bar, when the tempo is known)." : "")
                     }
                 }
-                .help("The guide speaks a bar or so before the section. After the count: on the beat after \"two, three, four\" (MultiTracks), or for a guide that doesn't count, a bar after the call at the song's tempo, else the seconds set here.")
+                .help(L10n.t("The guide speaks a bar or so before the section. After the count: on the beat after \"two, three, four\" (MultiTracks), or for a guide that doesn't count, a bar after the call at the song's tempo, else the seconds set here."))
                 Toggle(L10n.t("A count with no name moves to the next section"), isOn: Binding(get: { c.guideCountAdvances }, set: { v in edit { $0.guideCountAdvances = v } }))
                     .toggleStyle(.switch).controlSize(.mini).font(Signal.sans(11))
                     .help(L10n.t("When the section's name isn't heard but the count is, the next section of the song goes up."))
@@ -256,7 +256,7 @@ struct MIDISectionsSection: View {
                             PillButton(title: L10n.t("Remove last"), quiet: true) { edit { if !$0.midiSections.isEmpty { $0.midiSections.removeLast() } } }
                         }
                     }
-                    Text("Note or program number, then the section. \"Next\" is the song's next section; blank does nothing.")
+                    Text(L10n.t("Note or program number, then the section. \"Next\" is the song's next section; blank does nothing."))
                         .font(Signal.sans(10)).foregroundStyle(Signal.inkSubtle)
                 }
             }

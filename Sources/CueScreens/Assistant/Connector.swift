@@ -138,8 +138,8 @@ private struct ConnectorConfirmations: ViewModifier {
         content.alert("Claude is asking", isPresented: Binding(get: { connector.confirmation != nil },
                                                                 set: { if !$0, connector.confirmation != nil { connector.answer(false) } }),
                       presenting: connector.confirmation) { _ in
-            Button("Allow") { connector.answer(true) }
-            Button("Don't allow", role: .cancel) { connector.answer(false) }
+            Button(L10n.t("Allow")) { connector.answer(true) }
+            Button(L10n.t("Don't allow"), role: .cancel) { connector.answer(false) }
         } message: { c in
             Text(c.question)
         }

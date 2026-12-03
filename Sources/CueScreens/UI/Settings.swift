@@ -377,7 +377,7 @@ struct MasterDetail<Item: Identifiable & Hashable, Detail: View>: View {
                     Button {
                         items.removeAll { $0.id == selection }
                         selection = items.first?.id
-                    } label: { Image(systemName: "minus") }.disabled(selection == nil).help("Remove the selected one")
+                    } label: { Image(systemName: "minus") }.disabled(selection == nil).help(L10n.t("Remove the selected one"))
                     Spacer()
                 }
                 .buttonStyle(.borderless).padding(8)
@@ -781,7 +781,7 @@ struct ItemsSettings: View {
                                     Text("At \(Live.format(seconds: cue.at))\(t.kind == .elapsed ? "" : " left")").bold()
                                     Text(cue.actions.map(\.named).joined(separator: " · ")).foregroundStyle(.secondary).lineLimit(2)
                                     Spacer()
-                                    Button(role: .destructive) { t.cues.remove(at: i) } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless).help("Remove this cue")
+                                    Button(role: .destructive) { t.cues.remove(at: i) } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless).help(L10n.t("Remove this cue"))
                                 }
                             }
                         }
@@ -934,7 +934,7 @@ struct ServiceTimesEditor: View {
                     edit(t.id) { $0.hour = c.hour ?? 10; $0.minute = c.minute ?? 30 }
                 }), displayedComponents: .hourAndMinute).labelsHidden()
                 Spacer()
-                Button(role: .destructive) { store.editShow { $0.serviceTimes.removeAll { $0.id == t.id } } } label: { Image(systemName: "minus.circle") }.help("Remove this service time")
+                Button(role: .destructive) { store.editShow { $0.serviceTimes.removeAll { $0.id == t.id } } } label: { Image(systemName: "minus.circle") }.help(L10n.t("Remove this service time"))
                     .buttonStyle(.borderless)
             }
         }

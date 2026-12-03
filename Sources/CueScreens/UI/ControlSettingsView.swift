@@ -223,7 +223,7 @@ struct ControlSettingsView: View {
                         TriggerEditor(trigger: $m.trigger)
                         Button(learningID == m.id ? L10n.t("Listening") : L10n.t("Learn")) { learn(m.id) }
                         Button(role: .destructive) { store.editShow { $0.mappings.removeAll { $0.id == m.id } } } label: { Image(systemName: "trash") }
-                            .help("Delete this mapping")
+                            .help(L10n.t("Delete this mapping"))
                             .buttonStyle(.borderless)
                     }
                     ActionEditor(action: $m.action)
