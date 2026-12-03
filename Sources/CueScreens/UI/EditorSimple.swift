@@ -250,6 +250,10 @@ struct FormatBar: View {
             ForEach([100, 80, 60, 40, 20], id: \.self) { n in Button("\(n)%") { editShapes { $0.opacity = Double(n) / 100 } } }
         } label: { Text("\(Int((e?.opacity ?? 1) * 100))%") }
             .menuStyle(.button).fixedSize().controlSize(.small).help(L10n.t("Opacity"))
+        if case .media(let m)? = e?.source, m.kind == .web {
+            divider
+            WebAddressField(path: m.path) { url in editShapes { $0.source = .media(MediaRef(path: url, kind: .web)) } }
+        }
     }
 
     private func editShapes(_ change: (inout SlideElement) -> Void) {
