@@ -5,6 +5,10 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+### Fixed
+- The assistant can no longer add a macro, overlay or other object with an id that's already taken by writing it in
+  lower case. Two objects sharing an id crashed the web remote's catalog.
+
 ## 0.2.0 - 2026-12-01
 
 ### Added
