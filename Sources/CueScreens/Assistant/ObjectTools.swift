@@ -247,7 +247,8 @@ enum ObjectTools {
             list[i] = next
         } else {
             var next = obj
-            id = (next["id"] as? String).flatMap { UUID(uuidString: $0) == nil ? nil : $0 } ?? UUID().uuidString
+            // Canonical (upper case) form, as the library stores ids, so a lower case copy of one is caught below.
+            id = (next["id"] as? String).flatMap { UUID(uuidString: $0)?.uuidString } ?? UUID().uuidString
             if list.contains(where: { ($0["id"] as? String) == id }) { throw AssistantTools.ToolError(message: "A \(kind) with that id exists; give it as id to change it.") }
             next["id"] = id
             list.append(next)
