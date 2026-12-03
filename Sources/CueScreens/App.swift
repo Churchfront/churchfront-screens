@@ -10,6 +10,8 @@ typealias AppIdentity = ScreensIdentity.AppIdentity
 enum Launch {
     static func main() {
         let args = CommandLine.arguments
+        // Before any branch: the screens engine draws the slides in its own process and needs Figtree too.
+        BundledFonts.register()
         if args.contains("--screens-guard") { runScreensGuard() }
         if args.contains("--screens-engine") { ScreensEngine.run() }
         CueScreensApp.main()

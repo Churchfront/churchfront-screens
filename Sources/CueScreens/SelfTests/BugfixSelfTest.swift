@@ -25,6 +25,7 @@ enum BugfixSelfTest {
             clearMediaKeepsAudio(check)
             lenientDecoding(check)
             sameNamedStageScreens(check)
+            bundledFonts(check)
             replaceByName(check)
             storeFailures(check)
             await usageTest1018(check)
@@ -187,6 +188,15 @@ enum BugfixSelfTest {
     }
 
     // Bug 14: lenient decoders, and lists that skip only the bad entry.
+    /// Figtree ships with the app: every face the UI, themes and graphics ask for resolves, on a Mac without it installed.
+    private static func bundledFonts(_ check: (String, Bool) -> Void) {
+        for face in ["Regular", "Medium", "SemiBold", "Bold", "ExtraBold", "Black"] {
+            check("fonts.figtree\(face)", NSFont(name: "Figtree-\(face)", size: 12)?.familyName == "Figtree")
+        }
+        // Themes and the UI ask by family, as Font.custom("Figtree") does.
+        check("fonts.figtreeFamily", NSFontManager.shared.font(withFamily: "Figtree", traits: [], weight: 5, size: 12) != nil)
+    }
+
     private static func lenientDecoding(_ check: (String, Bool) -> Void) {
         let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
         let pid = UUID().uuidString, gid = UUID().uuidString
