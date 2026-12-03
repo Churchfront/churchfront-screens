@@ -293,6 +293,15 @@ struct EditorView: View {
         insert(e)
     }
 
+    /// A box filled with a website. Its address is typed in the inspector (Fill with, Address).
+    private func insertWebsite() {
+        var e = SlideElement(kind: .shape, box: Box(x: 460, y: 290, w: 1000, h: 560))
+        e.shape = .rectangle
+        e.name = L10n.t("Website")
+        e.source = .media(MediaRef(path: "https://", kind: .web))
+        insert(e)
+    }
+
     /// Text, shapes and media behind one Add menu.
     private var addMenu: some View {
         Menu {
@@ -301,6 +310,7 @@ struct EditorView: View {
                 ForEach(ShapeKind.allCases, id: \.self) { k in Button { insertShape(k) } label: { Label(k.title, systemImage: k.icon) } }
                 Button { insertShape(.rectangle, pill: true) } label: { Label(L10n.t("Pill"), systemImage: "capsule") }
             } label: { Label(L10n.t("Shape"), systemImage: "square.on.circle") }
+            Button { insertWebsite() } label: { Label(L10n.t("Website"), systemImage: "globe") }
             Menu {
                 Button(L10n.t("Choose a file…")) {
                     if let path = pickFile(), let m = MediaRef.from(url: URL(fileURLWithPath: path)), m.kind != .audio { insert(PlacedMedia.element(for: m)) }
