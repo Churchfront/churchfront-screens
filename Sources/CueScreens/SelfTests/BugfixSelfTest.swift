@@ -24,6 +24,7 @@ enum BugfixSelfTest {
             httpQuery(check)
             clearMediaKeepsAudio(check)
             lenientDecoding(check)
+            appNameUntranslated(check)
             sameNamedStageScreens(check)
             bundledFonts(check)
             replaceByName(check)
@@ -185,6 +186,12 @@ enum BugfixSelfTest {
         let stages = AssistantTools.liveState()["stage_layouts"] as? [String: String]
         check("stageNames.summaryKept", stages?["Stage Twin"] != nil)
         store.editShow { $0.screens = keep }
+    }
+
+    /// The app's name and the SCREENS wordmark stay in English in every language.
+    private static func appNameUntranslated(_ check: (String, Bool) -> Void) {
+        check("names.untranslatedApp", L10n.t(AppIdentity.name) == AppIdentity.name)
+        check("names.untranslatedWordmark", L10n.t("SCREENS") == "SCREENS")
     }
 
     // Bug 14: lenient decoders, and lists that skip only the bad entry.

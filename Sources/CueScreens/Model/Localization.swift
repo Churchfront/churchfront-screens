@@ -20,7 +20,12 @@ enum L10n {
     }
 
     /// The text for an English key in the language in use.
+    /// Words that are never translated, whatever a language file says: the app's name and the wordmark
+    /// that sits beside the logo. A translation for them is ignored.
+    static let untranslated: Set<String> = [AppIdentity.name, "SCREENS"]
+
     static func t(_ key: String) -> String {
+        if untranslated.contains(key) { return key }
         let c = code
         lock.lock(); defer { lock.unlock() }
         if loaded?.code != c { loaded = (c, table(for: c)) }
