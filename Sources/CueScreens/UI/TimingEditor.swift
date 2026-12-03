@@ -69,9 +69,9 @@ struct TimingEditor: View {
     private func zoomBar(_ p: Presentation) -> some View {
         HStack(spacing: 8) {
             Text(L10n.t("Zoom")).font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
-            Button { zoom = max(1, zoom / 1.5) } label: { Image(systemName: "minus.magnifyingglass") }.buttonStyle(.plain)
+            Button { zoom = max(1, zoom / 1.5) } label: { Image(systemName: "minus.magnifyingglass") }.buttonStyle(.plain).help(L10n.t("Zoom out"))
             Slider(value: Binding(get: { log2(zoom) }, set: { zoom = pow(2, $0) }), in: 0...log2(24)).frame(width: 180)
-            Button { zoom = min(24, zoom * 1.5) } label: { Image(systemName: "plus.magnifyingglass") }.buttonStyle(.plain)
+            Button { zoom = min(24, zoom * 1.5) } label: { Image(systemName: "plus.magnifyingglass") }.buttonStyle(.plain).help(L10n.t("Zoom in"))
             Button(L10n.t("Whole song")) { zoom = 1 }.controlSize(.small).disabled(zoom == 1)
             Text(String(format: "%.0f×", zoom)).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle).frame(width: 30, alignment: .leading)
             Spacer()
