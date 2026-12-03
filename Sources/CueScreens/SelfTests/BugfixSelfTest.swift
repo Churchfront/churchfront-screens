@@ -708,14 +708,14 @@ enum BugfixSelfTest {
         _ = await AssistantTools.run("set_object", ["kind": "macro", "id": "Guard Test", "object": ["name": "Guard Test"]]) { _ in askedAgain = true; return true }
         check("sec.knownDestinationNotAskedAgain", !askedAgain)
         _ = await AssistantTools.run("delete_object", ["kind": "macro", "id": "Guard Test"]) { _ in true }
-        // A new object given an existing id in lower case is refused, not added as a second object with that id.
-        _ = await AssistantTools.run("set_object", ["kind": "macro", "object": ["name": "Id Case Test"]]) { _ in true }
-        if let taken = store.show.macros.first(where: { $0.name == "Id Case Test" })?.id {
-            let twin = await AssistantTools.run("set_object", ["kind": "macro", "object": ["id": taken.uuidString.lowercased(), "name": "Id Case Twin"]]) { _ in true }
-            check("sec.duplicateIdRefused", twin.isError && store.show.macros.filter { $0.id == taken }.count == 1)
-            check("sec.catalogWithMacros", RemoteAPI.catalog()["macros"] != nil)
-        } else { check("sec.duplicateIdRefused", false) }
-        _ = await AssistantTools.run("delete_object", ["kind": "macro", "id": "Id Case Test"]) { _ in true }
+        // A new object may come with its own id in lower case: it is added under that id, and the same id
+        // given again (any case) is refused as taken.
+        let fresh = UUID()
+        let added = await AssistantTools.run("set_object", ["kind": "macro", "object": ["id": fresh.uuidString.lowercased(), "name": "Id Case Test"]]) { _ in true }
+        check("objects.lowercaseIdAdded", !added.isError && store.show.macros.contains { $0.id == fresh && $0.name == "Id Case Test" })
+        let twin = await AssistantTools.run("set_object", ["kind": "macro", "object": ["id": fresh.uuidString.lowercased(), "name": "Id Case Twin"]]) { _ in true }
+        check("objects.takenIdRefused", twin.isError && twin.text.contains("exists") && store.show.macros.filter { $0.id == fresh }.count == 1)
+        _ = await AssistantTools.run("delete_object", ["kind": "macro", "id": fresh.uuidString]) { _ in true }
         var streamAsked = false
         let stream = await AssistantTools.run("broadcast", ["action": "status", "server": "rtmp://guard-test.invalid/live"]) { _ in streamAsked = true; return false }
         check("sec.streamServerAsked", streamAsked && Broadcast.shared.customServer != "rtmp://guard-test.invalid/live" && !stream.isError)
