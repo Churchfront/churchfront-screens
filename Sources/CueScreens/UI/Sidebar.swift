@@ -262,14 +262,11 @@ struct Sidebar: View {
         HStack(spacing: 8) {
             Circle().fill(live.slide?.presentationID == p.id || live.announcement?.presentationID == p.id ? Brand.refresh : .clear).frame(width: 6, height: 6)
             // Double-click the name (or right-click, Rename) to rename it.
+            // A single click selects the row, the name included. The list's double-click (primaryAction) opens the
+            // name for editing. No tap gesture on the name: it swallowed the click, so text couldn't select a song.
             RenamableName(id: p.id, name: p.name, font: Brand.font(13, .medium),
                           editing: Binding(get: { renamingPresentation == p.id },
                                            set: { renamingPresentation = $0 ? p.id : nil }))
-                // The list's own double-click action doesn't reach a presentation (its first click opens it and the
-                // list redraws), so the name takes the double-click itself, alongside the list's single click.
-                .simultaneousGesture(TapGesture(count: 2).onEnded {
-                    if renamingPresentation != p.id, ui.allows(.editLibrary) { renamingPresentation = p.id }
-                })
             Spacer()
             if p.themeID != nil {
                 Image(systemName: "paintbrush").font(.system(size: 9)).foregroundStyle(Signal.inkSubtle)
