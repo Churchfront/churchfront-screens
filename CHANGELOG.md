@@ -5,6 +5,9 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+### Fixed
+- Two stage screens with the same name no longer crash the app when the assistant reads what's live.
+
 ## 0.2.0 - 2026-12-01
 
 ### Added
