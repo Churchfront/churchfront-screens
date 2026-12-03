@@ -24,6 +24,7 @@ enum BugfixSelfTest {
             httpQuery(check)
             clearMediaKeepsAudio(check)
             lenientDecoding(check)
+            sameNamedStageScreens(check)
             replaceByName(check)
             storeFailures(check)
             await usageTest1018(check)
@@ -167,6 +168,18 @@ enum BugfixSelfTest {
         check("10.clearMedia.keepsAudio", live.audio != nil)
         live.perform(.stopAudio, source: "test")
         check("10.stopAudio.stops", live.audio == nil)
+    }
+
+    // Two stage screens with the same name (both left as "New screen") must not stop the live summary.
+    private static func sameNamedStageScreens(_ check: (String, Bool) -> Void) {
+        let store = Store.shared
+        let keep = store.show.screens
+        guard let layout = store.show.stageLayouts.first?.id else { check("stageNames.layout", false); return }
+        let twin = { ScreenConfig(name: "Stage Twin", role: .stage, stageLayoutID: layout) }
+        store.editShow { $0.screens += [twin(), twin()] }
+        let stages = AssistantTools.liveState()["stage_layouts"] as? [String: String]
+        check("stageNames.summaryKept", stages?["Stage Twin"] != nil)
+        store.editShow { $0.screens = keep }
     }
 
     // Bug 14: lenient decoders, and lists that skip only the bad entry.
