@@ -93,11 +93,13 @@ struct SettingsView: View {
             HStack(spacing: 10) {
                 Image(systemName: p.icon).font(.system(size: 13)).frame(width: 18)
                     .foregroundStyle(on ? Signal.accent : Signal.inkMuted)
-                Text(p.title).font(Signal.sans(13, on ? .semibold : .regular)).lineLimit(1)
+                // A long title ("Timers, Messages, Overlays") wraps to a second line instead of being cut off.
+                Text(p.title).font(Signal.sans(13, on ? .semibold : .regular)).lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(on ? Signal.ink : Signal.inkMuted)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10).frame(height: 30)
+            .padding(.horizontal, 10).padding(.vertical, 6).frame(minHeight: 30)
             .background(RoundedRectangle(cornerRadius: Signal.rSM).fill(on ? Signal.accentSoft : .clear))
             .contentShape(Rectangle())
         }
