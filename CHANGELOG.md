@@ -5,6 +5,9 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+### Fixed
+- A countdown timer set to a huge number of minutes no longer crashes the app when its time is shown.
+
 ## 0.2.0 - 2026-12-01
 
 ### Added
