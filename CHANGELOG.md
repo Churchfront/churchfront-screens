@@ -18,6 +18,8 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 ### Fixed
 - The assistant can add a macro, overlay or other object with its own id written in lower case. It was refused with
   "it doesn't fit the stored shape", and an id already taken got that message instead of saying the id exists.
+### Fixed
+- The web remote's refusals of cross-site requests answer "403 Forbidden" instead of "403 Error".
 
 ## 0.2.0 - 2026-12-01
 
