@@ -32,7 +32,7 @@ struct EditTabsBar: View {
             if ai > 0 {
                 Label("\(ai) AI change\(ai == 1 ? "" : "s") today", systemImage: "sparkles")
                     .font(Signal.sans(11, .semibold)).foregroundStyle(Signal.inkMuted)
-                    .help("Claude's changes through the connector. Each one is in the Changes list, where it can be taken back.")
+                    .help(L10n.t("Claude's changes through the connector. Each one is in the Changes list, where it can be taken back."))
             }
         }
         .padding(.horizontal, 16)
@@ -89,13 +89,13 @@ struct SlidePanel: View {
                     }
                     Spacer()
                     if live.slide?.presentationID == p.id && live.slide?.index == ps.index {
-                        Text("ON AIR").font(Signal.sans(10, .bold)).tracking(1.2).foregroundStyle(Signal.program)
+                        Text(L10n.t("ON AIR")).font(Signal.sans(10, .bold)).tracking(1.2).foregroundStyle(Signal.program)
                     }
                 }
                 words(p, ps)
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Caps("When it goes live")
+                        Caps(L10n.t("When it goes live"))
                         Spacer()
                         ByBadge(by: ps.slide.actions.isEmpty ? nil : ps.slide.cuesBy)
                     }
@@ -107,7 +107,7 @@ struct SlidePanel: View {
             }
             .id(sid)
         } else {
-            Text("Open a song or presentation and click a slide to see what it does.")
+            Text(L10n.t("Open a song or presentation and click a slide to see what it does."))
                 .font(Signal.sans(13)).foregroundStyle(Signal.inkSubtle)
         }
     }
@@ -118,7 +118,7 @@ struct SlidePanel: View {
         let sid = ps.slide.id
         if let ei = ps.slide.elements.firstIndex(where: { $0.kind == .text }) {
             VStack(alignment: .leading, spacing: 6) {
-                Caps("Words")
+                Caps(L10n.t("Words"))
                 TextEditor(text: Binding(get: { store.presentation(p.id).flatMap { slide(sid, in: $0) }?.elements[safe: ei]?.text ?? "" },
                                          set: { t in store.editSlide(sid, in: p.id) { if $0.elements.indices.contains(ei) { $0.elements[ei].text = t } } }))
                     .font(Signal.sans(14)).scrollContentBackground(.hidden)
@@ -137,12 +137,12 @@ struct SlidePanel: View {
     @ViewBuilder private func timed(_ p: Presentation, _ ps: PlaySlide) -> some View {
         let sid = ps.slide.id
         VStack(alignment: .leading, spacing: 8) {
-            Caps("Also with this slide")
+            Caps(L10n.t("Also with this slide"))
             if let m = ps.slide.media { fact("film", "Media layer plays \(m.name)" + (m.loop ? ", looping" : "")) }
             if let a = ps.slide.audio { fact("music.note", "Plays the sound \(a.name)") }
             HStack(spacing: 8) {
                 Image(systemName: "timer").font(.system(size: 11)).foregroundStyle(Signal.inkMuted).frame(width: 16)
-                Toggle("Moves on by itself after", isOn: Binding(
+                Toggle(L10n.t("Moves on by itself after"), isOn: Binding(
                     get: { ps.slide.autoAdvance != nil },
                     set: { on in store.editSlide(sid, in: p.id) { $0.autoAdvance = on ? ($0.autoAdvance ?? 10) : nil } }))
                     .toggleStyle(.checkbox).font(Signal.sans(12))
@@ -150,10 +150,10 @@ struct SlidePanel: View {
                     TextField("", value: Binding(get: { t }, set: { v in store.editSlide(sid, in: p.id) { $0.autoAdvance = max(0.5, v) } }),
                               format: .number.precision(.fractionLength(0...1)))
                         .textFieldStyle(.roundedBorder).frame(width: 52).font(Signal.mono(12))
-                    Text("s").font(Signal.sans(12)).foregroundStyle(Signal.inkMuted)
+                    Text(L10n.t("s")).font(Signal.sans(12)).foregroundStyle(Signal.inkMuted)
                 }
             }
-            .help("The slide after it goes up on its own, as in an announcement loop")
+            .help(L10n.t("The slide after it goes up on its own, as in an announcement loop"))
         }
     }
 
@@ -185,9 +185,9 @@ struct MacrosWorkspace: View {
                     ScrollView { MacroDetail(macro: store.showBinding.macros[i]).padding(22) }
                 } else {
                     VStack(spacing: 10) {
-                        Text("No macros yet").font(Signal.heading)
-                        Text("Ask Claude to set up your service's macros, or make one here.").foregroundStyle(Signal.inkSubtle)
-                        Button("New macro") { newMacro() }
+                        Text(L10n.t("No macros yet")).font(Signal.heading)
+                        Text(L10n.t("Ask Claude to set up your service's macros, or make one here.")).foregroundStyle(Signal.inkSubtle)
+                        Button(L10n.t("New macro")) { newMacro() }
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
@@ -203,7 +203,7 @@ struct MacrosWorkspace: View {
         let inSome = Set(s.macroCollections.flatMap(\.items))
         let loose = s.macros.filter { !inSome.contains($0.id) && match($0) }
         return VStack(spacing: 0) {
-            TextField("Find a macro", text: $search).textFieldStyle(.roundedBorder).padding(10)
+            TextField(L10n.t("Find a macro"), text: $search).textFieldStyle(.roundedBorder).padding(10)
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(s.macroCollections) { c in
@@ -223,7 +223,7 @@ struct MacrosWorkspace: View {
             }
             Hairline()
             HStack {
-                Button { newMacro() } label: { Label("New macro", systemImage: "plus") }.help("Make a macro with no steps yet")
+                Button { newMacro() } label: { Label(L10n.t("New macro"), systemImage: "plus") }.help(L10n.t("Make a macro with no steps yet"))
                 Spacer()
             }
             .buttonStyle(.borderless).font(Signal.sans(12, .semibold)).padding(10)
@@ -238,7 +238,7 @@ struct MacrosWorkspace: View {
                 RoundedRectangle(cornerRadius: 2).fill(m.color.color).frame(width: 8, height: 8)
                 Text(m.name).font(Signal.sans(13)).lineLimit(1).foregroundStyle(on ? Signal.accent : Signal.ink)
                 Spacer(minLength: 4)
-                if m.stepsBy == "ai" { Image(systemName: "sparkles").font(.system(size: 9)).foregroundStyle(Signal.inkSubtle).help("Set up by AI") }
+                if m.stepsBy == "ai" { Image(systemName: "sparkles").font(.system(size: 9)).foregroundStyle(Signal.inkSubtle).help(L10n.t("Set up by AI")) }
                 Text("\(m.actions.count)").font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
             }
             .padding(.horizontal, 14).frame(height: 30)
@@ -251,7 +251,7 @@ struct MacrosWorkspace: View {
     }
 
     private func newMacro() {
-        let m = Macro(name: "New macro")
+        let m = Macro(name: L10n.t("New macro"))
         store.editShow { $0.macros.append(m) }
         ui.macroToEdit = m.id
     }
@@ -266,20 +266,20 @@ struct MacroDetail: View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("MACRO").font(Signal.eyebrow).tracking(1.4).foregroundStyle(Signal.accent)
-                    TextField("Name", text: $macro.name).textFieldStyle(.plain).font(Signal.sans(22, .bold))
+                    Text(L10n.t("MACRO")).font(Signal.eyebrow).tracking(1.4).foregroundStyle(Signal.accent)
+                    TextField(L10n.t("Name"), text: $macro.name).textFieldStyle(.plain).font(Signal.sans(22, .bold))
                     Text(MacroTile.summary(macro)).font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle).lineLimit(2)
                 }
                 Spacer()
                 ByBadge(by: macro.actions.isEmpty ? nil : macro.stepsBy)
-                Button("Run now") { Live.shared.perform(.macro(macro.id)) }
-                    .help("Runs every step on the screens now, as its Show mode button does")
+                Button(L10n.t("Run now")) { Live.shared.perform(.macro(macro.id)) }
+                    .help(L10n.t("Runs every step on the screens now, as its Show mode button does"))
             }
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Caps("Steps, in order")
+                    Caps(L10n.t("Steps, in order"))
                     Spacer()
-                    Text("Drag the handle to reorder").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
+                    Text(L10n.t("Drag the handle to reorder")).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                 }
                 StepList(actions: $macro.actions, empty: "No steps yet. Add what this button should do, in order.", excludeMacro: macro.id)
                     .padding(12)
@@ -288,7 +288,7 @@ struct MacroDetail: View {
             }
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Caps("Its Show mode button")
+                    Caps(L10n.t("Its Show mode button"))
                     HStack(spacing: 8) {
                         Image(systemName: macro.icon ?? "bolt.fill").font(.system(size: 14)).foregroundStyle(macro.color.color).frame(width: 20)
                         Text(macro.name).font(Signal.sans(13, .semibold)).lineLimit(1)
@@ -297,23 +297,23 @@ struct MacroDetail: View {
                     .padding(.horizontal, 10).frame(width: 240, height: 46)
                     .background(RoundedRectangle(cornerRadius: Signal.rMD).fill(Signal.surfaceRaised))
                     HStack(spacing: 12) {
-                        ColorPicker("Color", selection: Binding(get: { macro.color.color }, set: { macro.color = RGBA($0) })).fixedSize()
+                        ColorPicker(L10n.t("Color"), selection: Binding(get: { macro.color.color }, set: { macro.color = RGBA($0) })).fixedSize()
                         Menu {
                             ForEach(MacrosSettings.icons, id: \.self) { i in Button { macro.icon = i } label: { Label(i, systemImage: i) } }
-                        } label: { Label("Icon", systemImage: macro.icon ?? "bolt.fill") }
-                        .fixedSize().help("The icon on its button in Show mode")
+                        } label: { Label(L10n.t("Icon"), systemImage: macro.icon ?? "bolt.fill") }
+                        .fixedSize().help(L10n.t("The icon on its button in Show mode"))
                     }
-                    Toggle("A moment of the service", isOn: $macro.moment).toggleStyle(.checkbox)
-                        .help("Worship, Sermon, Walk-out: its button stays lit in Show mode until another moment runs")
+                    Toggle(L10n.t("A moment of the service"), isOn: $macro.moment).toggleStyle(.checkbox)
+                        .help(L10n.t("Worship, Sermon, Walk-out: its button stays lit in Show mode until another moment runs"))
                     collections
                 }
                 .font(Signal.sans(12))
                 Spacer(minLength: 0)
             }
-            Button("Delete this macro…", role: .destructive) { confirmDelete = true }
+            Button(L10n.t("Delete this macro…"), role: .destructive) { confirmDelete = true }
                 .buttonStyle(.borderless).font(Signal.sans(12))
                 .confirmationDialog("Delete \(macro.name)?", isPresented: $confirmDelete) {
-                    Button("Delete", role: .destructive) {
+                    Button(L10n.t("Delete"), role: .destructive) {
                         let id = macro.id
                         store.editShow { s in
                             s.macros.removeAll { $0.id == id }
@@ -321,14 +321,14 @@ struct MacroDetail: View {
                         }
                         UIState.shared.macroToEdit = store.show.macros.first?.id
                     }
-                } message: { Text("Slides and buttons that run it will do nothing in its place. Changes can take it back today.") }
+                } message: { Text(L10n.t("Slides and buttons that run it will do nothing in its place. Changes can take it back today.")) }
         }
     }
 
     private var collections: some View {
         let id = macro.id
         return HStack(spacing: 6) {
-            Text("On the page").foregroundStyle(Signal.inkSubtle)
+            Text(L10n.t("On the page")).foregroundStyle(Signal.inkSubtle)
             ForEach(store.show.macroCollections) { c in
                 let on = c.items.contains(id)
                 Button {
@@ -355,10 +355,10 @@ struct MacroUses: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Caps("Runs from")
+            Caps(L10n.t("Runs from"))
             let uses = id.map(uses(of:)) ?? []
             if uses.isEmpty {
-                Text("Only its Show mode button, or a person running it here.").font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle)
+                Text(L10n.t("Only its Show mode button, or a person running it here.")).font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle)
             }
             ForEach(Array(uses.enumerated()), id: \.offset) { _, u in
                 HStack(spacing: 8) {
@@ -406,13 +406,13 @@ struct ChangesPanel: View {
         let today = store.changes.filter { Calendar.current.isDateInToday($0.at) }.reversed()
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Caps("Changes today")
+                Caps(L10n.t("Changes today"))
                 Spacer()
                 Text("\(today.count)").font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
             if today.isEmpty {
-                Text("Nothing changed yet today. Claude's changes and yours show here, and any one can be taken back.")
+                Text(L10n.t("Nothing changed yet today. Claude's changes and yours show here, and any one can be taken back."))
                     .font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle).padding(.horizontal, 14)
                 Spacer()
             } else {
@@ -424,8 +424,8 @@ struct ChangesPanel: View {
             }
         }
         .alert("Take back \"\(confirm?.name ?? "")\"?", isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } })) {
-            Button("Take it back", role: .destructive) { if let c = confirm { store.revert(c) }; confirm = nil }
-            Button("Cancel", role: .cancel) { confirm = nil }
+            Button(L10n.t("Take it back"), role: .destructive) { if let c = confirm { store.revert(c) }; confirm = nil }
+            Button(L10n.t("Cancel"), role: .cancel) { confirm = nil }
         } message: {
             Text("Later changes also touched \(conflicts.joined(separator: ", ")). Taking this back puts those back as they were before it too. Command-Z undoes this.")
         }
@@ -439,18 +439,18 @@ struct ChangesPanel: View {
                 .background(RoundedRectangle(cornerRadius: Signal.rXS).fill(e.who == .ai ? Signal.accentSoft : Signal.surfaceRaised))
             VStack(alignment: .leading, spacing: 1) {
                 Text(e.name).font(Signal.sans(12)).foregroundStyle(e.undone ? Signal.inkSubtle : Signal.ink).strikethrough(e.undone).lineLimit(3)
-                Text(e.at.formatted(date: .omitted, time: .shortened)).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
+                Text(AppFormat.time(e.at)).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
             }
             Spacer(minLength: 4)
             if e.undone {
-                Text("Taken back").font(Signal.sans(10)).foregroundStyle(Signal.inkSubtle)
+                Text(L10n.t("Taken back")).font(Signal.sans(10)).foregroundStyle(Signal.inkSubtle)
             } else {
-                Button("Undo") {
+                Button(L10n.t("Undo")) {
                     let c = store.laterChanges(over: e)
                     if c.isEmpty { store.revert(e) } else { conflicts = c; confirm = e }
                 }
                 .buttonStyle(.borderless).font(Signal.sans(11, .semibold))
-                .help("Take back just this change. The rest stays as it is.")
+                .help(L10n.t("Take back just this change. The rest stays as it is."))
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 7)

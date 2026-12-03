@@ -29,28 +29,28 @@ struct Sidebar: View {
         }
         .background(Brand.panel)
         .alert("Rename playlist", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Name", text: $renameText)
-            Button("Rename") {
+            TextField(L10n.t("Name"), text: $renameText)
+            Button(L10n.t("Rename")) {
                 let v = renameText.trimmingCharacters(in: .whitespaces)
                 if let id = renaming?.id, !v.isEmpty {
                     store.editShow { s in if let i = s.playlists.firstIndex(where: { $0.id == id }) { s.playlists[i].name = v } }
                 }
                 renaming = nil
             }
-            Button("Cancel", role: .cancel) { renaming = nil }
+            Button(L10n.t("Cancel"), role: .cancel) { renaming = nil }
         }
         .confirmationDialog("Delete \(deleting?.name ?? "this playlist")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
-            Button("Delete playlist", role: .destructive) {
+            Button(L10n.t("Delete playlist"), role: .destructive) {
                 if let id = deleting?.id {
                     store.editShow { $0.playlists.removeAll { $0.id == id } }
                     if ui.playlistID == id { ui.playlistID = nil; ui.itemIndex = nil }
                 }
                 deleting = nil
             }
-        } message: { Text("Its songs and slides stay in the Library.") }
+        } message: { Text(L10n.t("Its songs and slides stay in the Library.")) }
         .confirmationDialog("Delete \(bulkDelete.map(describe) ?? "")?",
                             isPresented: Binding(get: { bulkDelete != nil }, set: { if !$0 { bulkDelete = nil } })) {
-            Button("Delete", role: .destructive) {
+            Button(L10n.t("Delete"), role: .destructive) {
                 if let items = bulkDelete { deleteAll(items) }
                 bulkDelete = nil
             }
@@ -61,11 +61,11 @@ struct Sidebar: View {
                 .compactMap { $0 }.joined(separator: " "))
         }
         .alert("Churchfront Screens", isPresented: Binding(get: { report != nil }, set: { if !$0 { report = nil } })) {
-            Button("OK") { report = nil }
+            Button(L10n.t("OK")) { report = nil }
         } message: { Text(report ?? "") }
         .confirmationDialog("Delete \(deletingPresentation?.name ?? "this presentation")?",
                             isPresented: Binding(get: { deletingPresentation != nil }, set: { if !$0 { deletingPresentation = nil } })) {
-            Button("Delete", role: .destructive) {
+            Button(L10n.t("Delete"), role: .destructive) {
                 if let id = deletingPresentation?.id {
                     if ui.presentationID == id { ui.presentationID = nil }
                     store.delete(id)
@@ -119,7 +119,7 @@ struct Sidebar: View {
         VStack(spacing: 0) {
             HStack {
                 Image(systemName: "magnifyingglass").foregroundStyle(Brand.dim)
-                TextField("Search playlists, songs and text", text: $ui.search).textFieldStyle(.plain)
+                TextField(L10n.t("Search playlists, songs and text"), text: $ui.search).textFieldStyle(.plain)
                     .focused($searchFocused)
                     .onChange(of: ui.focusSearch) { searchFocused = true }
                     .onAppear { if ui.focusSearch > 0 { DispatchQueue.main.async { searchFocused = true } } }
@@ -212,15 +212,15 @@ struct Sidebar: View {
                         Button { newPresentation(k) } label: { Label("New \(k.title)", systemImage: k.icon) }
                     }
                     Divider()
-                    Button("New playlist") { newPlaylist() }
+                    Button(L10n.t("New playlist")) { newPlaylist() }
                 } label: { Image(systemName: "plus") }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .help("New song, message, announcement, scripture, other or playlist")
+                .help(L10n.t("New song, message, announcement, scripture, other or playlist"))
                 Button { if ui.allows(.editLibrary) { ui.showImport = true } } label: { Image(systemName: "square.and.arrow.down") }
-                    .help("Import ProPresenter, text, ChordPro or OpenLyrics files, pictures, PDFs and exported playlists")
+                    .help(L10n.t("Import ProPresenter, text, ChordPro or OpenLyrics files, pictures, PDFs and exported playlists"))
                 Button { export(picks) } label: { Image(systemName: "square.and.arrow.up") }
                     .disabled(picks.isEmpty)
-                    .help("Export the selected playlists and presentations, with their media, to open in Churchfront Screens on another Mac")
+                    .help(L10n.t("Export the selected playlists and presentations, with their media, to open in Churchfront Screens on another Mac"))
                 Spacer()
                 Text("\(store.presentations.count)").font(Brand.font(11)).foregroundStyle(Brand.dim)
             }
@@ -244,7 +244,7 @@ struct Sidebar: View {
                     }
                     .pickerStyle(.inline)
                     Divider()
-                    Button("Edit themes…") { DesignWindow.open(.themes(store.typeTheme(kind)?.id)) }
+                    Button(L10n.t("Edit themes…")) { DesignWindow.open(.themes(store.typeTheme(kind)?.id)) }
                 } label: {
                     Text(store.typeTheme(kind)?.name ?? "No theme").font(Signal.sans(10)).foregroundStyle(Signal.inkSubtle).lineLimit(1)
                 }
@@ -313,22 +313,22 @@ struct Sidebar: View {
     @State private var deletingPresentation: Presentation?
 
     @ViewBuilder private func playlistMenu(_ pl: Playlist) -> some View {
-        Button("Run in Service") { runPlaylist(pl.id) }
-        Button("Rename…") { if ui.allows(.editLibrary) { renameText = pl.name; renaming = pl } }
-        Button("Duplicate") {
+        Button(L10n.t("Run in Service")) { runPlaylist(pl.id) }
+        Button(L10n.t("Rename…")) { if ui.allows(.editLibrary) { renameText = pl.name; renaming = pl } }
+        Button(L10n.t("Duplicate")) {
             guard ui.allows(.editLibrary) else { return }
             var c = pl; c.id = UUID(); c.name += " copy"; c.directorSetlistID = nil
             c.items = c.items.map { var i = $0; i.id = UUID(); return i }
             store.editShow { $0.playlists.append(c) }
         }
-        Button("Export…") { export([.playlist(pl.id)]) }
+        Button(L10n.t("Export…")) { export([.playlist(pl.id)]) }
         Divider()
-        Button("Delete…", role: .destructive) { if ui.allows(.editLibrary) { deleting = pl } }
+        Button(L10n.t("Delete…"), role: .destructive) { if ui.allows(.editLibrary) { deleting = pl } }
     }
 
     @ViewBuilder private func libraryMenu(_ p: Presentation) -> some View {
-        Button("Rename") { if ui.allows(.editLibrary) { renamingPresentation = p.id } }
-        Menu("Add to playlist") {
+        Button(L10n.t("Rename")) { if ui.allows(.editLibrary) { renamingPresentation = p.id } }
+        Menu(L10n.t("Add to playlist")) {
             ForEach(store.show.playlists) { pl in
                 Button(pl.name) {
                     guard ui.allows(.editPlaylist) else { return }
@@ -341,14 +341,14 @@ struct Sidebar: View {
             }
         }
         typeMenu(p)
-        Button("Duplicate") {
+        Button(L10n.t("Duplicate")) {
             guard ui.allows(.editLibrary) else { return }
             var c = p; c.id = UUID(); c.name += " copy"
             store.update(c)
         }
-        Button("Export…") { export([.presentation(p.id)]) }
+        Button(L10n.t("Export…")) { export([.presentation(p.id)]) }
         Divider()
-        Button("Delete…", role: .destructive) {
+        Button(L10n.t("Delete…"), role: .destructive) {
             guard ui.allows(.editLibrary) else { return }
             deletingPresentation = p
         }
@@ -387,7 +387,7 @@ struct Sidebar: View {
                         }
                     }
                 }
-                Menu("Type") {
+                Menu(L10n.t("Type")) {
                     ForEach(PresentationKind.allCases, id: \.self) { k in
                         Button { ps.forEach { setType($0.id, k) } } label: {
                             if ps.allSatisfy({ $0.kind == k }) { Label(k.title, systemImage: "checkmark") } else { Text(k.title) }
@@ -398,7 +398,7 @@ struct Sidebar: View {
             if !pls.isEmpty {
                 Button("Duplicate \(count(pls.count, "playlist"))") { duplicate(pls) }
                 if pls.count > 1 {
-                    Button("Combine into one playlist") { combine(pls) }
+                    Button(L10n.t("Combine into one playlist")) { combine(pls) }
                 }
             }
             Button("Export \(describe(items))…") { export(items) }
@@ -463,7 +463,7 @@ struct Sidebar: View {
     /// Change type, from the Library or the Service list. An announcement
     /// plays on the Announcements layer; the rest on the Slide layer.
     @ViewBuilder func typeMenu(_ p: Presentation) -> some View {
-        Menu("Type") {
+        Menu(L10n.t("Type")) {
             ForEach(PresentationKind.allCases, id: \.self) { k in
                 Button { setType(p.id, k) } label: {
                     if p.kind == k { Label(k.title, systemImage: "checkmark") } else { Text(k.title) }
@@ -527,7 +527,7 @@ struct Sidebar: View {
                             .tag(item.id)
                             .contextMenu {
                                 if case .header = item.kind {
-                                    Menu("Header color") {
+                                    Menu(L10n.t("Header color")) {
                                         ForEach(HeaderColors.presets, id: \.0) { name, c in
                                             Button { editItem(item.id) { $0.color = c } } label: {
                                                 Label { Text(name) } icon: { Image(nsImage: ColorSwatch.image(c)) }
@@ -539,15 +539,15 @@ struct Sidebar: View {
                                             HeaderColorPanel.open(item.color ?? HeaderColors.fallback) { c in
                                                 editPlaylist { pl in if let j = pl.items.firstIndex(where: { $0.id == id }) { pl.items[j].color = c } }
                                             }
-                                        } label: { Label("Custom color…", systemImage: "paintpalette") }
+                                        } label: { Label(L10n.t("Custom color…"), systemImage: "paintpalette") }
                                         Button { editItem(item.id) { $0.color = nil } } label: {
-                                            Label { Text("No color") } icon: { Image(nsImage: ColorSwatch.image(nil)) }
+                                            Label { Text(L10n.t("No color")) } icon: { Image(nsImage: ColorSwatch.image(nil)) }
                                         }
                                     }
                                     Divider()
                                 }
                                 if case .presentation(let pid) = item.kind, let p = store.presentation(pid) { typeMenu(p) }
-                                Button("Remove from playlist", role: .destructive) { let id = item.id; editPlaylist { $0.items.removeAll { $0.id == id } } }
+                                Button(L10n.t("Remove from playlist"), role: .destructive) { let id = item.id; editPlaylist { $0.items.removeAll { $0.id == id } } }
                             }
                     }
                     .onMove { from, to in editPlaylist { $0.items.move(fromOffsets: from, toOffset: to) } }
@@ -563,7 +563,7 @@ struct Sidebar: View {
                     return !ids.isEmpty
                 }
                 if pl.items.isEmpty {
-                    Text("Drag songs here from the Library").font(Brand.font(11)).foregroundStyle(Brand.dim).padding(8)
+                    Text(L10n.t("Drag songs here from the Library")).font(Brand.font(11)).foregroundStyle(Brand.dim).padding(8)
                 }
             } else {
                 Spacer()
@@ -625,7 +625,7 @@ struct Sidebar: View {
                 if on, let p, let cue = live.slide {
                     Text("\(cue.index + 1)/\(p.ordered().count)").font(Signal.mono(10, .semibold)).foregroundStyle(Signal.program)
                 } else if next {
-                    Text("Next").font(Signal.sans(10, .semibold)).foregroundStyle(Signal.success)
+                    Text(L10n.t("Next")).font(Signal.sans(10, .semibold)).foregroundStyle(Signal.success)
                 }
             }
             .padding(.vertical, 2)
@@ -674,7 +674,8 @@ struct ServiceHeader: View {
     private var today: Date { Calendar.current.startOfDay(for: Date()) }
 
     static func dateText(_ d: Date) -> String {
-        let f = DateFormatter(); f.dateFormat = "EEE, MMM d"
+        // A short label for the sidebar; the full date style is used where there is room for it.
+        let f = AppFormat.formatter("EEE, MMM d")
         if !Calendar.current.isDate(d, equalTo: Date(), toGranularity: .year) { f.dateFormat = "EEE, MMM d, yyyy" }
         return f.string(from: d)
     }
@@ -763,7 +764,7 @@ struct PlaceholderRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "rectangle.dashed").font(.system(size: 11)).foregroundStyle(Signal.inkSubtle)
-            TextField("Placeholder", text: $name).textFieldStyle(.plain)
+            TextField(L10n.t("Placeholder"), text: $name).textFieldStyle(.plain)
                 .font(Signal.sans(13).italic()).foregroundStyle(Signal.inkMuted)
         }
         .padding(.horizontal, 8).frame(height: 26)
@@ -773,7 +774,7 @@ struct PlaceholderRow: View {
         .dropDestination(for: String.self) { strings, _ in
             fill(strings.compactMap(UUID.init(uuidString:)).filter { Store.shared.presentation($0) != nil })
         } isTargeted: { targeted = $0 }
-        .help("A slot to fill later. Drop a presentation here from the Library.")
+        .help(L10n.t("A slot to fill later. Drop a presentation here from the Library."))
     }
 }
 
@@ -840,7 +841,7 @@ struct HeaderBand: View {
     var body: some View {
         Group {
             if editing {
-                TextField("Header", text: $draft)
+                TextField(L10n.t("Header"), text: $draft)
                     .textFieldStyle(.plain)
                     .focused($focused)
                     .onSubmit(finish)
@@ -856,7 +857,7 @@ struct HeaderBand: View {
         .overlay(alignment: .leading) { Circle().fill(color?.color ?? Signal.inkSubtle).frame(width: 6, height: 6) }   // a dot, not a band
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { draft = name; editing = true }
-        .help("Double-click to rename. Right-click for the header color.")
+        .help(L10n.t("Double-click to rename. Right-click for the header color."))
     }
 
     private func finish() {
@@ -886,14 +887,14 @@ enum NewItems {
         var p = Presentation(name: "New \(kind.title)", kind: kind)
         switch kind {
         case .message:
-            p.groups = [SlideGroup(name: "Title", color: SlideGroup.defaultColor(for: "Title"), slides: [.text("Message title")]),
-                        SlideGroup(name: "Points", color: SlideGroup.defaultColor(for: "Points"), slides: [.text("")])]
+            p.groups = [SlideGroup(name: L10n.t("Title"), color: SlideGroup.defaultColor(for: "Title"), slides: [.text("Message title")]),
+                        SlideGroup(name: L10n.t("Points"), color: SlideGroup.defaultColor(for: "Points"), slides: [.text("")])]
         case .announcement:
             var s = Slide.text(""); s.autoAdvance = 8
-            p.groups = [SlideGroup(name: "Announcements", color: SlideGroup.defaultColor(for: "Announcements"), slides: [s])]
+            p.groups = [SlideGroup(name: L10n.t("Announcements"), color: SlideGroup.defaultColor(for: "Announcements"), slides: [s])]
             p.loops = true
         default:
-            p.groups = [SlideGroup(name: "Group", color: SlideGroup.defaultColor(for: ""), slides: [.text("")])]
+            p.groups = [SlideGroup(name: L10n.t("Group"), color: SlideGroup.defaultColor(for: ""), slides: [.text("")])]
         }
         store.update(p)
         if p.id != ui.presentationID { ui.editing = false }

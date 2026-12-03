@@ -14,7 +14,7 @@ struct RenamableName: View {
 
     var body: some View {
         if editing {
-            TextField("Name", text: $draft)
+            TextField(L10n.t("Name"), text: $draft)
                 .textFieldStyle(.plain).font(font)
                 .focused($focused)
                 .onSubmit { commit() }

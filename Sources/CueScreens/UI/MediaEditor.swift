@@ -21,11 +21,11 @@ struct MediaEditorSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Edit media").font(Signal.sans(18, .bold))
+                    Text(L10n.t("Edit media")).font(Signal.sans(18, .bold))
                     Text(media.name).font(Signal.sans(12)).foregroundStyle(Signal.inkMuted)
                 }
                 Spacer()
-                Button("Reset all") { draft = MediaAdjust(); if isVideo { draft.end = media.loop ? .loop : .hold } }
+                Button(L10n.t("Reset all")) { draft = MediaAdjust(); if isVideo { draft.end = media.loop ? .loop : .hold } }
             }
             HStack(alignment: .top, spacing: 18) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -44,10 +44,10 @@ struct MediaEditorSheet: View {
                 .frame(width: 330)
             }
             HStack {
-                Text("Drag the picture to move it.").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
+                Text(L10n.t("Drag the picture to move it.")).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                 Spacer()
-                Button("Cancel") { dismiss() }
-                Button("Done") {
+                Button(L10n.t("Cancel")) { dismiss() }
+                Button(L10n.t("Done")) {
                     var m = media
                     m.adjust = draft.isPlain ? nil : draft
                     m.muted = muted
@@ -105,13 +105,13 @@ struct MediaEditorSheet: View {
                 Text(time(preview.time) + " / " + time(preview.duration)).font(Signal.mono(11)).foregroundStyle(Signal.inkMuted)
             }
             HStack(spacing: 10) {
-                Button("Set in here") { draft.inPoint = preview.time; if let o = draft.outPoint, o <= draft.inPoint { draft.outPoint = nil } }
-                Button("Set out here") { if preview.time > draft.inPoint + 0.1 { draft.outPoint = preview.time } }
-                Text("Plays " + time(draft.inPoint) + " to " + time(draft.outPoint ?? preview.duration))
+                Button(L10n.t("Set in here")) { draft.inPoint = preview.time; if let o = draft.outPoint, o <= draft.inPoint { draft.outPoint = nil } }
+                Button(L10n.t("Set out here")) { if preview.time > draft.inPoint + 0.1 { draft.outPoint = preview.time } }
+                Text(L10n.t("Plays ") + time(draft.inPoint) + " to " + time(draft.outPoint ?? preview.duration))
                     .font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
                 Spacer()
                 if draft.inPoint > 0.01 || draft.outPoint != nil {
-                    Button("Clear trim") { draft.inPoint = 0; draft.outPoint = nil }.buttonStyle(.link)
+                    Button(L10n.t("Clear trim")) { draft.inPoint = 0; draft.outPoint = nil }.buttonStyle(.link)
                 }
             }
             .font(Signal.sans(11))
@@ -122,7 +122,7 @@ struct MediaEditorSheet: View {
 
     private var pictureControls: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Caps("Picture")
+            Caps(L10n.t("Picture"))
             Picker("", selection: $draft.scaling) {
                 ForEach(MediaAdjust.Scaling.allCases) { Text($0.title).tag($0) }
             }
@@ -131,10 +131,10 @@ struct MediaEditorSheet: View {
             row("Left / right", $draft.offsetX, -frameSize.width...frameSize.width, "%.0f")
             row("Up / down", $draft.offsetY, -frameSize.height...frameSize.height, "%.0f")
             HStack {
-                Toggle("Flip across", isOn: $draft.flipH).toggleStyle(.checkbox)
-                Toggle("Flip upside down", isOn: $draft.flipV).toggleStyle(.checkbox)
+                Toggle(L10n.t("Flip across"), isOn: $draft.flipH).toggleStyle(.checkbox)
+                Toggle(L10n.t("Flip upside down"), isOn: $draft.flipV).toggleStyle(.checkbox)
                 Spacer()
-                Button("Centre") { draft.offsetX = 0; draft.offsetY = 0; draft.zoom = 1 }.buttonStyle(.link)
+                Button(L10n.t("Centre")) { draft.offsetX = 0; draft.offsetY = 0; draft.zoom = 1 }.buttonStyle(.link)
             }
             .font(Signal.sans(11))
         }
@@ -142,23 +142,23 @@ struct MediaEditorSheet: View {
 
     private var colorControls: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Caps("Color")
+            Caps(L10n.t("Color"))
             row("Brightness", $draft.brightness, -0.5...0.5, "%+.2f")
             row("Contrast", $draft.contrast, 0.5...1.5, "%.2f")
             row("Saturation", $draft.saturation, 0...2, "%.2f")
             row("Blur", $draft.blur, 0...40, "%.0f")
-            Text("Blur and darken a busy background so the words read.").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
+            Text(L10n.t("Blur and darken a busy background so the words read.")).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
         }
     }
 
     private var playbackControls: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Caps("Playback")
+            Caps(L10n.t("Playback"))
             row("Speed", $draft.speed, 0.25...2, "%.2f×")
-            Toggle("Muted", isOn: $muted).toggleStyle(.checkbox).font(Signal.sans(12))
+            Toggle(L10n.t("Muted"), isOn: $muted).toggleStyle(.checkbox).font(Signal.sans(12))
             if !muted { row("Volume", $draft.volume, 0...1, "%.0f%%", percent: true) }
             HStack {
-                Text("At the end").font(Signal.sans(12))
+                Text(L10n.t("At the end")).font(Signal.sans(12))
                 Picker("", selection: Binding(get: { draft.end ?? (media.loop ? .loop : .hold) }, set: { draft.end = $0 })) {
                     ForEach(MediaAdjust.End.allCases) { Text($0.title).tag($0) }
                 }

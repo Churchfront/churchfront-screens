@@ -56,7 +56,7 @@ struct FormatBar: View {
                 Spacer(minLength: 8)
                 if let note { Text(note).font(Signal.sans(10)).foregroundStyle(Signal.inkSubtle).lineLimit(1) }
                 if !selection.isEmpty { group {
-                    iconButton("trash", on: false, help: "Delete what is picked (Delete key)") {
+                    iconButton("trash", on: false, help: L10n.t("Delete what is picked (Delete key)")) {
                         slide.elements.removeAll { selection.contains($0.id) && !$0.locked }
                         selection = selection.filter { id in slide.elements.contains { $0.id == id } }
                     }
@@ -68,7 +68,7 @@ struct FormatBar: View {
                     if panel == .outline { outlineRow(style) } else { barRow(style) }
                     Spacer()
                     Button { panel = .none } label: { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)) }
-                        .buttonStyle(.plain).foregroundStyle(Signal.inkSubtle).help("Close")
+                        .buttonStyle(.plain).foregroundStyle(Signal.inkSubtle).help(L10n.t("Close"))
                 }
                 .font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
                 .padding(.horizontal, 14).frame(height: 34)
@@ -82,40 +82,40 @@ struct FormatBar: View {
         let st = style
         group {
             Menu {
-                Menu("Font") { ForEach(Self.families, id: \.self) { f in Button(f) { edit { $0.font = f } } } }
+                Menu(L10n.t("Font")) { ForEach(Self.families, id: \.self) { f in Button(f) { edit { $0.font = f } } } }
                 Divider()
                 ForEach([48, 56, 64, 72, 80, 88, 96, 110, 120, 140, 160], id: \.self) { n in
                     Button { edit { $0.size = Double(n) } } label: { Text(Int(st.size) == n ? "✓ \(n)" : "    \(n)") }
                 }
                 Divider()
-                Button("Smaller") { edit { $0.size = max(8, $0.size - 4) } }
-                Button("Bigger") { edit { $0.size += 4 } }
+                Button(L10n.t("Smaller")) { edit { $0.size = max(8, $0.size - 4) } }
+                Button(L10n.t("Bigger")) { edit { $0.size += 4 } }
             } label: { menuLabel("\(st.font) · \(Int(st.size))", width: 0) }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("Font and size")
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(L10n.t("Font and size"))
         }
         group {
-            iconButton("bold", on: st.weight >= 600, help: "Bold") { edit { $0.weight = $0.weight >= 600 ? 400 : 700 } }
-            iconButton("italic", on: st.italic, help: "Italic") { edit { $0.italic.toggle() } }
+            iconButton("bold", on: st.weight >= 600, help: L10n.t("Bold")) { edit { $0.weight = $0.weight >= 600 ? 400 : 700 } }
+            iconButton("italic", on: st.italic, help: L10n.t("Italic")) { edit { $0.italic.toggle() } }
             ColorPicker("", selection: Binding(get: { st.color.color }, set: { c in edit { $0.color = RGBA(c) } }))
-                .labelsHidden().frame(width: 30).help("Text colour")
+                .labelsHidden().frame(width: 30).help(L10n.t("Text colour"))
         }
         group {
             Menu {
-                Section("Across") {
-                    Toggle("Left", isOn: Binding(get: { st.hAlign == .leading }, set: { _ in edit { $0.hAlign = .leading } }))
-                    Toggle("Center", isOn: Binding(get: { st.hAlign == .center }, set: { _ in edit { $0.hAlign = .center } }))
-                    Toggle("Right", isOn: Binding(get: { st.hAlign == .trailing }, set: { _ in edit { $0.hAlign = .trailing } }))
+                Section(L10n.t("Across")) {
+                    Toggle(L10n.t("Left"), isOn: Binding(get: { st.hAlign == .leading }, set: { _ in edit { $0.hAlign = .leading } }))
+                    Toggle(L10n.t("Center"), isOn: Binding(get: { st.hAlign == .center }, set: { _ in edit { $0.hAlign = .center } }))
+                    Toggle(L10n.t("Right"), isOn: Binding(get: { st.hAlign == .trailing }, set: { _ in edit { $0.hAlign = .trailing } }))
                 }
-                Section("Up and down") {
-                    Toggle("Top", isOn: Binding(get: { st.vAlign == .top }, set: { _ in edit { $0.vAlign = .top } }))
-                    Toggle("Middle", isOn: Binding(get: { st.vAlign == .middle }, set: { _ in edit { $0.vAlign = .middle } }))
-                    Toggle("Bottom", isOn: Binding(get: { st.vAlign == .bottom }, set: { _ in edit { $0.vAlign = .bottom } }))
+                Section(L10n.t("Up and down")) {
+                    Toggle(L10n.t("Top"), isOn: Binding(get: { st.vAlign == .top }, set: { _ in edit { $0.vAlign = .top } }))
+                    Toggle(L10n.t("Middle"), isOn: Binding(get: { st.vAlign == .middle }, set: { _ in edit { $0.vAlign = .middle } }))
+                    Toggle(L10n.t("Bottom"), isOn: Binding(get: { st.vAlign == .bottom }, set: { _ in edit { $0.vAlign = .bottom } }))
                 }
                 Divider()
                 Menu("Line spacing (\(Int(st.lineSpacing)))") {
                     ForEach([-10, 0, 8, 16, 24, 36, 48], id: \.self) { n in Button("\(n)") { edit { $0.lineSpacing = Double(n) } } }
                 }
-                Toggle("All caps", isOn: Binding(get: { st.uppercase }, set: { v in edit { $0.uppercase = v } }))
+                Toggle(L10n.t("All caps"), isOn: Binding(get: { st.uppercase }, set: { v in edit { $0.uppercase = v } }))
             } label: {
                 HStack(spacing: 3) {
                     Image(systemName: st.hAlign == .leading ? "text.alignleft" : (st.hAlign == .trailing ? "text.alignright" : "text.aligncenter"))
@@ -123,58 +123,58 @@ struct FormatBar: View {
                 }
                 .font(.system(size: 12, weight: .medium)).foregroundStyle(Signal.inkMuted).padding(.horizontal, 6).frame(height: 24)
             }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("Alignment, line spacing and caps")
+            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(L10n.t("Alignment, line spacing and caps"))
         }
         // Readability, for words over bright pictures on a weak projector.
         let any = st.outline > 0 || st.lineBox != nil || picked.first?.fill != nil || st.shadow
         group {
             Menu {
-                Toggle("Outline", isOn: Binding(get: { st.outline > 0 }, set: { v in edit { $0.outline = v ? max(3, $0.outline) : 0 } }))
-                Section("Bar behind the words") {
-                    Toggle("Off", isOn: Binding(get: { st.lineBox == nil && picked.first?.fill == nil }, set: { _ in edit { $0.lineBox = nil }; setBoxFill(nil) }))
-                    Toggle("Behind each line", isOn: Binding(get: { st.lineBox != nil }, set: { _ in edit { $0.lineBox = $0.lineBox ?? LineBox() }; setBoxFill(nil) }))
-                    Toggle("Whole box", isOn: Binding(get: { picked.first?.fill != nil }, set: { _ in edit { $0.lineBox = nil }; setBoxFill(LineBox().color) }))
+                Toggle(L10n.t("Outline"), isOn: Binding(get: { st.outline > 0 }, set: { v in edit { $0.outline = v ? max(3, $0.outline) : 0 } }))
+                Section(L10n.t("Bar behind the words")) {
+                    Toggle(L10n.t("Off"), isOn: Binding(get: { st.lineBox == nil && picked.first?.fill == nil }, set: { _ in edit { $0.lineBox = nil }; setBoxFill(nil) }))
+                    Toggle(L10n.t("Behind each line"), isOn: Binding(get: { st.lineBox != nil }, set: { _ in edit { $0.lineBox = $0.lineBox ?? LineBox() }; setBoxFill(nil) }))
+                    Toggle(L10n.t("Whole box"), isOn: Binding(get: { picked.first?.fill != nil }, set: { _ in edit { $0.lineBox = nil }; setBoxFill(LineBox().color) }))
                 }
-                Toggle("Shadow", isOn: Binding(get: { st.shadow }, set: { v in edit { $0.shadow = v } }))
+                Toggle(L10n.t("Shadow"), isOn: Binding(get: { st.shadow }, set: { v in edit { $0.shadow = v } }))
                 Divider()
-                Button("Outline options…") { panel = .outline; if st.outline == 0 { edit { $0.outline = 3 } } }
-                Button("Bar options…") { panel = .bar; if st.lineBox == nil && picked.first?.fill == nil { edit { $0.lineBox = LineBox() } } }
+                Button(L10n.t("Outline options…")) { panel = .outline; if st.outline == 0 { edit { $0.outline = 3 } } }
+                Button(L10n.t("Bar options…")) { panel = .bar; if st.lineBox == nil && picked.first?.fill == nil { edit { $0.lineBox = LineBox() } } }
                 Divider()
                 Button("Use on every slide of \(presentation.name)") { applyToPresentation() }
                 Button("Save to the theme (\(store.baseTheme(for: presentation).name))") { saveToTheme() }
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "circle.lefthalf.filled")
-                    Text("Readability")
+                    Text(L10n.t("Readability"))
                     Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)).foregroundStyle(Signal.inkSubtle)
                 }
                 .font(Signal.sans(11, .medium)).foregroundStyle(any ? Signal.accent : Signal.inkMuted)
                 .padding(.horizontal, 6).frame(height: 24)
             }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            .help("Outline, a bar behind the words, or a shadow, for words over bright pictures")
+            .help(L10n.t("Outline, a bar behind the words, or a shadow, for words over bright pictures"))
         }
     }
 
     // MARK: Option rows
 
     @ViewBuilder private func outlineRow(_ st: TextStyle) -> some View {
-        Caps("Outline")
-        Text("Thickness")
+        Caps(L10n.t("Outline"))
+        Text(L10n.t("Thickness"))
         Slider(value: Binding(get: { st.outline }, set: { v in edit { $0.outline = v } }), in: 0...16).frame(width: 140)
-            .help("How thick the outline around the words is")
+            .help(L10n.t("How thick the outline around the words is"))
         Text("\(Int(st.outline))").monospacedDigit().frame(width: 20)
-        Text("Colour")
+        Text(L10n.t("Colour"))
         ColorPicker("", selection: Binding(get: { st.outlineColor.color }, set: { c in edit { $0.outlineColor = RGBA(c) } })).labelsHidden()
-            .help("Outline colour")
-        Button("Off") { edit { $0.outline = 0 }; panel = .none }.buttonStyle(.link)
-            .help("Take the outline off and close these options")
+            .help(L10n.t("Outline colour"))
+        Button(L10n.t("Off")) { edit { $0.outline = 0 }; panel = .none }.buttonStyle(.link)
+            .help(L10n.t("Take the outline off and close these options"))
     }
 
     @ViewBuilder private func barRow(_ st: TextStyle) -> some View {
         let box = st.lineBox ?? LineBox()
         let wholeBox = picked.first?.fill != nil
-        Caps("Bar")
+        Caps(L10n.t("Bar"))
         Picker("", selection: Binding(get: { st.lineBox != nil ? 1 : (wholeBox ? 2 : 0) }, set: { v in
             switch v {
             case 1: edit { $0.lineBox = $0.lineBox ?? LineBox() }; setBoxFill(nil)
@@ -182,29 +182,29 @@ struct FormatBar: View {
             default: edit { $0.lineBox = nil }; setBoxFill(nil)
             }
         })) {
-            Text("Off").tag(0)
-            Text("Each line").tag(1)
-            Text("Whole box").tag(2)
+            Text(L10n.t("Off")).tag(0)
+            Text(L10n.t("Each line")).tag(1)
+            Text(L10n.t("Whole box")).tag(2)
         }.pickerStyle(.segmented).labelsHidden().fixedSize()
-        .help("No bar, a bar behind each line of words, or one bar filling the whole text box")
+        .help(L10n.t("No bar, a bar behind each line of words, or one bar filling the whole text box"))
         ColorPicker("", selection: Binding(get: { box.color.color }, set: { c in
             let col = RGBA(c)
             edit { if let a = $0.lineBox?.color.a { $0.lineBox?.color = RGBA(r: col.r, g: col.g, b: col.b, a: a) } }
             if wholeBox { setBoxFill(RGBA(r: col.r, g: col.g, b: col.b, a: picked.first?.fill?.a ?? 0.6)) }
-        })).labelsHidden().help("Bar colour")
-        Text("Opacity")
+        })).labelsHidden().help(L10n.t("Bar colour"))
+        Text(L10n.t("Opacity"))
         Slider(value: Binding(get: { wholeBox ? (picked.first?.fill?.a ?? 0.6) : box.color.a }, set: { a in
             edit { $0.lineBox?.color.a = a }
             if wholeBox, let f = picked.first?.fill { setBoxFill(RGBA(r: f.r, g: f.g, b: f.b, a: a)) }
         }), in: 0.1...1).frame(width: 90)
-        .help("How solid the bar is")
+        .help(L10n.t("How solid the bar is"))
         if st.lineBox != nil {
-            Text("Padding")
+            Text(L10n.t("Padding"))
             Slider(value: Binding(get: { box.padding }, set: { v in edit { $0.lineBox?.padding = v } }), in: 0...60).frame(width: 80)
-                .help("Space between the words and the edge of the bar")
-            Text("Corners")
+                .help(L10n.t("Space between the words and the edge of the bar"))
+            Text(L10n.t("Corners"))
             Slider(value: Binding(get: { box.radius }, set: { v in edit { $0.lineBox?.radius = v } }), in: 0...30).frame(width: 70)
-                .help("How rounded the bar's corners are")
+                .help(L10n.t("How rounded the bar's corners are"))
         }
     }
 
@@ -227,29 +227,29 @@ struct FormatBar: View {
 
         @ViewBuilder private var shapeTools: some View {
         let e = picked.first { $0.kind == .shape }
-        Text("Shape").font(Signal.sans(11, .semibold)).foregroundStyle(Signal.inkMuted)
+        Text(L10n.t("Shape")).font(Signal.sans(11, .semibold)).foregroundStyle(Signal.inkMuted)
         divider
-        Text("Fill").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
+        Text(L10n.t("Fill")).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
         ColorPicker("", selection: Binding(get: { e?.fill?.color ?? .clear }, set: { c in editShapes { $0.fill = RGBA(c) } }), supportsOpacity: true)
-            .labelsHidden().frame(width: 28).help("Fill colour")
+            .labelsHidden().frame(width: 28).help(L10n.t("Fill colour"))
         divider
-        Text("Border").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
+        Text(L10n.t("Border")).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
         ColorPicker("", selection: Binding(get: { e?.stroke?.color ?? .white }, set: { c in editShapes { $0.stroke = RGBA(c); if $0.strokeWidth == 0 { $0.strokeWidth = 4 } } }))
-            .labelsHidden().frame(width: 28).help("Border colour")
+            .labelsHidden().frame(width: 28).help(L10n.t("Border colour"))
         Menu {
             ForEach([0, 2, 4, 6, 10, 16], id: \.self) { n in Button(n == 0 ? "None" : "\(n)") { editShapes { $0.strokeWidth = Double(n) } } }
         } label: { Text(e.map { $0.strokeWidth > 0 ? "\(Int($0.strokeWidth))" : "None" } ?? "None") }
-            .menuStyle(.button).fixedSize().controlSize(.small).help("Border width")
+            .menuStyle(.button).fixedSize().controlSize(.small).help(L10n.t("Border width"))
         divider
-        Text("Corners").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
+        Text(L10n.t("Corners")).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
         Menu {
             ForEach([0, 8, 16, 32, 64, 999], id: \.self) { n in Button(n == 999 ? "Pill" : "\(n)") { editShapes { $0.cornerRadius = Double(n) } } }
         } label: { Text(e.map { $0.cornerRadius >= 999 ? "Pill" : "\(Int($0.cornerRadius))" } ?? "0") }
-            .menuStyle(.button).fixedSize().controlSize(.small).help("Rounded corners")
+            .menuStyle(.button).fixedSize().controlSize(.small).help(L10n.t("Rounded corners"))
         Menu {
             ForEach([100, 80, 60, 40, 20], id: \.self) { n in Button("\(n)%") { editShapes { $0.opacity = Double(n) / 100 } } }
         } label: { Text("\(Int((e?.opacity ?? 1) * 100))%") }
-            .menuStyle(.button).fixedSize().controlSize(.small).help("Opacity")
+            .menuStyle(.button).fixedSize().controlSize(.small).help(L10n.t("Opacity"))
     }
 
     private func editShapes(_ change: (inout SlideElement) -> Void) {
@@ -361,8 +361,8 @@ struct SlideThumbRail: View {
                                         .id(s.id)
                                         .onTapGesture { NSApp.keyWindow?.makeFirstResponder(nil); groupID = g.id; slideID = s.id }
                                         .contextMenu {
-                                            Button("Duplicate slide") { var c = s; c.id = UUID(); g.slides.insert(c, at: i + 1); groupID = g.id; slideID = c.id }
-                                            Button("Delete slide", role: .destructive) {
+                                            Button(L10n.t("Duplicate slide")) { var c = s; c.id = UUID(); g.slides.insert(c, at: i + 1); groupID = g.id; slideID = c.id }
+                                            Button(L10n.t("Delete slide"), role: .destructive) {
                                                 // Stay on a neighbouring slide rather than blanking the editor.
                                                 if s.id == slideID { slideID = i + 1 < g.slides.count ? g.slides[i + 1].id : (i > 0 ? g.slides[i - 1].id : nil) }
                                                 g.slides.remove(at: i)
@@ -401,8 +401,8 @@ struct SlideThumbRail: View {
                                 .id(s.id)
                                 .onTapGesture { NSApp.keyWindow?.makeFirstResponder(nil); groupID = g.id; slideID = s.id }
                                 .contextMenu {
-                                    Button("Duplicate slide") { var c = s; c.id = UUID(); g.slides.insert(c, at: i + 1); groupID = g.id; slideID = c.id }
-                                    Button("Delete slide", role: .destructive) {
+                                    Button(L10n.t("Duplicate slide")) { var c = s; c.id = UUID(); g.slides.insert(c, at: i + 1); groupID = g.id; slideID = c.id }
+                                    Button(L10n.t("Delete slide"), role: .destructive) {
                                                 // Stay on a neighbouring slide rather than blanking the editor.
                                                 if s.id == slideID { slideID = i + 1 < g.slides.count ? g.slides[i + 1].id : (i > 0 ? g.slides[i - 1].id : nil) }
                                                 g.slides.remove(at: i)
@@ -443,9 +443,9 @@ struct LayersPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Caps("Layers").padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 4)
+            Caps(L10n.t("Layers")).padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 4)
             if slide.elements.isEmpty && slide.media == nil {
-                Text("Nothing on this slide yet. Add text, a shape or media from the top.")
+                Text(L10n.t("Nothing on this slide yet. Add text, a shape or media from the top."))
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).padding(.horizontal, 12)
                 Spacer()
             } else {
@@ -485,13 +485,13 @@ struct LayersPanel: View {
             }.buttonStyle(.plain).foregroundStyle(e.locked ? Signal.warning : Signal.inkSubtle).help(e.locked ? "Unlock" : "Lock in place")
         }
         .contextMenu {
-            Button("Duplicate") {
+            Button(L10n.t("Duplicate")) {
                 if let i = slide.elements.firstIndex(where: { $0.id == e.id }) {
                     var c = e; c.id = UUID(); c.box.x += 30; c.box.y += 30
                     slide.elements.insert(c, at: i + 1); selection = [c.id]
                 }
             }
-            Button("Delete", role: .destructive) { slide.elements.removeAll { $0.id == e.id }; selection.remove(e.id) }
+            Button(L10n.t("Delete"), role: .destructive) { slide.elements.removeAll { $0.id == e.id }; selection.remove(e.id) }
         }
     }
 
@@ -501,7 +501,7 @@ struct LayersPanel: View {
 
     private func icon(_ e: SlideElement) -> String {
         switch e.kind {
-        case .text: "textformat"
+        case .text: L10n.t("textformat")
         case .shape: e.source != nil ? "rectangle.on.rectangle" : e.shape.icon
         case .image: "photo"
         case .media: e.media?.kind == .video ? "film" : "photo"

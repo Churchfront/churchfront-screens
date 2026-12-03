@@ -14,17 +14,17 @@ struct ChordEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Caps("Chords" + (shownKey.map { " · Key \($0)" } ?? ""))
+                Caps(L10n.t("Chords") + (shownKey.map { " · Key \($0)" } ?? ""))
                 Spacer()
                 if slide.chords != nil {
-                    Toggle("Edit as text", isOn: $asText).toggleStyle(.checkbox).font(Signal.bodySm)
-                    Button("Remove") { slide.chords = nil }.buttonStyle(.link).font(Signal.bodySm)
+                    Toggle(L10n.t("Edit as text"), isOn: $asText).toggleStyle(.checkbox).font(Signal.bodySm)
+                    Button(L10n.t("Remove")) { slide.chords = nil }.buttonStyle(.link).font(Signal.bodySm)
                 }
             }
             if slide.chords == nil {
                 HStack {
-                    Text("This slide has no chords.").font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
-                    Button("Add chords") { slide.chords = slide.plainText }.buttonStyle(.link).font(Signal.bodySm)
+                    Text(L10n.t("This slide has no chords.")).font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
+                    Button(L10n.t("Add chords")) { slide.chords = slide.plainText }.buttonStyle(.link).font(Signal.bodySm)
                 }
             } else if asText {
                 TextEditor(text: Binding(get: { shown }, set: { store($0) }))
@@ -32,7 +32,7 @@ struct ChordEditor: View {
                     .frame(minHeight: 80)
                     .scrollContentBackground(.hidden)
                     .padding(6).background(RoundedRectangle(cornerRadius: Signal.rSM).fill(Signal.surfaceRaised))
-                Text("Put a chord in brackets right before the syllable it lands on: [G]Amazing [D]grace.")
+                Text(L10n.t("Put a chord in brackets right before the syllable it lands on: [G]Amazing [D]grace."))
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
             } else {
                 VStack(alignment: .leading, spacing: 14) {
@@ -47,7 +47,7 @@ struct ChordEditor: View {
                 }
                 .padding(10)
                 .background(RoundedRectangle(cornerRadius: Signal.rSM).fill(Signal.surfaceSunken))
-                Text("Drag a chord to move it. Click a chord to change it, or in the words to add one.")
+                Text(L10n.t("Drag a chord to move it. Click a chord to change it, or in the words to add one."))
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
             }
         }
@@ -127,7 +127,7 @@ struct ChordLineEditor: View {
                         .popover(isPresented: Binding(get: { editing == p.id }, set: { if !$0 { editing = nil } })) {
                             chordPopover(placed: placed, text: text, index: p.id)
                         }
-                        .help("Drag to move. Click to change.")
+                        .help(L10n.t("Drag to move. Click to change."))
                 }
             }
             Text(text.isEmpty ? " " : text)
@@ -149,14 +149,14 @@ struct ChordLineEditor: View {
     @ViewBuilder private func chordPopover(placed: [Placed], text: String, index: Int?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Caps(index == nil ? "Add a chord" : "Change chord")
-            TextField("G, Em7, D/F#", text: $draft)
+            TextField(L10n.t("G, Em7, D/F#"), text: $draft)
                 .textFieldStyle(.roundedBorder).frame(width: 160)
                 .onSubmit { apply(placed: placed, text: text, index: index) }
             HStack {
                 Button(index == nil ? "Add" : "Save") { apply(placed: placed, text: text, index: index) }
                     .keyboardShortcut(.defaultAction)
                 if let i = index {
-                    Button("Delete", role: .destructive) {
+                    Button(L10n.t("Delete"), role: .destructive) {
                         var rest = placed; rest.remove(at: i)
                         editing = nil
                         onChange(Self.build(text, rest))

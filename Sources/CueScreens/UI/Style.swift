@@ -80,7 +80,7 @@ struct Caps: View {
     var color: Color = Signal.inkSubtle
     init(_ text: String, color: Color = Signal.inkSubtle) { self.text = text; self.color = color }
     var body: some View {
-        Text(text.uppercased()).font(Signal.eyebrow).tracking(11 * 0.14).foregroundStyle(color)
+        Text(L10n.t(text).uppercased()).font(Signal.eyebrow).tracking(11 * 0.14).foregroundStyle(color)
     }
 }
 
@@ -90,7 +90,7 @@ struct LabelText: View {
     var size: CGFloat = 12
     init(_ text: String, size: CGFloat = 12) { self.text = text; self.size = size }
     var body: some View {
-        Text(text.uppercased()).font(Signal.sans(size, .bold)).tracking(size * 0.09).lineLimit(1)
+        Text(L10n.t(text).uppercased()).font(Signal.sans(size, .bold)).tracking(size * 0.09).lineLimit(1)
     }
 }
 
@@ -511,7 +511,7 @@ struct Tally: View {
     var body: some View {
         HStack(spacing: 6) {
             Circle().fill(state == .program ? Signal.onDanger : (state == .preview ? Signal.preview : Signal.inkSubtle)).frame(width: 7, height: 7)
-            Text(label.uppercased()).font(Signal.sans(10, .bold)).tracking(10 * 0.12)
+            Text(L10n.t(label).uppercased()).font(Signal.sans(10, .bold)).tracking(10 * 0.12)
         }
         .foregroundStyle(state == .program ? Signal.onDanger : (state == .preview ? Signal.preview : Signal.inkSubtle))
         .padding(.leading, 7).padding(.trailing, 10).frame(height: 20)
@@ -539,7 +539,7 @@ struct Badge: View {
         }()
         HStack(spacing: 4) {
             if dot { Circle().fill(fg).frame(width: 6, height: 6) }
-            Text(text.uppercased()).font(Signal.sans(10, .bold)).tracking(10 * 0.09)
+            Text(L10n.t(text).uppercased()).font(Signal.sans(10, .bold)).tracking(10 * 0.09)
         }
         .foregroundStyle(fg)
         .padding(.horizontal, 7).frame(height: 20)
@@ -561,7 +561,7 @@ struct SignalSwitch: View {
                     Circle().fill(isOn ? Signal.bg : Signal.inkSubtle).frame(width: 14, height: 14).padding(2)
                 }
                 .frame(width: 36, height: 20)
-                Text(label).font(Signal.bodySm).foregroundStyle(Signal.ink)
+                Text(L10n.t(label)).font(Signal.bodySm).foregroundStyle(Signal.ink)
             }
         }
         .buttonStyle(.plain)
@@ -668,7 +668,7 @@ struct IconTabs<T: Hashable>: View {
                 Button { selection = item.0 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: item.2).font(.system(size: 13))
-                        if labels { Text(item.1).font(Signal.sans(10, .semibold)).lineLimit(1).fixedSize() }
+                        if labels { Text(L10n.t(item.1)).font(Signal.sans(10, .semibold)).lineLimit(1).fixedSize() }
                     }
                     .foregroundStyle(on ? Signal.accent : Signal.inkMuted)
                     .padding(.horizontal, 4)

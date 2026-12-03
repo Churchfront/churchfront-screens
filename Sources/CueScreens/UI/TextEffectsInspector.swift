@@ -6,33 +6,33 @@ struct TextEffectsInspector: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Caps("Effects")
-            Picker("Capitals", selection: $style.capitalization) {
+            Caps(L10n.t("Effects"))
+            Picker(L10n.t("Capitals"), selection: $style.capitalization) {
                 ForEach(Capitalization.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .disabled(style.uppercase)
             .help(style.uppercase ? "All caps is on" : "Title Case, Sentence case or lowercase, whatever was typed")
-            Picker("List", selection: $style.list) {
+            Picker(L10n.t("List"), selection: $style.list) {
                 ForEach(ListStyle.allCases, id: \.self) { Text($0.title).tag($0) }
             }
-            .help("A bullet or number before each paragraph")
+            .help(L10n.t("A bullet or number before each paragraph"))
             row("Letter spacing") {
                 Slider(value: $style.tracking, in: -10...40)
                 Text("\(Int(style.tracking))").font(Signal.mono(11)).frame(width: 28, alignment: .trailing)
             }
 
             // Shadow
-            Toggle("Shadow", isOn: $style.shadow).toggleStyle(.checkbox)
+            Toggle(L10n.t("Shadow"), isOn: $style.shadow).toggleStyle(.checkbox)
             if style.shadow {
                 let sh = Binding(get: { style.shadowStyle ?? TextShadow() }, set: { style.shadowStyle = $0 })
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        ColorPicker("Color", selection: Binding(get: { sh.wrappedValue.color.color }, set: { sh.wrappedValue.color = RGBA($0) }))
+                        ColorPicker(L10n.t("Color"), selection: Binding(get: { sh.wrappedValue.color.color }, set: { sh.wrappedValue.color = RGBA($0) }))
                         Spacer()
-                        Menu("Presets") {
-                            Button("Soft") { style.shadowStyle = TextShadow() }
-                            Button("Hard drop") { var s = TextShadow(); s.blur = 0; s.x = 6; s.y = 6; s.color = RGBA(r: 0, g: 0, b: 0, a: 0.9); style.shadowStyle = s }
-                            Button("Long and faint") { var s = TextShadow(); s.blur = 30; s.y = 14; s.color = RGBA(r: 0, g: 0, b: 0, a: 0.5); style.shadowStyle = s }
+                        Menu(L10n.t("Presets")) {
+                            Button(L10n.t("Soft")) { style.shadowStyle = TextShadow() }
+                            Button(L10n.t("Hard drop")) { var s = TextShadow(); s.blur = 0; s.x = 6; s.y = 6; s.color = RGBA(r: 0, g: 0, b: 0, a: 0.9); style.shadowStyle = s }
+                            Button(L10n.t("Long and faint")) { var s = TextShadow(); s.blur = 30; s.y = 14; s.color = RGBA(r: 0, g: 0, b: 0, a: 0.5); style.shadowStyle = s }
                         }.fixedSize()
                     }
                     row("Softness") { Slider(value: sh.blur, in: 0...60) }
@@ -43,20 +43,20 @@ struct TextEffectsInspector: View {
             }
 
             // Glow
-            Toggle("Glow", isOn: Binding(get: { style.glow != nil }, set: { style.glow = $0 ? TextGlow() : nil })).toggleStyle(.checkbox)
+            Toggle(L10n.t("Glow"), isOn: Binding(get: { style.glow != nil }, set: { style.glow = $0 ? TextGlow() : nil })).toggleStyle(.checkbox)
             if let g = style.glow {
                 VStack(alignment: .leading, spacing: 6) {
-                    ColorPicker("Color", selection: Binding(get: { g.color.color }, set: { style.glow?.color = RGBA($0) }))
+                    ColorPicker(L10n.t("Color"), selection: Binding(get: { g.color.color }, set: { style.glow?.color = RGBA($0) }))
                     row("Size") { Slider(value: Binding(get: { g.radius }, set: { style.glow?.radius = $0 }), in: 2...60) }
                 }
                 .padding(.leading, 18)
             }
 
             // Gradient
-            Toggle("Gradient", isOn: Binding(get: { style.gradient != nil }, set: { style.gradient = $0 ? TextGradient() : nil })).toggleStyle(.checkbox)
+            Toggle(L10n.t("Gradient"), isOn: Binding(get: { style.gradient != nil }, set: { style.gradient = $0 ? TextGradient() : nil })).toggleStyle(.checkbox)
             if let g = style.gradient {
                 VStack(alignment: .leading, spacing: 6) {
-                    ColorPicker("Fades to", selection: Binding(get: { g.color.color }, set: { style.gradient?.color = RGBA($0) }))
+                    ColorPicker(L10n.t("Fades to"), selection: Binding(get: { g.color.color }, set: { style.gradient?.color = RGBA($0) }))
                     row("Angle") {
                         Slider(value: Binding(get: { g.angle }, set: { style.gradient?.angle = $0.rounded() }), in: 0...360)
                         Text("\(Int(g.angle))°").font(Signal.mono(11)).frame(width: 34, alignment: .trailing)
@@ -66,12 +66,12 @@ struct TextEffectsInspector: View {
             }
 
             // Scrolling
-            Toggle("Scrolling", isOn: Binding(get: { style.scroll != nil }, set: { style.scroll = $0 ? TextScroll() : nil }))
+            Toggle(L10n.t("Scrolling"), isOn: Binding(get: { style.scroll != nil }, set: { style.scroll = $0 ? TextScroll() : nil }))
                 .toggleStyle(.checkbox)
-                .help("The words run through the box: a ticker across, or credits up")
+                .help(L10n.t("The words run through the box: a ticker across, or credits up"))
             if let sc = style.scroll {
                 VStack(alignment: .leading, spacing: 6) {
-                    Picker("Direction", selection: Binding(get: { sc.direction }, set: { style.scroll?.direction = $0 })) {
+                    Picker(L10n.t("Direction"), selection: Binding(get: { sc.direction }, set: { style.scroll?.direction = $0 })) {
                         ForEach(TextScroll.Direction.allCases, id: \.self) { Text($0.title).tag($0) }
                     }.pickerStyle(.segmented)
                     row("Speed") { Slider(value: Binding(get: { sc.speed }, set: { style.scroll?.speed = $0 }), in: 20...600) }
@@ -81,12 +81,12 @@ struct TextEffectsInspector: View {
             }
 
             // Box behind each line
-            Toggle("Box behind each line", isOn: Binding(get: { style.lineBox != nil }, set: { style.lineBox = $0 ? LineBox() : nil }))
+            Toggle(L10n.t("Box behind each line"), isOn: Binding(get: { style.lineBox != nil }, set: { style.lineBox = $0 ? LineBox() : nil }))
                 .toggleStyle(.checkbox)
-                .help("A box sized to each line of words, as captions and lower thirds use")
+                .help(L10n.t("A box sized to each line of words, as captions and lower thirds use"))
             if let b = style.lineBox {
                 VStack(alignment: .leading, spacing: 6) {
-                    ColorPicker("Color", selection: Binding(get: { b.color.color }, set: { style.lineBox?.color = RGBA($0) }))
+                    ColorPicker(L10n.t("Color"), selection: Binding(get: { b.color.color }, set: { style.lineBox?.color = RGBA($0) }))
                     row("Padding") { Slider(value: Binding(get: { b.padding }, set: { style.lineBox?.padding = $0 }), in: 0...60) }
                     row("Corners") { Slider(value: Binding(get: { b.radius }, set: { style.lineBox?.radius = $0 }), in: 0...40) }
                 }
@@ -117,18 +117,18 @@ struct TextBuildInspector: View {
         VStack(alignment: .leading, spacing: 10) {
             if !embedded {
                 HStack {
-                    Caps("Build")
+                    Caps(L10n.t("Build"))
                     Spacer()
                     previewButton
                 }
             }
             HStack {
                 Menu {
-                    if !embedded { Button("No build") { animation = nil }; Divider() }
+                    if !embedded { Button(L10n.t("No build")) { animation = nil }; Divider() }
                     ForEach(TextAnimation.presets, id: \.0) { name, a in Button(name) { animation = a; preview?() } }
                 } label: { Text(title) }
                 .fixedSize()
-                .help("Ready-made builds. Pick one, then change anything below.")
+                .help(L10n.t("Ready-made builds. Pick one, then change anything below."))
                 Spacer()
                 if embedded { previewButton }
             }
@@ -141,7 +141,7 @@ struct TextBuildInspector: View {
                 row("When") {
                     Picker("", selection: b.start) { ForEach(TextAnimation.Start.allCases, id: \.self) { Text($0.title).tag($0) } }
                         .pickerStyle(.segmented).labelsHidden()
-                        .help("With the slide: it plays by itself. Each Next: every press of Next brings in the next piece before the slide moves on.")
+                        .help(L10n.t("With the slide: it plays by itself. Each Next: every press of Next brings in the next piece before the slide moves on."))
                 }
                 row("Comes in") {
                     Picker("", selection: b.unit) { ForEach(TextAnimation.Unit.allCases, id: \.self) { Text($0.title).tag($0) } }.labelsHidden()
@@ -154,26 +154,26 @@ struct TextBuildInspector: View {
                         Picker("", selection: b.order) { ForEach(TextAnimation.Order.allCases, id: \.self) { Text($0.title).tag($0) } }.labelsHidden()
                     }
                 }
-                Caps("Timing").padding(.top, 4)
+                Caps(L10n.t("Timing")).padding(.top, 4)
                 seconds(a.unit == .all ? "Takes" : "Each piece", b.duration, 0.05...3)
                 if a.unit != .all && a.start == .withSlide { seconds("Between", b.stagger, 0...1) }
                 if a.start == .withSlide { seconds("Wait first", b.delay, 0...5) }
-                Caps("Once it's in").padding(.top, 4)
+                Caps(L10n.t("Once it's in")).padding(.top, 4)
                 row("Keeps moving") {
                     Picker("", selection: b.motion) { ForEach(TextAnimation.Motion.allCases, id: \.self) { Text($0.title).tag($0) } }.labelsHidden()
                 }
                 if a.motion != .none {
-                    Picker("Strength", selection: Binding(get: { Self.nearest(a.motionStrength) }, set: { b.wrappedValue.motionStrength = $0 })) {
+                    Picker(L10n.t("Strength"), selection: Binding(get: { Self.nearest(a.motionStrength) }, set: { b.wrappedValue.motionStrength = $0 })) {
                         ForEach(TextAnimation.strengths, id: \.1) { Text($0.0).tag($0.1) }
                     }.pickerStyle(.segmented)
                     HStack {
-                        Text("Speed").foregroundStyle(Signal.inkMuted).frame(width: 92, alignment: .leading)
+                        Text(L10n.t("Speed")).foregroundStyle(Signal.inkMuted).frame(width: 92, alignment: .leading)
                         Slider(value: b.motionSpeed, in: 0.25...3)
                     }
                 }
-                Toggle("Builds out as the slide leaves", isOn: b.buildOut).toggleStyle(.checkbox)
-                    .help("The same build, backwards, while the next slide comes in")
-                Text("Plays on every screen and output. Slide thumbnails show the words finished.")
+                Toggle(L10n.t("Builds out as the slide leaves"), isOn: b.buildOut).toggleStyle(.checkbox)
+                    .help(L10n.t("The same build, backwards, while the next slide comes in"))
+                Text(L10n.t("Plays on every screen and output. Slide thumbnails show the words finished."))
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
             }
         }
@@ -181,8 +181,8 @@ struct TextBuildInspector: View {
 
     @ViewBuilder private var previewButton: some View {
         if animation != nil, let preview {
-            Button { preview() } label: { Label("Preview", systemImage: "play.fill") }.font(Signal.sans(11))
-                .help("Plays the build on the slide above")
+            Button { preview() } label: { Label(L10n.t("Preview"), systemImage: "play.fill") }.font(Signal.sans(11))
+                .help(L10n.t("Plays the build on the slide above"))
         }
     }
 

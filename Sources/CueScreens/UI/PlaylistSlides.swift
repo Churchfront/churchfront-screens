@@ -22,7 +22,7 @@ struct PlaylistSlides: View {
                             row(pl, i, item).id(item.id)
                         }
                         if pl.items.isEmpty {
-                            Text("This playlist is empty. Drag presentations onto it from the Library.")
+                            Text(L10n.t("This playlist is empty. Drag presentations onto it from the Library."))
                                 .font(Signal.bodySm).foregroundStyle(Signal.inkSubtle).padding(24)
                         }
                     }
@@ -109,7 +109,7 @@ struct PlaylistSlides: View {
                 Image(systemName: m.kind == .audio ? "waveform" : "film").foregroundStyle(Signal.inkMuted)
                 Text(m.name).font(Signal.sans(13, .semibold))
                 Spacer()
-                PillButton(title: "Play", quiet: true, height: 24) { live.perform(.playMedia(m)) }
+                PillButton(title: L10n.t("Play"), quiet: true, height: 24) { live.perform(.playMedia(m)) }
             }
             .padding(.horizontal, 14).frame(minHeight: 40)
             .overlay(alignment: .bottom) { Hairline() }

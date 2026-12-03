@@ -37,6 +37,8 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Connector/CueScreens.mcpb "$APP/Contents/Resources/"
 # Public domain Bibles (the KJV), read by the Bible tool.
 cp -R Resources/Bibles "$APP/Contents/Resources/"
+# The language files (English text → translation), read by L10n.
+cp -R Resources/Locales "$APP/Contents/Resources/"
 # The license and notices go with every copy (Apache 2.0, section 4); Settings, About opens them.
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
 cp NOTICE "$APP/Contents/Resources/NOTICE.txt"

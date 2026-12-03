@@ -22,7 +22,7 @@ struct CollectionBar: View {
                     Button("\(i + 1)  \(c.name)") { selected = c.id }
                 }
                 Divider()
-                Button("New collection…") { naming = NameRequest(collection: nil, text: "") }
+                Button(L10n.t("New collection…")) { naming = NameRequest(collection: nil, text: "") }
                 if let c = current {
                     Button("Rename \(c.name)…") { naming = NameRequest(collection: c.id, text: c.name) }
                     Button("Delete \(c.name)", role: .destructive) {
@@ -32,7 +32,7 @@ struct CollectionBar: View {
                 }
             } label: {
                 HStack(spacing: 5) {
-                    Caps("Collection")
+                    Caps(L10n.t("Collection"))
                     Text(current.map { "\(number($0)) · \($0.name)" } ?? "All \(noun)").font(Signal.sans(12, .semibold)).lineLimit(1)
                     Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)).foregroundStyle(Signal.inkMuted)
                 }
@@ -43,9 +43,9 @@ struct CollectionBar: View {
         }
         .alert(naming?.collection == nil ? "New collection" : "Rename collection",
                isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })) {
-            TextField("Name", text: Binding(get: { naming?.text ?? "" }, set: { naming?.text = $0 }))
-            Button("Cancel", role: .cancel) { naming = nil }
-            Button("Save") { save() }
+            TextField(L10n.t("Name"), text: Binding(get: { naming?.text ?? "" }, set: { naming?.text = $0 }))
+            Button(L10n.t("Cancel"), role: .cancel) { naming = nil }
+            Button(L10n.t("Save")) { save() }
         }
     }
 
@@ -81,8 +81,8 @@ struct CollectionMembership: View {
 
     var body: some View {
         let collections = store.show[keyPath: path]
-        Menu("Collections") {
-            if collections.isEmpty { Text("No collections yet") }
+        Menu(L10n.t("Collections")) {
+            if collections.isEmpty { Text(L10n.t("No collections yet")) }
             ForEach(Array(collections.enumerated()), id: \.element.id) { i, c in
                 let on = c.items.contains(itemID)
                 Button((on ? "✓ " : "") + "\(i + 1)  \(c.name)") {

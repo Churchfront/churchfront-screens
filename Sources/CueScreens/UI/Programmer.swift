@@ -35,7 +35,7 @@ struct ProgrammerInspector: View {
                 MacroUses(id: id)
             }
         } else {
-            EmptyNote(text: "Click a macro in the drawer to edit its steps. Drag one onto a slide to run it when that slide goes live.")
+            EmptyNote(text: L10n.t("Click a macro in the drawer to edit its steps. Drag one onto a slide to run it when that slide goes live."))
         }
     }
 }
@@ -61,12 +61,12 @@ struct MacroDrawer: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 6) {
-                chip("All", id: "")
+                chip(L10n.t("All"), id: "")
                 ForEach(store.show.macroCollections) { c in chip(c.name, id: c.id.uuidString) }
                 Spacer(minLength: 12)
-                Text("Drag onto a slide. Click to edit.").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).lineLimit(1)
-                TextField("Find a macro", text: $search).textFieldStyle(.roundedBorder).frame(width: 170)
-                Button { newMacro() } label: { Label("New macro", systemImage: "plus") }
+                Text(L10n.t("Drag onto a slide. Click to edit.")).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).lineLimit(1)
+                TextField(L10n.t("Find a macro"), text: $search).textFieldStyle(.roundedBorder).frame(width: 170)
+                Button { newMacro() } label: { Label(L10n.t("New macro"), systemImage: "plus") }
                     .buttonStyle(.borderless).font(Signal.sans(12, .semibold))
             }
             .padding(.horizontal, 16).frame(height: 40)
@@ -94,7 +94,7 @@ struct MacroDrawer: View {
     }
 
     private func newMacro() {
-        let m = Macro(name: "New macro")
+        let m = Macro(name: L10n.t("New macro"))
         store.editShow { $0.macros.append(m) }
         ui.macroToEdit = m.id
         ui.inspector = .macro
@@ -131,9 +131,9 @@ struct DrawerMacroTile: View {
         .onHover { hovering = $0 }
         .help(MacroTile.summary(macro))
         .contextMenu {
-            Button("Run now") { Live.shared.perform(.macro(macro.id)) }
-            Button("Edit") { ui.macroToEdit = macro.id; ui.inspector = .macro }
-            Button("Duplicate") {
+            Button(L10n.t("Run now")) { Live.shared.perform(.macro(macro.id)) }
+            Button(L10n.t("Edit")) { ui.macroToEdit = macro.id; ui.inspector = .macro }
+            Button(L10n.t("Duplicate")) {
                 var c = macro; c.id = UUID(); c.name = macro.name + " copy"
                 store.editShow { $0.macros.append(c) }
             }
@@ -158,7 +158,7 @@ struct LooksSidebar: View {
                         if let screen { ui.lookCell = .init(look: l.id, screen: screen) }
                     }
                 }
-                Button { addLook() } label: { Label("Add a look", systemImage: "plus") }
+                Button { addLook() } label: { Label(L10n.t("Add a look"), systemImage: "plus") }
                     .buttonStyle(.borderless).font(Signal.sans(12, .semibold)).padding(.horizontal, 14).padding(.vertical, 6)
                 SectionLabel("Themes").padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 4)
                 ForEach(store.show.themes) { t in
@@ -195,7 +195,7 @@ struct LooksSidebar: View {
     }
 
     private func addLook() {
-        let l = Look(name: "New look")
+        let l = Look(name: L10n.t("New look"))
         store.editShow { $0.looks.append(l) }
         if let s = store.show.screens.first(where: \.enabled) { ui.lookCell = .init(look: l.id, screen: s.id) }
     }
@@ -212,8 +212,8 @@ struct LooksPage: View {
     var body: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
-                PageHeader(eyebrow: "Looks", title: "What each screen shows",
-                           subtitle: "A look decides what every screen shows. Pick a cell to change one screen in one look.") {
+                PageHeader(eyebrow: L10n.t("Looks"), title: L10n.t("What each screen shows"),
+                           subtitle: L10n.t("A look decides what every screen shows. Pick a cell to change one screen in one look.")) {
                     legend
                 }
                 ScrollView([.vertical, .horizontal]) {
@@ -233,7 +233,7 @@ struct LooksPage: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(l.name).font(Signal.sans(13, .bold)).foregroundStyle(ui.lookCell?.look == l.id ? Signal.accent : Signal.ink)
                                     if l.id == store.currentLook.id { StatusChip("Live", .live) }
-                                    else { Button("Take live") { live.perform(.setLook(l.id)) }.buttonStyle(.borderless).font(Signal.sans(11)) }
+                                    else { Button(L10n.t("Take live")) { live.perform(.setLook(l.id)) }.buttonStyle(.borderless).font(Signal.sans(11)) }
                                 }
                                 .frame(width: 120, alignment: .leading)
                                 ForEach(screens) { s in cell(l, s) }
@@ -344,7 +344,7 @@ struct LookPicture: View {
                 }
             }
             if look.layers.isEmpty {
-                Text("NOTHING").font(Signal.sans(9, .bold)).tracking(1).foregroundStyle(Signal.lineStrong)
+                Text(L10n.t("NOTHING")).font(Signal.sans(9, .bold)).tracking(1).foregroundStyle(Signal.lineStrong)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: Signal.rSM))
@@ -382,30 +382,30 @@ struct LookCellInspector: View {
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     if screen.role == .stage {
-                        FieldRow("Stage layout") {
+                        FieldRow(L10n.t("Stage layout")) {
                             Picker("", selection: Binding(get: { sl.stageLayoutID }, set: { v in edit(li, screen.id) { $0.stageLayoutID = v } })) {
-                                Text("The screen's own").tag(UUID?.none)
+                                Text(L10n.t("The screen's own")).tag(UUID?.none)
                                 ForEach(store.show.stageLayouts) { Text($0.name).tag(Optional($0.id)) }
                             }.labelsHidden()
                         }
                     } else {
-                        FieldRow("Words theme") {
+                        FieldRow(L10n.t("Words theme")) {
                             Picker("", selection: Binding(get: { sl.themeID }, set: { v in edit(li, screen.id) { $0.themeID = v } })) {
-                                Text("The presentation's").tag(UUID?.none)
+                                Text(L10n.t("The presentation's")).tag(UUID?.none)
                                 ForEach(store.show.themes) { Text($0.name).tag(Optional($0.id)) }
                             }.labelsHidden()
                         }
-                        FieldRow("Lower third") {
+                        FieldRow(L10n.t("Lower third")) {
                             Picker("", selection: Binding(get: { sl.lowerThirdID }, set: { v in edit(li, screen.id) { $0.lowerThirdID = v } })) {
-                                Text("None").tag(UUID?.none)
+                                Text(L10n.t("None")).tag(UUID?.none)
                                 ForEach(store.show.lowerThirds) { Text($0.name).tag(Optional($0.id)) }
                             }.labelsHidden()
                         }
-                        FieldRow("Songs") {
-                            Toggle("Words only, no media", isOn: Binding(get: { sl.songsWordsOnly }, set: { v in edit(li, screen.id) { $0.songsWordsOnly = v } }))
+                        FieldRow(L10n.t("Songs")) {
+                            Toggle(L10n.t("Words only, no media"), isOn: Binding(get: { sl.songsWordsOnly }, set: { v in edit(li, screen.id) { $0.songsWordsOnly = v } }))
                                 .toggleStyle(.checkbox)
                         }
-                        FieldRow("Media from") {
+                        FieldRow(L10n.t("Media from")) {
                             Text(store.mediaCanvas(forScreen: screen.id)?.name.appending(" canvas") ?? "The main media layer")
                                 .foregroundStyle(Signal.inkMuted)
                         }
@@ -413,15 +413,15 @@ struct LookCellInspector: View {
                 }
                 HStack(spacing: 8) {
                     if look.id == store.currentLook.id { StatusChip("Live now", .live) }
-                    else { Button("Take this look live") { live.perform(.setLook(look.id)) } }
+                    else { Button(L10n.t("Take this look live")) { live.perform(.setLook(look.id)) } }
                     Spacer()
-                    Button("Open in Design") { DesignWindow.open(.look(look.id)) }.buttonStyle(.borderless)
+                    Button(L10n.t("Open in Design")) { DesignWindow.open(.look(look.id)) }.buttonStyle(.borderless)
                 }
                 .font(Signal.sans(12))
-                Text("A look never changes which port a screen goes out on. That's patched in Setup.")
+                Text(L10n.t("A look never changes which port a screen goes out on. That's patched in Setup."))
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).fixedSize(horizontal: false, vertical: true)
             } else {
-                EmptyNote(text: "Pick a cell in the grid to change one screen in one look.")
+                EmptyNote(text: L10n.t("Pick a cell in the grid to change one screen in one look."))
             }
         }
     }
@@ -449,7 +449,7 @@ struct CanvasSidebar: View {
                 ForEach(store.show.canvases) { c in
                     row(c.name, trailing: "\(c.width) × \(c.height)", warn: false, selected: ui.canvasID == c.id) { ui.canvasID = c.id }
                 }
-                Button { addCanvas() } label: { Label("Add a canvas", systemImage: "plus") }
+                Button { addCanvas() } label: { Label(L10n.t("Add a canvas"), systemImage: "plus") }
                     .buttonStyle(.borderless).font(Signal.sans(12, .semibold)).padding(.horizontal, 14).padding(.vertical, 6)
                 SectionLabel("Screens").padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 4)
                 ForEach(store.show.screens) { s in
@@ -460,7 +460,7 @@ struct CanvasSidebar: View {
                         if let c = s.canvasID { ui.canvasID = c }
                     }
                 }
-                Button { addScreen() } label: { Label("Add a screen", systemImage: "plus") }
+                Button { addScreen() } label: { Label(L10n.t("Add a screen"), systemImage: "plus") }
                     .buttonStyle(.borderless).font(Signal.sans(12, .semibold)).padding(.horizontal, 14).padding(.vertical, 6)
             }
             .padding(.bottom, 12)
@@ -483,13 +483,13 @@ struct CanvasSidebar: View {
     }
 
     private func addCanvas() {
-        let c = MediaCanvas(name: "New canvas")
+        let c = MediaCanvas(name: L10n.t("New canvas"))
         store.editShow { $0.canvases.append(c) }
         ui.canvasID = c.id
     }
 
     private func addScreen() {
-        let s = ScreenConfig(name: "New screen")
+        let s = ScreenConfig(name: L10n.t("New screen"))
         store.editShow { $0.screens.append(s) }
         ui.canvasScreenID = s.id
     }
@@ -510,15 +510,15 @@ struct CanvasPage: View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 16) {
                 if let c = canvas {
-                    PageHeader(eyebrow: "Canvas", title: c.name, subtitle: "\(c.width) × \(c.height). Drag a screen to move it, drag its corner to resize it.")
+                    PageHeader(eyebrow: L10n.t("Canvas"), title: c.name, subtitle: "\(c.width) × \(c.height). Drag a screen to move it, drag its corner to resize it.")
                     CanvasStage(canvasID: c.id)
                         .frame(maxWidth: .infinity)
                         .aspectRatio(CGFloat(c.width) / CGFloat(max(1, c.height)), contentMode: .fit)
                         .frame(maxHeight: 340)
                     playsOn(c)
                 } else {
-                    PageHeader(eyebrow: "Canvas", title: "No canvases yet",
-                               subtitle: "A canvas is one picture across several screens, like an LED wall made of panels. Add one in the sidebar.")
+                    PageHeader(eyebrow: L10n.t("Canvas"), title: L10n.t("No canvases yet"),
+                               subtitle: L10n.t("A canvas is one picture across several screens, like an LED wall made of panels. Add one in the sidebar."))
                 }
                 Spacer(minLength: 0)
             }
@@ -532,13 +532,13 @@ struct CanvasPage: View {
 
     private func playsOn(_ c: MediaCanvas) -> some View {
         let own = live.canvasMedia[c.id]
-        return KitPanel(title: "Plays on this canvas", note: own.map { "Now: \($0.name)" } ?? "Now: the main media layer") {
+        return KitPanel(title: L10n.t("Plays on this canvas"), note: own.map { "Now: \($0.name)" } ?? "Now: the main media layer") {
             VStack(alignment: .leading, spacing: 12) {
                 Text("With nothing of its own, \(c.name) stretches whatever is on the main media layer over every screen on it. Pick media here to play it across the canvas, or fire it from a slide with the Canvas step.")
                     .font(Signal.sans(12)).foregroundStyle(Signal.inkMuted).fixedSize(horizontal: false, vertical: true)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
-                        mediaTile(nil, title: "Main media layer", on: own == nil) { live.perform(.canvasMedia(canvas: c.id, media: nil)) }
+                        mediaTile(nil, title: L10n.t("Main media layer"), on: own == nil) { live.perform(.canvasMedia(canvas: c.id, media: nil)) }
                         ForEach(store.show.media.filter { $0.kind == .video || $0.kind == .image }.prefix(24)) { m in
                             mediaTile(m, title: m.name, on: own?.path == m.path) { live.perform(.canvasMedia(canvas: c.id, media: m)) }
                         }
@@ -655,25 +655,25 @@ struct CanvasScreenInspector: View {
                 let s = store.show.screens[i]
                 InspectorTitle(eyebrow: s.canvasID.flatMap { store.canvas($0)?.name }.map { "Screen on \($0)" } ?? "Screen", title: s.name)
                 VStack(alignment: .leading, spacing: 10) {
-                    FieldRow("Name") { TextField("Name", text: bind(i, \.name)).textFieldStyle(.roundedBorder) }
-                    FieldRow("Kind") {
-                        Picker("", selection: bind(i, \.role)) { Text("Audience").tag(ScreenRole.audience); Text("Stage").tag(ScreenRole.stage) }
+                    FieldRow(L10n.t("Name")) { TextField(L10n.t("Name"), text: bind(i, \.name)).textFieldStyle(.roundedBorder) }
+                    FieldRow(L10n.t("Kind")) {
+                        Picker("", selection: bind(i, \.role)) { Text(L10n.t("Audience")).tag(ScreenRole.audience); Text(L10n.t("Stage")).tag(ScreenRole.stage) }
                             .labelsHidden().pickerStyle(.segmented)
                     }
-                    FieldRow("Size") {
+                    FieldRow(L10n.t("Size")) {
                         HStack(spacing: 6) {
-                            TextField("W", value: bind(i, \.width), format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 70)
+                            TextField(L10n.t("W"), value: bind(i, \.width), format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 70)
                             Text("×").foregroundStyle(Signal.inkSubtle)
-                            TextField("H", value: bind(i, \.height), format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 70)
+                            TextField(L10n.t("H"), value: bind(i, \.height), format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 70)
                         }
                     }
-                    FieldRow("Canvas") {
+                    FieldRow(L10n.t("Canvas")) {
                         Picker("", selection: bind(i, \.canvasID)) {
-                            Text("None: its own media").tag(UUID?.none)
+                            Text(L10n.t("None: its own media")).tag(UUID?.none)
                             ForEach(store.show.canvases) { Text($0.name).tag(Optional($0.id)) }
                         }.labelsHidden()
                     }
-                    FieldRow("On") { Toggle("Enabled", isOn: bind(i, \.enabled)).toggleStyle(.checkbox) }
+                    FieldRow(L10n.t("On")) { Toggle(L10n.t("Enabled"), isOn: bind(i, \.enabled)).toggleStyle(.checkbox) }
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     SectionLabel("Goes out on")
@@ -681,15 +681,15 @@ struct CanvasScreenInspector: View {
                         if s.output == .none { StatusChip("Not patched", .warn) } else { StatusChip("Patched", .good) }
                         Text(EngineerText.output(s.output)).font(Signal.sans(12)).lineLimit(2)
                     }
-                    Button("Patch in Setup") { ui.engineerPage = .videoOut; ui.mode = .engineer }
+                    Button(L10n.t("Patch in Setup")) { ui.engineerPage = .videoOut; ui.mode = .engineer }
                         .buttonStyle(.borderless).font(Signal.sans(12))
                 }
                 .padding(12)
                 .background(RoundedRectangle(cornerRadius: Signal.rMD).fill(Signal.surfaceRaised))
-                Text("Edit says what a screen is. Setup says which port it goes out on.")
+                Text(L10n.t("Edit says what a screen is. Setup says which port it goes out on."))
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
             } else {
-                EmptyNote(text: "Pick a screen on the canvas or in the sidebar.")
+                EmptyNote(text: L10n.t("Pick a screen on the canvas or in the sidebar."))
             }
         }
     }

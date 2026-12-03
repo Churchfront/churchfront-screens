@@ -116,13 +116,13 @@ struct ImportSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Import").font(Brand.font(18, .bold))
-            Text("ProPresenter 7 and 6 files and libraries, Keynote, plain text or SongSelect lyrics, ChordPro and OpenLyrics, or search PraiseCharts. Pictures become slides: drop a batch of images, a folder or zip of them (a Canva download), or a PDF, and they come in as one presentation in name order. Playlists exported from Churchfront Screens come in with their songs and media. Songs already in your library are skipped.")
+            Text(L10n.t("Import")).font(Brand.font(18, .bold))
+            Text(L10n.t("ProPresenter 7 and 6 files and libraries, Keynote, plain text or SongSelect lyrics, ChordPro and OpenLyrics, or search PraiseCharts. Pictures become slides: drop a batch of images, a folder or zip of them (a Canva download), or a PDF, and they come in as one presentation in name order. Playlists exported from Churchfront Screens come in with their songs and media. Songs already in your library are skipped."))
                 .font(Brand.font(12)).foregroundStyle(Brand.dim)
             HStack {
-                Button("Choose files") { pick(folders: false) }
-                Button("Import a ProPresenter library") { pick(folders: true) }
-                Button("Bring over ProPresenter's playlists, timers and messages") {
+                Button(L10n.t("Choose files")) { pick(folders: false) }
+                Button(L10n.t("Import a ProPresenter library")) { pick(folders: true) }
+                Button(L10n.t("Bring over ProPresenter's playlists, timers and messages")) {
                     working = true
                     Task { @MainActor in
                         do { liveReport = try await ProPresenterLive.run().lines.joined(separator: "\n") }
@@ -130,7 +130,7 @@ struct ImportSheet: View {
                         working = false
                     }
                 }
-                .help("Reads the ProPresenter open on this Mac through its network API. Nothing in ProPresenter changes.")
+                .help(L10n.t("Reads the ProPresenter open on this Mac through its network API. Nothing in ProPresenter changes."))
             }
             .disabled(working)
             PraiseChartsSearch()
@@ -155,7 +155,7 @@ struct ImportSheet: View {
             if let liveReport {
                 Text(liveReport).font(Brand.font(12)).textSelection(.enabled)
             }
-            HStack { Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }
+            HStack { Spacer(); Button(L10n.t("Done")) { dismiss() }.keyboardShortcut(.defaultAction) }
         }
         .padding(20).frame(width: 520)
     }
@@ -191,13 +191,13 @@ struct PraiseChartsSearch: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("PraiseCharts").font(Brand.font(13, .semibold))
+            Text(L10n.t("PraiseCharts")).font(Brand.font(13, .semibold))
             if !PraiseCharts.signedIn {
-                Text("Sign in to PraiseCharts in Settings, General to search it here.").font(Brand.font(11)).foregroundStyle(Brand.dim)
+                Text(L10n.t("Sign in to PraiseCharts in Settings, General to search it here.")).font(Brand.font(11)).foregroundStyle(Brand.dim)
             } else {
                 HStack {
-                    TextField("Song title and artist", text: $query).onSubmit(search)
-                    Button("Search", action: search).disabled(query.trimmingCharacters(in: .whitespaces).isEmpty || searching)
+                    TextField(L10n.t("Song title and artist"), text: $query).onSubmit(search)
+                    Button(L10n.t("Search"), action: search).disabled(query.trimmingCharacters(in: .whitespaces).isEmpty || searching)
                 }
                 if !songs.isEmpty {
                     ScrollView {

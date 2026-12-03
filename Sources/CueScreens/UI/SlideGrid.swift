@@ -24,7 +24,7 @@ struct SlideArea: View {
         } else {
             VStack(spacing: 10) {
                 Image(systemName: "rectangle.stack").font(.system(size: 40)).foregroundStyle(Brand.dim)
-                Text("Choose a presentation from the library or a playlist").font(Brand.font(14)).foregroundStyle(Brand.dim)
+                Text(L10n.t("Choose a presentation from the library or a playlist")).font(Brand.font(14)).foregroundStyle(Brand.dim)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -39,10 +39,10 @@ struct SlideSizeBar: View {
             ScreenTransitionsBar()
             Spacer()
             Button { ui.thumbSize = max(140, ui.thumbSize - 40) } label: { Image(systemName: "square.grid.3x3").font(.system(size: 10)) }
-                .buttonStyle(.plain).foregroundStyle(Signal.inkSubtle).help("Smaller slides")
-            Slider(value: $ui.thumbSize, in: 140...420).frame(width: 140).controlSize(.mini).help("Slide size")
+                .buttonStyle(.plain).foregroundStyle(Signal.inkSubtle).help(L10n.t("Smaller slides"))
+            Slider(value: $ui.thumbSize, in: 140...420).frame(width: 140).controlSize(.mini).help(L10n.t("Slide size"))
             Button { ui.thumbSize = min(420, ui.thumbSize + 40) } label: { Image(systemName: "square.grid.2x2").font(.system(size: 12)) }
-                .buttonStyle(.plain).foregroundStyle(Signal.inkSubtle).help("Bigger slides")
+                .buttonStyle(.plain).foregroundStyle(Signal.inkSubtle).help(L10n.t("Bigger slides"))
         }
         .padding(.horizontal, 14).frame(height: 28)
         .background(Signal.surface)
@@ -64,22 +64,22 @@ struct ScreenTransitionsBar: View {
     var body: some View {
         HStack(spacing: 8) {
             Button { table.toggle() } label: {
-                Label("Transitions", systemImage: "rectangle.righthalf.inset.filled.arrow.right").font(Signal.sans(11))
+                Label(L10n.t("Transitions"), systemImage: "rectangle.righthalf.inset.filled.arrow.right").font(Signal.sans(11))
             }
             .buttonStyle(.plain).foregroundStyle(table ? Signal.accent : Signal.inkMuted)
-            .help("Words and media fades for every screen")
+            .help(L10n.t("Words and media fades for every screen"))
             .popover(isPresented: $table, arrowEdge: .top) { ScreenTransitionsTable().padding(14) }
 
             Menu {
-                Button("All screens") { screenKey = "" }
+                Button(L10n.t("All screens")) { screenKey = "" }
                 Divider()
                 ForEach(screens) { s in Button(s.name) { screenKey = s.id.uuidString } }
             } label: { Text(screen?.name ?? "All screens").font(Signal.sans(11)) }
             .menuStyle(.borderlessButton).fixedSize()
-            .help("Which screen the Words and Media fades change")
+            .help(L10n.t("Which screen the Words and Media fades change"))
 
-            chip("Words", .slide)
-            chip("Media", .media)
+            chip(L10n.t("Words"), .slide)
+            chip(L10n.t("Media"), .media)
         }
     }
 
@@ -110,7 +110,7 @@ struct ScreenTransitionsBar: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Every screen: \(title.lowercased())").font(Signal.sans(12, .semibold))
                             TransitionEditor(transition: ScreenTransitions.showBinding(layer), opaque: layer == .media)
-                            Text("Songs and slides can set their own. A screen's own fade wins over all of them.")
+                            Text(L10n.t("Songs and slides can set their own. A screen's own fade wins over all of them."))
                                 .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                         }
                     }
@@ -129,14 +129,14 @@ struct ScreenTransitionsTable: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Transitions by screen").font(Signal.sans(13, .semibold))
+                Text(L10n.t("Transitions by screen")).font(Signal.sans(13, .semibold))
                 Spacer()
                 Text("Show: words \(store.show.slideTransition.summary), media \(store.show.mediaTransition.summary)")
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
             }
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
                 GridRow {
-                    Text("Screen"); Text("Words (lyrics, text)"); Text("Media (backgrounds, video)")
+                    Text(L10n.t("Screen")); Text(L10n.t("Words (lyrics, text)")); Text(L10n.t("Media (backgrounds, video)"))
                 }
                 .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                 ForEach(screens) { s in
@@ -148,7 +148,7 @@ struct ScreenTransitionsTable: View {
                     }
                 }
             }
-            Text("A screen's own fade wins over the show's, the song's and the slide's. Stage screens always cut.")
+            Text(L10n.t("A screen's own fade wins over the show's, the song's and the slide's. Stage screens always cut."))
                 .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
         }
         .frame(width: 800)
@@ -165,19 +165,19 @@ struct CompactScreenTransition: View {
         let b = ScreenTransitions.binding(screenID, layer)
         let inherited = layer == .media ? store.show.mediaTransition : store.show.slideTransition
         HStack(spacing: 6) {
-            Toggle("Own", isOn: Binding(get: { b.wrappedValue != nil }, set: { b.wrappedValue = $0 ? inherited : nil }))
+            Toggle(L10n.t("Own"), isOn: Binding(get: { b.wrappedValue != nil }, set: { b.wrappedValue = $0 ? inherited : nil }))
                 .toggleStyle(.checkbox).font(Signal.sans(11))
-                .help("Give this screen its own fade instead of the show's")
+                .help(L10n.t("Give this screen its own fade instead of the show's"))
             if let t = b.wrappedValue {
                 Picker("", selection: Binding(get: { t.kind }, set: { var n = t; n.kind = $0; b.wrappedValue = n })) {
                     ForEach(Transition.Kind.allCases) { Text($0.title).tag($0) }
                 }
                 .labelsHidden().fixedSize().controlSize(.small)
-                .help("How the change looks: Cut is instant, the others blend or move")
+                .help(L10n.t("How the change looks: Cut is instant, the others blend or move"))
                 if t.kind != .cut {
                     Slider(value: Binding(get: { t.duration }, set: { var n = t; n.duration = ($0 * 10).rounded() / 10; b.wrappedValue = n }), in: 0.1...3)
                         .frame(width: 70).controlSize(.mini)
-                        .help("How long the fade takes, in seconds")
+                        .help(L10n.t("How long the fade takes, in seconds"))
                     Text(String(format: "%.1f s", t.duration)).font(Signal.mono(11)).foregroundStyle(Signal.accent)
                 }
             } else {
@@ -240,7 +240,7 @@ struct SlideGrid: View {
         if let p = store.presentation(presentationID) {
             if item != nil { section(p) } else { grid(p) }
         } else {
-            Text("This presentation was removed.").font(Signal.bodySm).foregroundStyle(Signal.inkSubtle)
+            Text(L10n.t("This presentation was removed.")).font(Signal.bodySm).foregroundStyle(Signal.inkSubtle)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -255,7 +255,7 @@ struct SlideGrid: View {
                 HStack(spacing: 10) {
                     Text(note).font(Signal.bodySm).foregroundStyle(Signal.warning)
                     Spacer()
-                    Button("Words checked") {
+                    Button(L10n.t("Words checked")) {
                         if var q = store.presentation(p.id) { q.reviewNote = nil; store.update(q) }
                     }.controlSize(.small)
                 }
@@ -270,7 +270,7 @@ struct SlideGrid: View {
                 }
                 .confirmationDialog("Delete this slide?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }),
                                     presenting: confirmDelete) { ps in
-                    Button("Delete slide", role: .destructive) { SlideClipboard.delete(ps.slide.id, in: p.id) }
+                    Button(L10n.t("Delete slide"), role: .destructive) { SlideClipboard.delete(ps.slide.id, in: p.id) }
                 } message: { ps in
                     Text("It comes out of \(ps.group.name) everywhere that group is used. There is no undo.")
                 }
@@ -308,19 +308,19 @@ struct SlideGrid: View {
                                            draggable: !ui.showMode))
                     .modifier(SlideClick(firesOnPress: ui.showMode) { select(p, ps); if ui.allows(.fireSlides) { trigger(p, ps.index) } })
                     .contextMenu {
-                        Button("Copy") { _ = SlideClipboard.copy([ps.slide.id], from: p.id) }
+                        Button(L10n.t("Copy")) { _ = SlideClipboard.copy([ps.slide.id], from: p.id) }
                         // Every change below is "Edit slides" in Show mode.
-                        Button("Paste after") {
+                        Button(L10n.t("Paste after")) {
                             guard ui.allows(.editSlides) else { return }
                             if let last = SlideClipboard.paste(into: p.id, after: ps.slide.id).last { ui.selectedSlideID = last }
                         }
                         .disabled(!SlideClipboard.canPaste)
-                        Button("Duplicate") { if ui.allows(.editSlides) { ui.selectedSlideID = SlideClipboard.duplicate(ps.slide.id, in: p.id) } }
-                        Button("New slide after…") { if ui.allows(.editSlides) { ui.newSlideAfter = NewSlideRequest(presentationID: p.id, after: ps.slide.id) } }
+                        Button(L10n.t("Duplicate")) { if ui.allows(.editSlides) { ui.selectedSlideID = SlideClipboard.duplicate(ps.slide.id, in: p.id) } }
+                        Button(L10n.t("New slide after…")) { if ui.allows(.editSlides) { ui.newSlideAfter = NewSlideRequest(presentationID: p.id, after: ps.slide.id) } }
                         Divider()
                         Button(ps.slide.enabled ? "Disable slide" : "Enable slide") { if ui.allows(.editSlides) { toggleEnabled(p, ps) } }
-                        Button("Edit") { edit(p) }
-                        Button("Delete slide", role: .destructive) { if ui.allows(.editSlides) { confirmDelete = ps } }
+                        Button(L10n.t("Edit")) { edit(p) }
+                        Button(L10n.t("Delete slide"), role: .destructive) { if ui.allows(.editSlides) { confirmDelete = ps } }
                         if let m = ps.slide.media {
                             Divider()
                             Button("Remove \(m.name)") { if ui.allows(.editSlides) { store.editSlide(ps.slide.id, in: p.id) { $0.media = nil } } }
@@ -329,7 +329,7 @@ struct SlideGrid: View {
                             Button("Remove \(a.name)") { if ui.allows(.editSlides) { store.editSlide(ps.slide.id, in: p.id) { $0.audio = nil } } }
                         }
                         if !ps.slide.actions.isEmpty {
-                            Button("Remove all actions") { if ui.allows(.editSlides) { store.editSlide(ps.slide.id, in: p.id) { $0.actions = [] } } }
+                            Button(L10n.t("Remove all actions")) { if ui.allows(.editSlides) { store.editSlide(ps.slide.id, in: p.id) { $0.actions = [] } } }
                         }
                     }
             }
@@ -378,7 +378,7 @@ struct SlideGrid: View {
         }
         .confirmationDialog("Delete this slide?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }),
                             presenting: confirmDelete) { ps in
-            Button("Delete slide", role: .destructive) { SlideClipboard.delete(ps.slide.id, in: p.id) }
+            Button(L10n.t("Delete slide"), role: .destructive) { SlideClipboard.delete(ps.slide.id, in: p.id) }
         } message: { ps in
             Text("It comes out of \(ps.group.name) everywhere that group is used. There is no undo.")
         }
@@ -427,7 +427,7 @@ struct SlideGrid: View {
         return Menu {
             Button(has ? "Replace chord chart..." : "Add chord chart...") { addChart(p) }
             if has {
-                Button("Remove chords") {
+                Button(L10n.t("Remove chords")) {
                     var c = p
                     for g in c.groups.indices { for s in c.groups[g].slides.indices { c.groups[g].slides[s].chords = nil } }
                     c.key = nil
@@ -436,8 +436,8 @@ struct SlideGrid: View {
                 }
             }
             Divider()
-            Menu("Key" + ((p.playKey ?? p.chartKey).map { ": \($0)" } ?? "")) {
-                Button("Chart's key" + (p.chartKey.map { " (\($0))" } ?? "")) { setKey(p, nil) }
+            Menu(L10n.t("Key") + ((p.playKey ?? p.chartKey).map { ": \($0)" } ?? "")) {
+                Button(L10n.t("Chart's key") + (p.chartKey.map { " (\($0))" } ?? "")) { setKey(p, nil) }
                 Divider()
                 ForEach(Transpose.keys, id: \.self) { k in
                     Button((p.playKey ?? p.chartKey) == k ? "✓ \(k)" : k) { setKey(p, k) }
@@ -458,7 +458,7 @@ struct SlideGrid: View {
             .foregroundStyle(has ? Signal.accent : Signal.inkMuted)
         }
         .menuStyle(.button).buttonStyle(.plain).fixedSize()
-        .help("Chord charts show on the stage display")
+        .help(L10n.t("Chord charts show on the stage display"))
     }
 
     private var stageNumbers: Bool {
@@ -522,10 +522,10 @@ struct SlideGrid: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help("New slide at the end (Command-V pastes copied slides after the selected one)")
+                    .help(L10n.t("New slide at the end (Command-V pastes copied slides after the selected one)"))
                 }
-                PillButton(title: "Edit") { edit(p) }
-                    .help("Open this presentation in the editor")
+                PillButton(title: L10n.t("Edit")) { edit(p) }
+                    .help(L10n.t("Open this presentation in the editor"))
             }
             .padding(.horizontal, 14).frame(height: 46)
             if open {
@@ -556,7 +556,7 @@ struct SlideGrid: View {
                           editing: Binding(get: { renamingTitle == p.id }, set: { renamingTitle = $0 ? p.id : nil }))
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { if renamingTitle != p.id, ui.allows(.editLibrary) { renamingTitle = p.id } }
-                .help("Double-click to rename")
+                .help(L10n.t("Double-click to rename"))
         }
     }
 
@@ -565,35 +565,35 @@ struct SlideGrid: View {
             // When the track plays: its words up from the top, or its blank intro until just before the first line
             //. Automatic: words from the top when the singing starts within 8 s.
             Menu {
-                Picker("Intro", selection: Binding(get: { p.introMode ?? "" }, set: { v in
+                Picker(L10n.t("Intro"), selection: Binding(get: { p.introMode ?? "" }, set: { v in
                     if var q = store.presentation(p.id) { q.introMode = v.isEmpty ? nil : v; store.update(q) }
                 })) {
-                    Text("Automatic").tag("")
-                    Text("Words from the top").tag("words")
-                    Text("Blank until sung").tag("blank")
+                    Text(L10n.t("Automatic")).tag("")
+                    Text(L10n.t("Words from the top")).tag("words")
+                    Text(L10n.t("Blank until sung")).tag("blank")
                 }.pickerStyle(.inline)
             } label: { Text(p.introMode == "words" ? "Intro: words" : p.introMode == "blank" ? "Intro: blank" : "Intro: auto") }
             .menuStyle(.borderlessButton).fixedSize()
-            .help("With playback: show the first words from the start of the track, or the blank intro until just before the singing. Automatic goes straight to words when the singing starts within 8 seconds.")
+            .help(L10n.t("With playback: show the first words from the start of the track, or the blank intro until just before the singing. Automatic goes straight to words when the singing starts within 8 seconds."))
         }
         if p.kind == .song {
             Button { timing = true } label: { Image(systemName: "timeline.selection") }
-                .buttonStyle(.plain).help("Timing: see every slide on the track and nudge some or all earlier or later")
+                .buttonStyle(.plain).help(L10n.t("Timing: see every slide on the track and nudge some or all earlier or later"))
                 .sheet(isPresented: $timing) { TimingEditor(presentationID: p.id) }
         }
         if p.kind == .song || !p.arrangements.isEmpty {
             Button { arranging = true } label: { Image(systemName: "list.bullet.rectangle") }
-                .buttonStyle(.plain).help("Arrangements: the order the sections are sung")
+                .buttonStyle(.plain).help(L10n.t("Arrangements: the order the sections are sung"))
                 .sheet(isPresented: $arranging) { ArrangementSheet(presentationID: p.id) }
         }
         if !p.arrangements.isEmpty {
             Picker("", selection: Binding(get: { p.arrangementID }, set: { v in
                 var c = p; c.arrangementID = v; store.update(c)
             })) {
-                Text("Groups as written").tag(UUID?.none)
+                Text(L10n.t("Groups as written")).tag(UUID?.none)
                 ForEach(p.arrangements) { Text($0.name).tag(Optional($0.id)) }
             }
-            .labelsHidden().fixedSize().help("Arrangement")
+            .labelsHidden().fixedSize().help(L10n.t("Arrangement"))
         }
         ThemePicker(presentation: p) { v in
             guard ui.allows(.editSlides), var c = store.presentation(p.id) else { return }
@@ -664,8 +664,8 @@ struct SlideThumb: View {
                     Text(SyncTool.time(t)).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
                         .help("Fires at \(SyncTool.time(t)) in the track")
                 }
-                if isLive { Caps("On air", color: Signal.program) }
-                else if isNext { Caps("Next", color: Signal.preview) }
+                if isLive { Caps(L10n.t("On air"), color: Signal.program) }
+                else if isNext { Caps(L10n.t("Next"), color: Signal.preview) }
             }
             .padding(.horizontal, 2)
         }

@@ -23,7 +23,7 @@ struct Inspector: View {
 
     private var editBody: some View {
         VStack(spacing: 0) {
-            PanelHeader(title: "Outputs")   // the meter stands beside the previews now
+            PanelHeader(title: L10n.t("Outputs"))   // the meter stands beside the previews now
             // The previews' height drags, so a wide inspector can show them big.
             if ui.shows(.outputPreviews) {
                 // The grid's width is fixed from the space outside the scroll view, with room
@@ -145,7 +145,7 @@ struct Inspector: View {
                 .contentShape(Rectangle())
             }
             .menuStyle(.borderlessButton).menuIndicator(.hidden)
-            .help("Which screen to preview")
+            .help(L10n.t("Which screen to preview"))
             Button { outputsShowAll.toggle() } label: {
                 Image(systemName: outputsShowAll ? "rectangle" : "square.grid.2x2")
                     .font(.system(size: 12, weight: .semibold))
@@ -219,9 +219,9 @@ enum ScreenOrder {
     @ViewBuilder static func menu(_ id: UUID) -> some View {
         let screens = Store.shared.show.screens
         let i = screens.firstIndex { $0.id == id } ?? 0
-        Button("Move to first") { move(id, to: 0) }.disabled(i == 0)
-        Button("Move earlier") { move(id, to: i - 1) }.disabled(i == 0)
-        Button("Move later") { move(id, to: i + 1) }.disabled(i >= screens.count - 1)
-        Button("Move to last") { move(id, to: screens.count - 1) }.disabled(i >= screens.count - 1)
+        Button(L10n.t("Move to first")) { move(id, to: 0) }.disabled(i == 0)
+        Button(L10n.t("Move earlier")) { move(id, to: i - 1) }.disabled(i == 0)
+        Button(L10n.t("Move later")) { move(id, to: i + 1) }.disabled(i >= screens.count - 1)
+        Button(L10n.t("Move to last")) { move(id, to: screens.count - 1) }.disabled(i >= screens.count - 1)
     }
 }
