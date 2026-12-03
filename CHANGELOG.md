@@ -13,6 +13,8 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 - Share the application name across the operator window, remote, connector and output labels.
 ### Fixed
 - Two stage screens with the same name no longer crash the app when the assistant reads what's live.
+### Fixed
+- A countdown timer set to a huge number of minutes no longer crashes the app when its time is shown.
 
 ## 0.2.0 - 2026-12-01
 
