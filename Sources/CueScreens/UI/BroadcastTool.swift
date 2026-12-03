@@ -13,20 +13,20 @@ struct BroadcastTool: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Picker("Screen", selection: Binding(get: { b.screen?.id }, set: { b.screenID = $0 })) {
+            Picker(L10n.t("Screen"), selection: Binding(get: { b.screen?.id }, set: { b.screenID = $0 })) {
                 ForEach(store.show.screens.filter { $0.role == .audience }) { Text($0.name).tag(Optional($0.id)) }
             }
             .disabled(b.recording || b.streaming)
             // The sound input is set in Settings, Audio; here it's shown, with the way there.
             HStack(spacing: 6) {
-                Text("Sound").foregroundStyle(Signal.inkMuted)
+                Text(L10n.t("Sound")).foregroundStyle(Signal.inkMuted)
                 Text(b.audioDeviceID.flatMap { id in Broadcast.audioDevices.first { $0.uniqueID == id }?.localizedName } ?? (b.audioDeviceID == nil ? "None" : "Not connected"))
                     .font(Signal.sans(12, .semibold)).lineLimit(1)
                 Spacer(minLength: 0)
-                OpenSettingsButton(title: "Change", page: .audio)
+                OpenSettingsButton(title: L10n.t("Change"), page: .audio)
             }
             if b.audioDeviceID != nil && (b.recording || b.streaming) {
-                LevelMeter(levels: b.inputLevels).frame(height: 12).help("The sound going into the recording or stream")
+                LevelMeter(levels: b.inputLevels).frame(height: 12).help(L10n.t("The sound going into the recording or stream"))
             }
 
             Hairline()
@@ -38,39 +38,39 @@ struct BroadcastTool: View {
                 if let t = b.recordStarted, b.recording { Text(elapsed(t)).font(Signal.mono(13)).foregroundStyle(Signal.program) }
             }
             if let u = b.recordingURL, !b.recording {
-                Button("Show the last recording") { NSWorkspace.shared.activateFileViewerSelecting([u]) }.buttonStyle(.link).font(Signal.sans(11))
+                Button(L10n.t("Show the last recording")) { NSWorkspace.shared.activateFileViewerSelecting([u]) }.buttonStyle(.link).font(Signal.sans(11))
             }
 
             Hairline()
-            Picker("Stream to", selection: Binding(get: { b.destination }, set: { b.destination = $0 })) {
+            Picker(L10n.t("Stream to"), selection: Binding(get: { b.destination }, set: { b.destination = $0 })) {
                 ForEach(Broadcast.Destination.allCases) { Text($0.rawValue).tag($0) }
             }
             .disabled(b.streaming)
             if b.destination == .custom {
-                TextField("rtmp://server/app", text: Binding(get: { b.customServer }, set: { b.customServer = $0 })).disabled(b.streaming)
+                TextField(L10n.t("rtmp://server/app"), text: Binding(get: { b.customServer }, set: { b.customServer = $0 })).disabled(b.streaming)
             }
             HStack {
                 SecureField(b.hasStreamKey ? "Stream key saved" : "Stream key", text: $key)
-                Button("Save") { b.setStreamKey(key); key = "" }.disabled(key.isEmpty)
+                Button(L10n.t("Save")) { b.setStreamKey(key); key = "" }.disabled(key.isEmpty)
             }
             .disabled(b.streaming)
             HStack {
                 if b.streaming {
-                    PillButton(title: "End stream", active: true) { b.stopStreaming() }
+                    PillButton(title: L10n.t("End stream"), active: true) { b.stopStreaming() }
                 } else if confirmLive {
-                    PillButton(title: "Go live now", prominent: true) {
+                    PillButton(title: L10n.t("Go live now"), prominent: true) {
                         confirmLive = false
                         do { try b.startStreaming(); error = nil } catch { self.error = error.localizedDescription }
                     }
-                    PillButton(title: "Cancel", quiet: true) { confirmLive = false }
+                    PillButton(title: L10n.t("Cancel"), quiet: true) { confirmLive = false }
                 } else {
-                    PillButton(title: "Go live") { confirmLive = true }
+                    PillButton(title: L10n.t("Go live")) { confirmLive = true }
                 }
                 Spacer()
-                if let t = b.streamStarted, b.streaming { Text("LIVE " + elapsed(t)).font(Signal.mono(13)).foregroundStyle(Signal.program) }
+                if let t = b.streamStarted, b.streaming { Text(L10n.t("LIVE ") + elapsed(t)).font(Signal.mono(13)).foregroundStyle(Signal.program) }
             }
             if Broadcast.ffmpeg == nil {
-                Text("Streaming needs ffmpeg on this Mac (brew install ffmpeg).").font(Signal.sans(11)).foregroundStyle(Signal.warning)
+                Text(L10n.t("Streaming needs ffmpeg on this Mac (brew install ffmpeg).")).font(Signal.sans(11)).foregroundStyle(Signal.warning)
             }
             if let e = error ?? b.lastError { Text(e).font(Signal.sans(11)).foregroundStyle(Signal.warning).fixedSize(horizontal: false, vertical: true) }
         }
@@ -93,7 +93,7 @@ enum BroadcastTools {
         "name": "broadcast", "eager_input_streaming": true,
         "description": """
             Record or stream a screen (the Stream screen unless another is named). status; record_start and record_stop \
-            (a .mov in Movies/Churchfront Screens); stream_start and stream_stop (YouTube, Facebook or a custom RTMP address, \
+            (a .mov in Movies/\(LibraryLocation.folderName)); stream_start and stream_stop (YouTube, Facebook or a custom RTMP address, \
             with the stream key saved in Settings or the Record tab). Going live ends only when stream_stop is called. \
             Start a stream only when the operator asks to go live.
             """,

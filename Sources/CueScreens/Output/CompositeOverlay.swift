@@ -264,7 +264,7 @@ struct OverlayMediaView: View {
             if let img = StillFrames.shared.image(for: media) { fill(img) }
         case .color:
             (RGBA(hex: media.path) ?? .black).color
-        case .audio, .camera, .ndi, .window:
+        case .audio, .camera, .ndi, .window, .web:
             EmptyView()
         }
     }

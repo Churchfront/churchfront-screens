@@ -79,7 +79,10 @@ final class NDIFeed: @unchecked Sendable {
     private func current(_ gen: Int) -> Bool { lock.lock(); defer { lock.unlock() }; return running && generation == gen }
 
     private func receive(_ name: String, _ gen: Int) {
-        guard let recv = name.withCString({ ndi_recv_open($0) }) else {
+        let receiver = name.withCString { sourceName in
+            AppIdentity.name.withCString { receiverName in ndi_recv_open(sourceName, receiverName) }
+        }
+        guard let recv = receiver else {
             Task { @MainActor in Live.shared.log("NDI isn't installed on this Mac. Install the free NDI runtime from ndi.video (it comes with the NDI SDK for Apple).") }
             return
         }

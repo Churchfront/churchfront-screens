@@ -274,6 +274,10 @@ struct StageItemView: View {
             if let id = item.screenID {
                 FillSourceView(source: .screen(id), size: CGSize(width: item.box.w, height: item.box.h), live: true)
             }
+        case .website:
+            if let a = item.address, !a.isEmpty {
+                FillSourceView(source: .media(MediaRef(path: a, kind: .web)), size: CGSize(width: item.box.w, height: item.box.h), live: true)
+            }
         case .playback:
             // From the playback app: where the band is, and what comes next.
             let sync = PlaybackSync.shared

@@ -34,9 +34,9 @@ struct FillSourceView: View {
             switch m.kind {
             case .image, .video, .color:
                 PlacedMediaView(media: m, size: size, live: live && outputFrame == nil)
-            case .camera, .ndi, .window:
+            case .camera, .ndi, .window, .web:
                 if !live {
-                    standIn(m.name, icon: m.kind == .window ? "macwindow" : m.kind == .ndi ? "dot.radiowaves.left.and.right" : "video.fill")
+                    standIn(m.name, icon: m.kind == .window ? "macwindow" : m.kind == .ndi ? "dot.radiowaves.left.and.right" : m.kind == .web ? "globe" : "video.fill")
                 } else if outputFrame != nil {
                     // Video outputs: the feed's newest frame (the output holds the feed while it shows).
                     if let cg = FillFeeds.shared.image(m) {

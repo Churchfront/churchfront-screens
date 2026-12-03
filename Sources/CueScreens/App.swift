@@ -1,5 +1,8 @@
 import SwiftUI
 import AppKit
+import ScreensIdentity
+
+typealias AppIdentity = ScreensIdentity.AppIdentity
 
 /// One executable, three jobs: the app; `--screens-engine`, which draws the outputs;
 /// and `--screens-guard`, which keeps the engine running.
@@ -7,6 +10,8 @@ import AppKit
 enum Launch {
     static func main() {
         let args = CommandLine.arguments
+        // Before any branch: the screens engine draws the slides in its own process and needs Figtree too.
+        BundledFonts.register()
         if args.contains("--screens-guard") { runScreensGuard() }
         if args.contains("--screens-engine") { ScreensEngine.run() }
         CueScreensApp.main()
@@ -19,7 +24,7 @@ struct CueScreensApp: App {
     init() { Migration.runOnce() }
 
     var body: some Scene {
-        Window("Churchfront Screens", id: "main") {
+        Window(AppIdentity.name, id: "main") {
             MainView()
                 .connectorConfirmations()   // claude asks before deleting
                 .preferredColorScheme(.dark)
@@ -32,9 +37,14 @@ struct CueScreensApp: App {
         Window("Screen Setup", id: "screens") {
             ScreenSetupView()
                 .preferredColorScheme(.dark)
-                .frame(minWidth: 860, minHeight: 640)
+                // Fill the window: with contentSize the page would otherwise sit at its ideal width, centred.
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Same cap as the page (980 pt, ScreenSetupView): any wider and the page sits centred with empty bands.
+                // Taller is fine: more screens without scrolling.
+                .frame(minWidth: 860, maxWidth: 980, minHeight: 640)
         }
-        .defaultSize(width: 1040, height: 820)
+        .defaultSize(width: 980, height: 820)
+        .windowResizability(.contentSize)
 
         // Looks, Themes and Stage, side by side in their own window.
         Window("Looks, Themes and Stage", id: "design") {
@@ -45,7 +55,7 @@ struct CueScreensApp: App {
         .defaultSize(width: 1320, height: 860)
 
         // Help > CueScreens Help (the item only said help isn't available).
-        Window("Churchfront Screens Help", id: "help") {
+        Window("\(AppIdentity.name) Help", id: "help") {
             HelpView().preferredColorScheme(.dark)
         }
         .windowResizability(.contentSize)
@@ -119,12 +129,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if !live.props.isEmpty { showing.append("overlays") }
             if live.message != nil { showing.append("a message") }
             let a = NSAlert()
-            a.messageText = "Quit Churchfront Screens?"
+            a.messageText = "Quit \(AppIdentity.name)?"
             a.informativeText = showing.isEmpty
                 ? "Your library is saved."
                 : "The screens are showing \(ListFormatter.localizedString(byJoining: showing)), and they'll go dark. Your library is saved."
-            let cancel = a.addButton(withTitle: "Cancel")
-            let quit = a.addButton(withTitle: "Quit")
+            let cancel = a.addButton(withTitle: L10n.t("Cancel"))
+            let quit = a.addButton(withTitle: L10n.t("Quit"))
             cancel.keyEquivalent = "\r"
             quit.keyEquivalent = ""
             // Quit is drawn as the destructive choice, never the blue default, so Return keeps the screens up
@@ -132,7 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             quit.hasDestructiveAction = true
             a.window.defaultButtonCell = cancel.cell as? NSButtonCell
             cancel.setAccessibilityLabel("Cancel")
-            quit.setAccessibilityLabel("Quit Churchfront Screens")
+            quit.setAccessibilityLabel("Quit \(AppIdentity.name)")
             NSApp.activate(ignoringOtherApps: true)
             return a.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
         }
@@ -158,7 +168,7 @@ enum WindowSize {
     static func fitOnFirstLaunch() {
         let key = "fittedToScreen"
         guard !UserDefaults.standard.bool(forKey: key) || ProcessInfo.processInfo.environment["CUESCREENS_FIT"] != nil,
-              let w = NSApp.windows.first(where: { $0.title == "Churchfront Screens" }),
+              let w = NSApp.windows.first(where: { $0.title == AppIdentity.name }),
               let screen = w.screen ?? NSScreen.main else { return }
         w.setFrame(screen.visibleFrame, display: true, animate: false)
         UserDefaults.standard.set(true, forKey: key)
@@ -199,7 +209,7 @@ final class KeyControl {
             return false
         }
         // Only the operator window drives slides, not Settings or a sheet.
-        guard e.window?.title == "Churchfront Screens" || e.window?.identifier?.rawValue.hasPrefix("main") == true else { return false }
+        guard e.window?.title == AppIdentity.name || e.window?.identifier?.rawValue.hasPrefix("main") == true else { return false }
         let live = Live.shared
         if [51, 117].contains(e.keyCode), e.modifierFlags.intersection([.shift, .option, .control]).isEmpty {
             return slideCommand("delete", in: e.window)                                 // Delete, Forward Delete
@@ -255,7 +265,7 @@ final class KeyControl {
     /// A slide grid command, from a key or the Edit menu: "c" copy, "x" cut, "v" paste, "d" duplicate, "delete".
     /// False when the slide grid isn't what the operator is working in, so the command goes on to whatever is.
     func slideCommand(_ key: String, in window: NSWindow?) -> Bool {
-        guard window?.title == "Churchfront Screens" || window?.identifier?.rawValue.hasPrefix("main") == true else { return false }
+        guard window?.title == AppIdentity.name || window?.identifier?.rawValue.hasPrefix("main") == true else { return false }
         let ui = UIState.shared
         guard !ui.editing, let pid = ui.presentationID, let p = Store.shared.presentation(pid) else { return false }
         // The selection only counts while it is still in the open presentation.
@@ -303,48 +313,48 @@ struct CueScreensCommands: Commands {
         // Command-W closes the window in front, but never the operator window: closing it left volunteers with
         // only black output windows. Window > CueScreens still brings it back if it goes.
         CommandGroup(replacing: .saveItem) {
-            Button("Close Window") {
+            Button(L10n.t("Close Window")) {
                 guard let w = NSApp.keyWindow else { return }
-                if w.title == "Churchfront Screens" || w.identifier?.rawValue.hasPrefix("main") == true { NSSound.beep(); return }
+                if w.title == AppIdentity.name || w.identifier?.rawValue.hasPrefix("main") == true { NSSound.beep(); return }
                 w.performClose(nil)
             }
             .keyboardShortcut("w")
             Divider()
-            Button("Save") { Store.shared.saveNow() }       // the library saves itself; this saves now
+            Button(L10n.t("Save")) { Store.shared.saveNow() }       // the library saves itself; this saves now
                 .keyboardShortcut("s")
         }
         CommandGroup(replacing: .help) {
-            Button("Churchfront Screens Help") { openWindow(id: "help") }
+            Button("\(AppIdentity.name) Help") { openWindow(id: "help") }
                 .keyboardShortcut("?", modifiers: [.command])
         }
         CommandGroup(replacing: .appTermination) {
-            Button("Relaunch Churchfront Screens") { ScreensEngineLink.relaunch() }
+            Button("Relaunch \(AppIdentity.name)") { ScreensEngineLink.relaunch() }
                 .keyboardShortcut("q", modifiers: [.command, .option])
-            Button("Quit Churchfront Screens") { NSApp.terminate(nil) }
+            Button("Quit \(AppIdentity.name)") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
         }
         CommandGroup(replacing: .newItem) {
-            Button("New Playlist") { NewItems.playlist() }
+            Button(L10n.t("New Playlist")) { NewItems.playlist() }
                 .keyboardShortcut("n", modifiers: [.command, .option])
-            Button("New Message") { NewItems.presentation(.message) }
-            Button("New Announcement") { NewItems.presentation(.announcement) }
-            Button("New Presentation") { NewItems.presentation(.other) }
+            Button(L10n.t("New Message")) { NewItems.presentation(.message) }
+            Button(L10n.t("New Announcement")) { NewItems.presentation(.announcement) }
+            Button(L10n.t("New Presentation")) { NewItems.presentation(.other) }
         }
         CommandGroup(after: .newItem) {
-            Button("New Song from Lyrics...") { if UIState.shared.allows(.editLibrary) { UIState.shared.showLyricPaste = true } }
+            Button(L10n.t("New Song from Lyrics...")) { if UIState.shared.allows(.editLibrary) { UIState.shared.showLyricPaste = true } }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
-            Button("Import...") { if UIState.shared.allows(.editLibrary) { UIState.shared.showImport = true } }
+            Button(L10n.t("Import...")) { if UIState.shared.allows(.editLibrary) { UIState.shared.showImport = true } }
                 .keyboardShortcut("i", modifiers: [.command])
-            Button("Adjust Timing...") { UIState.shared.showTiming = true }
+            Button(L10n.t("Adjust Timing...")) { UIState.shared.showTiming = true }
                 .keyboardShortcut("t", modifiers: [.command, .option])
                 .disabled(UIState.shared.presentationID == nil)
-            Button("Bible...") { if UIState.shared.allows(.editLibrary) { UIState.shared.showBible = true } }
+            Button(L10n.t("Bible...")) { if UIState.shared.allows(.editLibrary) { UIState.shared.showBible = true } }
                 .keyboardShortcut("b", modifiers: [.command, .shift])
         }
         CommandGroup(after: .sidebar) {
             ShowModeMenuItem()
-            Button("Customize Show Mode...") { UIState.shared.customizeShowMode() }
-            Button("Looks, Themes and Stage...") { DesignWindow.open() }
+            Button(L10n.t("Customize Show Mode...")) { UIState.shared.customizeShowMode() }
+            Button(L10n.t("Looks, Themes and Stage...")) { DesignWindow.open() }
                 .keyboardShortcut("l", modifiers: [.command, .shift])
             Button(UIState.shared.monitorsOff ? "Show Program and Next" : "Hide Program and Next") { UIState.shared.monitorsOff.toggle() }
                 .keyboardShortcut("p", modifiers: [.command, .option])
@@ -352,32 +362,32 @@ struct CueScreensCommands: Commands {
                 .keyboardShortcut("0", modifiers: [.command, .option])
             Button(UIState.shared.serviceOff ? "Show Service" : "Hide Service") { UIState.shared.serviceOff.toggle() }
                 .keyboardShortcut("1", modifiers: [.command, .option])
-            Button("Media Browser") { UIState.shared.toggleBrowser(.media) }
+            Button(L10n.t("Media Browser")) { UIState.shared.toggleBrowser(.media) }
                 .keyboardShortcut("2", modifiers: [.command, .option])
-            Button("Audio Browser") { UIState.shared.toggleBrowser(.audio) }
+            Button(L10n.t("Audio Browser")) { UIState.shared.toggleBrowser(.audio) }
                 .keyboardShortcut("3", modifiers: [.command, .option])
             Divider()
         }
-        CommandMenu("Screens") {
-            Button("Show or Hide Screens") {
+        CommandMenu(L10n.t("Screens")) {
+            Button(L10n.t("Show or Hide Screens")) {
                 Live.shared.showScreens.toggle()
                 OutputWindows.shared.sync()
             }
             .keyboardShortcut("1", modifiers: [.command])
-            Button("Reopen Output Windows") { OutputWindows.shared.sync(force: true) }
-            Button("Identify Displays") { OutputWindows.shared.identify() }
+            Button(L10n.t("Reopen Output Windows")) { OutputWindows.shared.sync(force: true) }
+            Button(L10n.t("Identify Displays")) { OutputWindows.shared.identify() }
         }
-        CommandMenu("Live") {
+        CommandMenu(L10n.t("Live")) {
             // The slide keys are the arrows, Space and Page Down; listed here so they can be found.
-            Button("Next Slide (Right Arrow or Space)") { Live.shared.perform(.next, source: "menu") }
-            Button("Previous Slide (Left Arrow)") { Live.shared.perform(.previous, source: "menu") }
+            Button(L10n.t("Next Slide (Right Arrow or Space)")) { Live.shared.perform(.next, source: "menu") }
+            Button(L10n.t("Previous Slide (Left Arrow)")) { Live.shared.perform(.previous, source: "menu") }
             Divider()
-            Button("Next Item") { Live.shared.perform(.nextItem) }.keyboardShortcut(.downArrow, modifiers: [.command])
-            Button("Previous Item") { Live.shared.perform(.previousItem) }.keyboardShortcut(.upArrow, modifiers: [.command])
+            Button(L10n.t("Next Item")) { Live.shared.perform(.nextItem) }.keyboardShortcut(.downArrow, modifiers: [.command])
+            Button(L10n.t("Previous Item")) { Live.shared.perform(.previousItem) }.keyboardShortcut(.upArrow, modifiers: [.command])
             Divider()
-            Button("Clear All") { Live.shared.perform(.clearAll) }
+            Button(L10n.t("Clear All")) { Live.shared.perform(.clearAll) }
                 .keyboardShortcut(.delete, modifiers: [.command, .shift])     // F1 too, from anywhere
-            Button("Clear to Logo") { Live.shared.perform(.clearToLogo) }
+            Button(L10n.t("Clear to Logo")) { Live.shared.perform(.clearToLogo) }
         }
     }
 }
@@ -436,10 +446,10 @@ struct HelpView: View {
     ]
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Churchfront Screens Help").font(Signal.sans(20, .bold))
-            Text("Ask Claude to do it for you: add Churchfront Screens to the Claude app (Settings, Connections, Add to Claude), then ask it to build a Sunday, fix a slide or change a look.")
+            Text("\(AppIdentity.name) Help").font(Signal.sans(20, .bold))
+            Text("Ask Claude to do it for you: add \(AppIdentity.name) to the Claude app (Settings, Connections, Add to Claude), then ask it to build a Sunday, fix a slide or change a look.")
                 .font(Signal.sans(13)).fixedSize(horizontal: false, vertical: true)
-            Text("Keys").font(Signal.sans(13, .semibold)).foregroundStyle(Signal.inkMuted)
+            Text(L10n.t("Keys")).font(Signal.sans(13, .semibold)).foregroundStyle(Signal.inkMuted)
             Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 6) {
                 ForEach(keys, id: \.0) { k in
                     GridRow {
@@ -448,9 +458,9 @@ struct HelpView: View {
                     }
                 }
             }
-            Text("Closed an output window? Screens, Reopen Output Windows brings it back. Closed the operator window? Window, Churchfront Screens brings it back.")
+            Text("Closed an output window? Screens, Reopen Output Windows brings it back. Closed the operator window? Window, \(AppIdentity.name) brings it back.")
                 .font(Signal.sans(12)).foregroundStyle(Signal.inkMuted).fixedSize(horizontal: false, vertical: true)
-            Link("Churchfront support: churchfront.com", destination: URL(string: "https://churchfront.com")!)
+            Link(L10n.t("Churchfront support: churchfront.com"), destination: URL(string: "https://churchfront.com")!)
                 .font(Signal.sans(13, .semibold))
         }
         .padding(24)

@@ -187,7 +187,7 @@ struct CanvasPartView: View {
             NDILayerView()
         case .window:
             WindowLayerView()
-        case .audio:
+        case .audio, .web:
             EmptyView()
         }
     }

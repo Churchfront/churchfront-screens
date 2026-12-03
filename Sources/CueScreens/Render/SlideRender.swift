@@ -538,7 +538,7 @@ struct SlideMediaStill: View {
                 Label(media.name, systemImage: media.kind == .camera ? "video.fill" : media.kind == .window ? "macwindow" : "dot.radiowaves.left.and.right")
                     .font(.system(size: 90, weight: .semibold)).foregroundStyle(.white.opacity(0.5))
             }
-        case .audio: EmptyView()
+        case .audio, .web: EmptyView()
         }
     }
 }
@@ -740,7 +740,7 @@ struct MediaLayerView: View {
             NDILayerView().frame(width: canvasSize.width, height: canvasSize.height)
         case .window:
             WindowLayerView().frame(width: canvasSize.width, height: canvasSize.height)
-        case .audio:
+        case .audio, .web:
             EmptyView()
         }
     }

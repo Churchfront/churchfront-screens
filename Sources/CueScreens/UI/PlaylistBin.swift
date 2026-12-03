@@ -33,19 +33,19 @@ struct PlaylistBin: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Caps("Playlists")
+                Caps(L10n.t("Playlists"))
                 Spacer()
                 Button { newFolder() } label: { Image(systemName: "folder.badge.plus").font(.system(size: 11)) }
-                    .buttonStyle(.plain).foregroundStyle(Signal.inkMuted).help("New folder")
+                    .buttonStyle(.plain).foregroundStyle(Signal.inkMuted).help(L10n.t("New folder"))
                 Menu {
-                    Button("New playlist") { NewItems.playlist() }
-                    Button("New folder") { newFolder() }
+                    Button(L10n.t("New playlist")) { NewItems.playlist() }
+                    Button(L10n.t("New folder")) { newFolder() }
                     Divider()
-                    Button("Add header to this playlist", action: addHeader)
-                    Button("Add placeholder to this playlist", action: addPlaceholder)
+                    Button(L10n.t("Add header to this playlist"), action: addHeader)
+                    Button(L10n.t("Add placeholder to this playlist"), action: addPlaceholder)
                 } label: { Image(systemName: "plus").font(.system(size: 11, weight: .semibold)) }
                     .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).foregroundStyle(Signal.inkMuted).fixedSize()
-                    .help("New playlist or folder, or add to this playlist")
+                    .help(L10n.t("New playlist or folder, or add to this playlist"))
             }
             .padding(.horizontal, 12).padding(.top, 6).padding(.bottom, 2)
             // Native selection, not tap handlers: in a reorderable list a tap can be taken for a drag.
@@ -86,13 +86,13 @@ struct PlaylistBin: View {
             if !open { Text("\(f.items.count)").font(Signal.sans(10)).foregroundStyle(Signal.inkSubtle) }
         }
         .contextMenu {
-            Button("Rename") { startRename(f.id, f.name) }
-            Button("New playlist in this folder") {
+            Button(L10n.t("Rename")) { startRename(f.id, f.name) }
+            Button(L10n.t("New playlist in this folder")) {
                 NewItems.playlist()
                 if let id = ui.playlistID { file(id, in: f.id) }
             }
             Divider()
-            Button("Delete folder (keeps its playlists)", role: .destructive) {
+            Button(L10n.t("Delete folder (keeps its playlists)"), role: .destructive) {
                 store.editShow { $0.playlistFolders.removeAll { $0.id == f.id } }
             }
         }
@@ -110,31 +110,31 @@ struct PlaylistBin: View {
                 Text(pl.name).font(Signal.sans(10)).foregroundStyle(Signal.inkSubtle).lineLimit(1)
             }
             Spacer(minLength: 4)
-            if isLive { Circle().fill(Signal.program).frame(width: 6, height: 6).help("On air") }
+            if isLive { Circle().fill(Signal.program).frame(width: 6, height: 6).help(L10n.t("On air")) }
         }
         .padding(.leading, indent)
         .padding(.vertical, 1)
         .contextMenu {
-            Button("Open") { pick(pl.id) }
-            Button("Rename") { startRename(pl.id, pl.name) }
-            Button("Duplicate") { LibraryPicks.duplicate([pl]) }
-            Menu("Move to folder") {
+            Button(L10n.t("Open")) { pick(pl.id) }
+            Button(L10n.t("Rename")) { startRename(pl.id, pl.name) }
+            Button(L10n.t("Duplicate")) { LibraryPicks.duplicate([pl]) }
+            Menu(L10n.t("Move to folder")) {
                 ForEach(folders) { f in
                     Button((f.items.contains(pl.id) ? "✓ " : "") + f.name) { file(pl.id, in: f.id) }
                 }
                 if !folders.isEmpty { Divider() }
-                Button("New folder…") { let id = newFolder(); file(pl.id, in: id) }
-                if filed.contains(pl.id) { Button("Out of its folder") { file(pl.id, in: nil) } }
+                Button(L10n.t("New folder…")) { let id = newFolder(); file(pl.id, in: id) }
+                if filed.contains(pl.id) { Button(L10n.t("Out of its folder")) { file(pl.id, in: nil) } }
             }
             Divider()
-            Button("Delete playlist…", role: .destructive) { delete(pl) }
+            Button(L10n.t("Delete playlist…"), role: .destructive) { delete(pl) }
         }
     }
 
     /// The name, or a text field while it's being renamed.
     @ViewBuilder private func nameField(_ id: UUID, _ name: String, commit: @escaping (String) -> Void) -> some View {
         if renaming == id {
-            TextField("Name", text: $draft).textFieldStyle(.plain).font(Signal.sans(12)).focused($focused)
+            TextField(L10n.t("Name"), text: $draft).textFieldStyle(.plain).font(Signal.sans(12)).focused($focused)
                 .onSubmit { finish(commit) }
                 .onChange(of: focused) { _, f in if !f { finish(commit) } }
                 .onAppear { focused = true }
@@ -143,7 +143,7 @@ struct PlaylistBin: View {
         }
     }
 
-    private func longDate(_ d: Date) -> String { let f = DateFormatter(); f.dateStyle = .long; return f.string(from: d) }
+    private func longDate(_ d: Date) -> String { AppFormat.date(d) }
 
     // MARK: Changes
 
@@ -163,7 +163,7 @@ struct PlaylistBin: View {
     }
 
     @discardableResult private func newFolder() -> UUID {
-        let f = ItemCollection(name: "New folder")
+        let f = ItemCollection(name: L10n.t("New folder"))
         store.editShow { $0.playlistFolders.append(f) }
         startRename(f.id, f.name)
         return f.id

@@ -23,16 +23,16 @@ struct StageLayoutEditor: View {
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .frame(minWidth: 360, maxWidth: .infinity)
                 HStack(spacing: 8) {
-                    Menu("Add item") {
+                    Menu(L10n.t("Add item")) {
                         ForEach(StageItemKind.allCases, id: \.self) { k in
                             Button(k.title) { add(k) }
                         }
                     }
                     .fixedSize()
-                    ColorPicker("Background", selection: Binding(get: { layout.background.color }, set: { layout.background = RGBA($0) }))
+                    ColorPicker(L10n.t("Background"), selection: Binding(get: { layout.background.color }, set: { layout.background = RGBA($0) }))
                     Spacer()
                 }
-                Text("Drag to move, drag the corner to size. Edges snap; hold Option to place freely.")
+                Text(L10n.t("Drag to move, drag the corner to size. Edges snap; hold Option to place freely."))
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
             }
             inspector.frame(width: 250)
@@ -60,6 +60,9 @@ struct StageLayoutEditor: View {
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
+            // Drags measure here, not in the item they move: an item's own space moves with it, so the
+            // translation chased the item and the box jittered between spots.
+            .coordinateSpace(name: "stageCanvas")
             .clipped()
             .overlay(RoundedRectangle(cornerRadius: Signal.rSM).stroke(Signal.lineStrong))
         }
@@ -82,7 +85,7 @@ struct StageLayoutEditor: View {
             .overlay(Rectangle().stroke(selected ? Signal.accent : Signal.inkSubtle.opacity(0.5),
                                         style: StrokeStyle(lineWidth: selected ? 2 : 1, dash: selected ? [] : [5, 4])))
             .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 1)
+            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named("stageCanvas"))
                 .onChanged { v in move(item, by: v.translation, scale: s) }
                 .onEnded { _ in dragStart = nil; guides = [] })
             .simultaneousGesture(TapGesture().onEnded { selection = it.id })
@@ -91,7 +94,7 @@ struct StageLayoutEditor: View {
                 Rectangle().fill(Signal.accent)
                     .frame(width: 12, height: 12)
                     .offset(x: 6, y: 6)
-                    .gesture(DragGesture(minimumDistance: 1)
+                    .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named("stageCanvas"))
                         .onChanged { v in resize(item, by: v.translation, scale: s) }
                         .onEnded { _ in dragStart = nil; guides = [] })
                     .onHover { inside in if inside { NSCursor.crosshair.push() } else { NSCursor.pop() } }
@@ -178,8 +181,8 @@ struct StageLayoutEditor: View {
 
     private func add(_ kind: StageItemKind) {
         let size: Double = [.clock, .timer, .groupName, .nextGroup, .playlistItem, .videoCountdown].contains(kind) ? 70 : 60
-        let w: Double = [.currentText, .nextText, .notes, .currentSlide, .nextSlide, .stageMessage, .screen].contains(kind) ? 900 : 480
-        let h: Double = kind == .screen ? 506 : [.currentText, .nextText, .notes, .currentSlide, .nextSlide].contains(kind) ? 420 : 140
+        let w: Double = [.currentText, .nextText, .notes, .currentSlide, .nextSlide, .stageMessage, .screen, .website].contains(kind) ? 900 : 480
+        let h: Double = kind == .screen || kind == .website ? 506 : [.currentText, .nextText, .notes, .currentSlide, .nextSlide].contains(kind) ? 420 : 140
         var item = StageItem(kind: kind, box: Box(x: (canvasSize.width - w) / 2, y: (canvasSize.height - h) / 2, w: w, h: h),
                              size: size, timerID: kind == .timer ? store.show.timers.first?.id : nil)
         if kind == .screen { item.screenID = store.show.screens.first { $0.role == .audience }?.id }
@@ -191,61 +194,66 @@ struct StageLayoutEditor: View {
         if let i = layout.items.firstIndex(where: { $0.id == selection }) {
             let item = $layout.items[i]
             VStack(alignment: .leading, spacing: 10) {
-                Caps("Item")
+                Caps(L10n.t("Item"))
                 Picker("", selection: item.kind) {
                     ForEach(StageItemKind.allCases, id: \.self) { Text($0.title).tag($0) }
                 }.labelsHidden()
                 if item.wrappedValue.kind == .timer {
-                    Picker("Timer", selection: item.timerID) {
+                    Picker(L10n.t("Timer"), selection: item.timerID) {
                         ForEach(store.show.timers) { Text($0.name).tag(Optional($0.id)) }
                     }
                 }
                 if item.wrappedValue.kind == .screen {
-                    Picker("Screen", selection: item.screenID) {
+                    Picker(L10n.t("Screen"), selection: item.screenID) {
                         ForEach(store.show.screens.filter { $0.role == .audience }) { Text($0.name).tag(Optional($0.id)) }
                     }
-                    Text("Everything that screen shows, live: for a multiview or a confidence monitor.")
+                    Text(L10n.t("Everything that screen shows, live: for a multiview or a confidence monitor."))
+                        .font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
+                }
+                if item.wrappedValue.kind == .website {
+                    WebAddressField(path: item.wrappedValue.address ?? "") { url in item.wrappedValue.address = url }
+                    Text(L10n.t("The page shows on the stage, refreshed about once a second."))
                         .font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
                 }
                 if item.wrappedValue.kind == .currentText || item.wrappedValue.kind == .nextText {
-                    Toggle("Chords above the words", isOn: item.showChords).toggleStyle(.checkbox)
-                    Toggle("Nashville numbers", isOn: item.numbers).toggleStyle(.checkbox)
+                    Toggle(L10n.t("Chords above the words"), isOn: item.showChords).toggleStyle(.checkbox)
+                    Toggle(L10n.t("Nashville numbers"), isOn: item.numbers).toggleStyle(.checkbox)
                 }
                 HStack {
-                    Text("Text size")
+                    Text(L10n.t("Text size"))
                     TextField("", value: item.size, format: .number).frame(width: 56)
                     Stepper("", value: item.size, in: 10...400, step: 4).labelsHidden()
                     ColorPicker("", selection: Binding(get: { item.wrappedValue.color.color }, set: { item.wrappedValue.color = RGBA($0) })).labelsHidden()
                 }
-                Caps("Position")
+                Caps(L10n.t("Position"))
                 BoxEditor(box: item.box)
                 HStack(spacing: 6) {
-                    PillButton(title: "Centre") { item.wrappedValue.box.x = (canvasSize.width - item.wrappedValue.box.w) / 2 }
-                    PillButton(title: "Full width") { item.wrappedValue.box.x = 40; item.wrappedValue.box.w = canvasSize.width - 80 }
+                    PillButton(title: L10n.t("Centre")) { item.wrappedValue.box.x = (canvasSize.width - item.wrappedValue.box.w) / 2 }
+                    PillButton(title: L10n.t("Full width")) { item.wrappedValue.box.x = 40; item.wrappedValue.box.w = canvasSize.width - 80 }
                 }
                 HStack(spacing: 6) {
-                    PillButton(title: "To front") { let it = layout.items.remove(at: i); layout.items.append(it) }
-                    PillButton(title: "To back") { let it = layout.items.remove(at: i); layout.items.insert(it, at: 0) }
+                    PillButton(title: L10n.t("To front")) { let it = layout.items.remove(at: i); layout.items.append(it) }
+                    PillButton(title: L10n.t("To back")) { let it = layout.items.remove(at: i); layout.items.insert(it, at: 0) }
                 }
                 HStack(spacing: 6) {
-                    PillButton(title: "Duplicate") {
+                    PillButton(title: L10n.t("Duplicate")) {
                         var c = layout.items[i]; c.id = UUID(); c.box.x += 40; c.box.y += 40
                         layout.items.append(c); selection = c.id
                     }
-                    PillButton(title: "Delete", quiet: true) { layout.items.remove(at: i); selection = nil }
+                    PillButton(title: L10n.t("Delete"), quiet: true) { layout.items.remove(at: i); selection = nil }
                 }
             }
             .font(Signal.bodySm)
         } else {
             VStack(alignment: .leading, spacing: 8) {
-                Caps("Items")
+                Caps(L10n.t("Items"))
                 ForEach(layout.items) { it in
                     Button { selection = it.id } label: {
                         HStack { Text(it.kind.title); Spacer() }.contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).font(Signal.bodySm)
                 }
-                Text("Click an item on the canvas or in this list to change it.")
+                Text(L10n.t("Click an item on the canvas or in this list to change it."))
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
             }
         }

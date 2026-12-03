@@ -11,7 +11,7 @@ struct EngineerWorkspace: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            PageNav(title: "Setup", footnote: "App settings (library, account, connections) stay in Settings.") {
+            PageNav(title: L10n.t("Setup"), footnote: L10n.t("App settings (library, account, connections) stay in Settings.")) {
                 ForEach(UIState.EngineerPage.allCases) { p in
                     let st = status(p)
                     Button { ui.engineerPage = p } label: {
@@ -19,7 +19,7 @@ struct EngineerWorkspace: View {
                             Circle().fill(st.tone == .off ? .clear : (st.tone == .warn ? Signal.warning : Signal.success))
                                 .overlay(Circle().stroke(st.tone == .off ? Signal.lineStrong : .clear))
                                 .frame(width: 8, height: 8)
-                            Text(p.rawValue).font(Signal.sans(13, ui.engineerPage == p ? .semibold : .regular))
+                            Text(L10n.t(p.rawValue)).font(Signal.sans(13, ui.engineerPage == p ? .semibold : .regular))
                             Spacer(minLength: 4)
                             Text(st.note).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).lineLimit(1)
                         }
@@ -72,7 +72,7 @@ struct EngineerWorkspace: View {
 
     private func embedded<Content: View>(eyebrow: String, title: String, subtitle: String, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(eyebrow: "Setup", title: title, subtitle: subtitle).padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 4)
+            PageHeader(eyebrow: L10n.t("Setup"), title: title, subtitle: subtitle).padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 4)
             content().environment(\.embeddedPage, true)
         }
     }
@@ -160,10 +160,10 @@ struct VideoOutPage: View {
                            feeds: [(s, "")], format: "\(s.width) × \(s.height)", status: s.enabled ? ("Sending", .good) : ("Screen off", .off))
             case .display(let d):
                 let found = DisplayInfo.find(d) != nil
-                return Row(id: .screen(s.id), kind: "HDMI", name: DisplayInfo.find(d)?.name ?? DisplayInfo.name(of: d), label: "Display",
+                return Row(id: .screen(s.id), kind: "HDMI", name: DisplayInfo.find(d)?.name ?? DisplayInfo.name(of: d), label: L10n.t("Display"),
                            feeds: [(s, "")], format: "\(s.width) × \(s.height)", status: found ? (s.enabled ? ("On", .good) : ("Screen off", .off)) : ("Not connected", .bad))
             case .window:
-                return Row(id: .screen(s.id), kind: "Window", name: "Window", label: "A window on this Mac", feeds: [(s, "")], format: "\(s.width) × \(s.height)", status: ("On", .good))
+                return Row(id: .screen(s.id), kind: "Window", name: L10n.t("Window"), label: L10n.t("A window on this Mac"), feeds: [(s, "")], format: "\(s.width) × \(s.height)", status: ("On", .good))
             default: return nil
             }
         }
@@ -175,23 +175,23 @@ struct VideoOutPage: View {
         HStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    PageHeader(eyebrow: "Setup", title: "Video out", subtitle: "Every output port and the screen that feeds it. Patches go to the room at once.") {
-                        Button("All screen settings…") { allSettings = true }
+                    PageHeader(eyebrow: L10n.t("Setup"), title: L10n.t("Video out"), subtitle: L10n.t("Every output port and the screen that feeds it. Patches go to the room at once.")) {
+                        Button(L10n.t("All screen settings…")) { allSettings = true }
                     }
                     HStack(spacing: 10) {
                         let sending = (deckRows + otherRows).filter { $0.status.1 == .good }.count
-                        StatTile(label: "Sending", value: "\(sending)", unit: "ports", note: formats, tone: sending > 0 ? .good : nil)
-                        StatTile(label: "Free", value: "\(deckRows.filter { $0.feeds.isEmpty }.count)", unit: "SDI ports",
+                        StatTile(label: L10n.t("Sending"), value: "\(sending)", unit: "ports", note: formats, tone: sending > 0 ? .good : nil)
+                        StatTile(label: L10n.t("Free"), value: "\(deckRows.filter { $0.feeds.isEmpty }.count)", unit: "SDI ports",
                                  note: deckRows.filter { $0.feeds.isEmpty }.map(\.name).joined(separator: ", ").ifEmpty("None"))
-                        StatTile(label: "Not patched", value: "\(unpatched.count)", unit: "screens", note: unpatched.map { $0.name + ($0.enabled ? "" : " (off)") }.joined(separator: ", ").ifEmpty("Every screen has a port"),
+                        StatTile(label: L10n.t("Not patched"), value: "\(unpatched.count)", unit: "screens", note: unpatched.map { $0.name + ($0.enabled ? "" : " (off)") }.joined(separator: ", ").ifEmpty("Every screen has a port"),
                                  tone: unpatched.contains(where: \.enabled) ? .warn : nil)
-                        StatTile(label: "Hardware", value: "\(cardCount)", unit: cardCount == 1 ? "card" : "cards", note: deckLink.available ? "Desktop Video ok" : (deckLink.lastError ?? "No Blackmagic card found"))
+                        StatTile(label: L10n.t("Hardware"), value: "\(cardCount)", unit: cardCount == 1 ? "card" : "cards", note: deckLink.available ? "Desktop Video ok" : (deckLink.lastError ?? "No Blackmagic card found"))
                     }
                     if !deckRows.isEmpty { cards }
                     if !deckLink.available && deckLink.devices.isEmpty {
-                        Notice(tone: .warning, title: "No Blackmagic card found", text: deckLink.lastError ?? "Install Blackmagic Desktop Video and connect the card. Displays and NDI still work.")
+                        Notice(tone: .warning, title: L10n.t("No Blackmagic card found"), text: deckLink.lastError ?? "Install Blackmagic Desktop Video and connect the card. Displays and NDI still work.")
                     }
-                    KitPanel(title: "Ports", padded: false) {
+                    KitPanel(title: L10n.t("Ports"), padded: false) {
                         VStack(spacing: 0) {
                             header
                             if !deckRows.isEmpty { groupLabel("Blackmagic SDI", note: "\(deckLink.devices.count) found") }
@@ -202,14 +202,14 @@ struct VideoOutPage: View {
                     }
                     if !unpatched.isEmpty {
                         HStack(spacing: 8) {
-                            Text("NOT PATCHED").font(Signal.sans(11, .bold)).tracking(1).foregroundStyle(Signal.warning)
+                            Text(L10n.t("NOT PATCHED")).font(Signal.sans(11, .bold)).tracking(1).foregroundStyle(Signal.warning)
                             ForEach(unpatched) { s in
                                 Text(s.name + (s.enabled ? "" : " (off)")).font(Signal.sans(12))
                                     .foregroundStyle(s.enabled ? Signal.ink : Signal.inkSubtle)
                                     .padding(.horizontal, 10).frame(height: 24)
                                     .overlay(RoundedRectangle(cornerRadius: Signal.rSM).strokeBorder(s.enabled ? Signal.warning : Signal.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                             }
-                            Text("Pick a free port and patch a screen to it.").font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle)
+                            Text(L10n.t("Pick a free port and patch a screen to it.")).font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle)
                         }
                     }
                 }
@@ -220,7 +220,7 @@ struct VideoOutPage: View {
         .onAppear { deckLink.refreshDevices() }
         .sheet(isPresented: $allSettings) {
             VStack(spacing: 0) {
-                HStack { PageHeader(eyebrow: "Video out", title: "All screen settings"); Button("Done") { allSettings = false }.keyboardShortcut(.defaultAction) }
+                HStack { PageHeader(eyebrow: L10n.t("Video out"), title: L10n.t("All screen settings")); Button(L10n.t("Done")) { allSettings = false }.keyboardShortcut(.defaultAction) }
                     .padding(20)
                 Hairline()
                 ScreenSetupView().environment(\.embeddedPage, true)
@@ -229,11 +229,11 @@ struct VideoOutPage: View {
             .background(Signal.bg)
         }
         .confirmationDialog("Unpatch \(unpatching?.name ?? "this screen")?", isPresented: Binding(get: { unpatching != nil }, set: { if !$0 { unpatching = nil } })) {
-            Button("Unpatch", role: .destructive) {
+            Button(L10n.t("Unpatch"), role: .destructive) {
                 if let id = unpatching?.id { store.editShow { s in if let i = s.screens.firstIndex(where: { $0.id == id }) { s.screens[i].output = .none } }; OutputWindows.shared.sync() }
                 unpatching = nil
             }
-        } message: { Text("Its port goes black straight away. You can patch it again here.") }
+        } message: { Text(L10n.t("Its port goes black straight away. You can patch it again here.")) }
     }
 
     private var formats: String {
@@ -245,7 +245,7 @@ struct VideoOutPage: View {
 
     /// The Blackmagic ports as jacks, four to a card (Duo 2, Quad 2), coloured by what they're doing.
     private var cards: some View {
-        KitPanel(title: "The cards on this Mac", note: "Click a jack to pick its port") {
+        KitPanel(title: L10n.t("The cards on this Mac"), note: "Click a jack to pick its port") {
             HStack(alignment: .top, spacing: 14) {
                 ForEach(0..<cardCount, id: \.self) { card in
                     VStack(alignment: .leading, spacing: 10) {
@@ -291,11 +291,11 @@ struct VideoOutPage: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Text("PORT").frame(maxWidth: .infinity, alignment: .leading)
-            Text("NOW").frame(width: 56, alignment: .leading)
-            Text("FED BY").frame(maxWidth: .infinity, alignment: .leading)
-            Text("FORMAT").frame(width: 110, alignment: .leading)
-            Text("SIGNAL").frame(width: 100, alignment: .leading)
+            Text(L10n.t("PORT")).frame(maxWidth: .infinity, alignment: .leading)
+            Text(L10n.t("NOW")).frame(width: 56, alignment: .leading)
+            Text(L10n.t("FED BY")).frame(maxWidth: .infinity, alignment: .leading)
+            Text(L10n.t("FORMAT")).frame(width: 110, alignment: .leading)
+            Text(L10n.t("SIGNAL")).frame(width: 100, alignment: .leading)
         }
         .font(Signal.sans(10, .bold)).tracking(1).foregroundStyle(Signal.inkSubtle)
         .padding(.horizontal, 14).frame(height: 32)
@@ -335,7 +335,7 @@ struct VideoOutPage: View {
                 .frame(width: 56, alignment: .leading)
                 HStack(spacing: 6) {
                     if r.feeds.isEmpty {
-                        Text("Free").font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle)
+                        Text(L10n.t("Free")).font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle)
                             .padding(.horizontal, 9).frame(height: 24)
                             .overlay(RoundedRectangle(cornerRadius: Signal.rSM).strokeBorder(Signal.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                     }
@@ -374,9 +374,9 @@ struct PortInspector: View {
                         .overlay(alignment: .bottomLeading) { Text("What \(s.name) shows now").font(Signal.sans(10, .semibold)).padding(5).background(Signal.bg.opacity(0.8)).padding(6) }
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    FieldRow("Label") { Text(row.label) }
-                    FieldRow("Format") { Text(row.format.isEmpty ? "None" : row.format).font(Signal.mono(12)) }
-                    FieldRow("Signal") { StatusChip(row.status.0, row.status.1) }
+                    FieldRow(L10n.t("Label")) { Text(row.label) }
+                    FieldRow(L10n.t("Format")) { Text(row.format.isEmpty ? "None" : row.format).font(Signal.mono(12)) }
+                    FieldRow(L10n.t("Signal")) { StatusChip(row.status.0, row.status.1) }
                 }
                 if let s = row.feeds.first?.0 {
                     VStack(alignment: .leading, spacing: 8) {
@@ -385,7 +385,7 @@ struct PortInspector: View {
                             ForEach(TestPatterns.Kind.allCases.prefix(4), id: \.self) { k in
                                 Button(k.title) { TestPatterns.shared.set(s.id, TestPatterns.shared.active[s.id] == k ? nil : k) }.controlSize(.small)
                             }
-                            if TestPatterns.shared.active[s.id] != nil { Button("Off") { TestPatterns.shared.set(s.id, nil) }.controlSize(.small) }
+                            if TestPatterns.shared.active[s.id] != nil { Button(L10n.t("Off")) { TestPatterns.shared.set(s.id, nil) }.controlSize(.small) }
                         }
                         Text("A pattern goes out on \(s.name)'s ports in place of the picture until you turn it off.")
                             .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).fixedSize(horizontal: false, vertical: true)
@@ -393,13 +393,13 @@ struct PortInspector: View {
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     SectionLabel("Fed by")
-                    if row.feeds.isEmpty { Text("Nothing. Patch a screen to this port.").font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle) }
+                    if row.feeds.isEmpty { Text(L10n.t("Nothing. Patch a screen to this port.")).font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle) }
                     ForEach(Array(row.feeds.enumerated()), id: \.offset) { _, f in
                         HStack(spacing: 8) {
                             Text(f.0.name).font(Signal.sans(13, .semibold))
                             if !f.1.isEmpty { Text(f.1).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle) }
                             Spacer()
-                            Button("Unpatch") { unpatching = f.0 }.buttonStyle(.borderless).font(Signal.sans(12))
+                            Button(L10n.t("Unpatch")) { unpatching = f.0 }.buttonStyle(.borderless).font(Signal.sans(12))
                         }
                     }
                     if case .deck(let i) = row.id {
@@ -409,12 +409,12 @@ struct PortInspector: View {
                             }
                         }
                         .fixedSize()
-                        Text("Fill and key pairs and screens split across several ports are set under All screen settings.")
+                        Text(L10n.t("Fill and key pairs and screens split across several ports are set under All screen settings."))
                             .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             } else {
-                EmptyNote(text: "Pick a port to see what feeds it and to patch a screen to it.")
+                EmptyNote(text: L10n.t("Pick a port to see what feeds it and to patch a screen to it."))
             }
         }
     }

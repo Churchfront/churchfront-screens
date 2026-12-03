@@ -144,7 +144,8 @@ final class Live {
 
     static func format(seconds: Double) -> String {
         let neg = seconds < 0
-        let t = Int(abs(seconds).rounded(.down))
+        // Int() traps past Int.max or on NaN: a typo in a timer's minutes must not take the app down.
+        let t = seconds.isFinite ? Int(min(abs(seconds), 1e12).rounded(.down)) : 0
         let h = t / 3600, m = (t % 3600) / 60, s = t % 60
         let body = h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
         return neg ? "-" + body : body
@@ -486,6 +487,8 @@ final class Live {
             audio = m
             AudioDeck.shared.play(m)
             return
+        case .web:
+            return          // a website fills a shape's box; it is not a layer of its own
         case .video:
             MediaDeck.shared.start(m, overlap: overlap) { [weak self] ended in
                 guard let self, self.media?.id == ended.id else { return }

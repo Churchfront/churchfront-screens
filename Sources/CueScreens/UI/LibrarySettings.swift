@@ -11,36 +11,34 @@ struct LibrarySettings: View {
     @State private var note: String?
     var store = Store.shared
 
-    private static let when: DateFormatter = {
-        let f = DateFormatter(); f.dateStyle = .medium; f.timeStyle = .short; f.doesRelativeDateFormatting = true; return f
-    }()
+    private static let when: DateFormatter = AppFormat.formatter(AppFormat.datePattern() + ", " + AppFormat.timePattern())
 
     var body: some View {
         Form {
-            Section("Library") {
-                LabeledContent("Folder") {
+            Section(L10n.t("Library")) {
+                LabeledContent(L10n.t("Folder")) {
                     Button(store.root.path) { NSWorkspace.shared.activateFileViewerSelecting([store.root]) }.buttonStyle(.link)
                 }
                 if Store.openedWithoutSaving {
-                    Label("Opened without saving: another Mac had this library open. Changes here aren't saved.", systemImage: "lock")
+                    Label(L10n.t("Opened without saving: another Mac had this library open. Changes here aren't saved."), systemImage: "lock")
                         .foregroundStyle(Signal.warning)
                 }
                 HStack {
-                    Button("Move Library…") { moveLibrary() }
-                    Button("Open Another Library…") { openLibrary() }
+                    Button(L10n.t("Move Library…")) { moveLibrary() }
+                    Button(L10n.t("Open Another Library…")) { openLibrary() }
                     if LibraryLocation.isCustom { Button("Use \(LibraryLocation.defaultName)") { switchTo(nil, why: "use the library in \(LibraryLocation.defaultName)") } }
                 }
-                Text("Slides and settings live here. Pictures, videos and sounds stay where they are (your media folders) and are linked, so the library stays small. A library in a OneDrive or Dropbox folder is copied off this Mac too; open it on one Mac at a time (Churchfront Screens warns if another has it open).")
+                Text("Slides and settings live here. Pictures, videos and sounds stay where they are (your media folders) and are linked, so the library stays small. A library in a OneDrive or Dropbox folder is copied off this Mac too; open it on one Mac at a time (\(AppIdentity.name) warns if another has it open).")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
             Section {
-                LabeledContent("Last backup") {
+                LabeledContent(L10n.t("Last backup")) {
                     Text(backups.entries.first.map { Self.when.string(from: $0.date) } ?? "None yet")
                 }
                 HStack {
-                    Button("Back up now") { backups.backUp(note: "by hand"); note = "Backed up." }
-                    Button("Show backups in Finder") {
+                    Button(L10n.t("Back up now")) { backups.backUp(note: "by hand"); note = "Backed up." }
+                    Button(L10n.t("Show backups in Finder")) {
                         try? FileManager.default.createDirectory(at: backups.folder, withIntermediateDirectories: true)
                         NSWorkspace.shared.activateFileViewerSelecting([backups.folder])
                     }.buttonStyle(.link)
@@ -52,35 +50,35 @@ struct LibrarySettings: View {
                         Text("\(e.presentations) presentations" + (e.note.isEmpty || e.note == "daily" ? "" : ", \(e.note)"))
                             .font(.caption).foregroundStyle(.secondary)
                         Spacer()
-                        Button("Restore…") { restoring = e }
+                        Button(L10n.t("Restore…")) { restoring = e }
                     }
                 }
                 if backups.entries.count > 10 { Text("\(backups.entries.count - 10) older in Finder.").font(.caption).foregroundStyle(.secondary) }
-                Text("Every day Churchfront Screens saves a copy of your slides and settings (not media), keeping the last \(Backups.keep). Restoring makes a backup of now first, and Edit > Undo takes it back. Screens keep their outputs.")
+                Text("Every day \(AppIdentity.name) saves a copy of your slides and settings (not media), keeping the last \(Backups.keep). Restoring makes a backup of now first, and Edit > Undo takes it back. Screens keep their outputs.")
                     .font(.caption).foregroundStyle(.secondary)
-            } header: { Text("Backups") }
+            } header: { Text(L10n.t("Backups")) }
 
             Section {
                 if missing.isEmpty {
-                    Label("Every media file is where the library expects it.", systemImage: "checkmark.circle").foregroundStyle(Signal.success)
+                    Label(L10n.t("Every media file is where the library expects it."), systemImage: "checkmark.circle").foregroundStyle(Signal.success)
                 } else {
                     ForEach(missing) { m in row(m, missing: true) }
                 }
                 if !temporary.isEmpty {
-                    Text("In Downloads or on the Desktop, where they're easy to clean up by mistake:").font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.t("In Downloads or on the Desktop, where they're easy to clean up by mistake:")).font(.caption).foregroundStyle(.secondary)
                     ForEach(temporary) { m in row(m, missing: false) }
                 }
                 HStack {
-                    Button("Check again") { check() }
+                    Button(L10n.t("Check again")) { check() }
                     if let n = note { Text(n).font(.caption).foregroundStyle(.secondary) }
                 }
-            } header: { Text("Media" + (missing.isEmpty ? "" : ": \(missing.count) missing")) }
+            } header: { Text(L10n.t("Media") + (missing.isEmpty ? "" : ": \(missing.count) missing")) }
         }
         .formStyle(.grouped)
         .onAppear { backups.refresh(); check() }
         .confirmationDialog("Restore the backup from \(restoring.map { Self.when.string(from: $0.date) } ?? "")?",
                             isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }), presenting: restoring) { e in
-            Button("Restore") {
+            Button(L10n.t("Restore")) {
                 do { try backups.restore(e); note = "Restored. Edit > Undo takes it back." } catch { note = "Couldn't read that backup: \(error.localizedDescription)" }
                 check()
             }
@@ -95,15 +93,15 @@ struct LibrarySettings: View {
                 .foregroundStyle(missing ? Signal.warning : Signal.inkMuted)
             VStack(alignment: .leading, spacing: 2) {
                 Text((m.path as NSString).lastPathComponent).lineLimit(1)
-                Text("Used by " + m.usedBy.prefix(3).joined(separator: ", ") + (m.usedBy.count > 3 ? " and \(m.usedBy.count - 3) more" : "")
+                Text(L10n.t("Used by ") + m.usedBy.prefix(3).joined(separator: ", ") + (m.usedBy.count > 3 ? " and \(m.usedBy.count - 3) more" : "")
                      + " · " + (m.path as NSString).deletingLastPathComponent)
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
             Spacer()
             if missing {
-                Button("Locate…") { locate(m) }
+                Button(L10n.t("Locate…")) { locate(m) }
             } else {
-                Button("Move to media folder…") { moveIn(m) }
+                Button(L10n.t("Move to media folder…")) { moveIn(m) }
             }
         }
     }
@@ -118,7 +116,7 @@ struct LibrarySettings: View {
     }
 
     private func moveLibrary() {
-        guard let folder = pickFolder("Choose where to keep your Churchfront Screens library") else { return }
+        guard let folder = pickFolder("Choose where to keep your \(AppIdentity.name) library") else { return }
         if LibraryLocation.isLibrary(folder) {
             return switchTo(folder, why: "open the library already in \(folder.lastPathComponent) (yours here isn't copied)")
         }
@@ -138,7 +136,7 @@ struct LibrarySettings: View {
     }
 
     private func openLibrary() {
-        guard let folder = pickFolder("Choose a folder with a Churchfront Screens library in it (or an empty folder for a new library)") else { return }
+        guard let folder = pickFolder("Choose a folder with a \(AppIdentity.name) library in it (or an empty folder for a new library)") else { return }
         // A library may be the folder itself or one inside it, under either name.
         let inside = [LibraryLocation.folderName, LibraryLocation.earlierFolderName].map { folder.appendingPathComponent($0) }
         let target = LibraryLocation.isLibrary(folder) ? folder : (inside.first(where: LibraryLocation.isLibrary) ?? folder)
@@ -148,8 +146,8 @@ struct LibrarySettings: View {
     /// Saves the choice and relaunches; the screens engine is replaced when it has the old library.
     private func switchTo(_ url: URL?, why: String) {
         let a = NSAlert()
-        a.messageText = "Relaunch Churchfront Screens?"
-        a.informativeText = "Churchfront Screens will relaunch to \(why). The screens go dark for a moment."
+        a.messageText = "Relaunch \(AppIdentity.name)?"
+        a.informativeText = "\(AppIdentity.name) will relaunch to \(why). The screens go dark for a moment."
         a.addButton(withTitle: "Relaunch")
         a.addButton(withTitle: "Cancel")
         guard a.runModal() == .alertFirstButtonReturn else { return }
@@ -192,3 +190,4 @@ struct LibrarySettings: View {
         check()
     }
 }
+

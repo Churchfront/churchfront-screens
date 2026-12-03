@@ -40,19 +40,19 @@ struct SyncTool: View {
                     Text(sync.playing ? "Playing" : "Stopped").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
                 }
                 if sync.song != nil && sync.presentationID == nil {
-                    Text("This song isn't in the library, so no slides will follow it.")
+                    Text(L10n.t("This song isn't in the library, so no slides will follow it."))
                         .font(Signal.sans(11)).foregroundStyle(Signal.warning)
                 }
             }
             .padding(10).background(RoundedRectangle(cornerRadius: Signal.rSM).fill(Signal.surfaceRaised))
 
-            Toggle("Slides follow the tracks", isOn: Binding(get: { store.show.control.followPlayback },
+            Toggle(L10n.t("Slides follow the tracks"), isOn: Binding(get: { store.show.control.followPlayback },
                                                             set: { v in store.editShow { $0.control.followPlayback = v } }))
                 .toggleStyle(.switch).controlSize(.small).font(Signal.bodySm)
-            Toggle("Services follow Churchfront Tracks' setlists", isOn: Binding(get: { store.show.control.syncServicesWithDirector },
+            Toggle(L10n.t("Services follow Churchfront Tracks' setlists"), isOn: Binding(get: { store.show.control.syncServicesWithDirector },
                                                                       set: { v in store.editShow { $0.control.syncServicesWithDirector = v } }))
                 .toggleStyle(.switch).controlSize(.small).font(Signal.bodySm)
-                .help("Churchfront Tracks owns the set. Each Churchfront Tracks setlist is a service here: its songs fill the service's Worship section, in Churchfront Tracks' order, matched by Churchfront Tracks' link, then CCLI number, then title. Changes there come back from Churchfront Tracks; everything else in the service stays yours.")
+                .help(L10n.t("Churchfront Tracks owns the set. Each Churchfront Tracks setlist is a service here: its songs fill the service's Worship section, in Churchfront Tracks' order, matched by Churchfront Tracks' link, then CCLI number, then title. Changes there come back from Churchfront Tracks; everything else in the service stays yours."))
             // Services whose Director setlist was deleted ("(not in Director)"): tidied away on request, after a
             // confirmation (A2: they piled up).
             let orphans = store.show.playlists.filter { $0.directorSetlistID == nil && $0.name.hasSuffix(ServiceSync.orphanSuffix) }
@@ -60,7 +60,7 @@ struct SyncTool: View {
                 HStack {
                     Text("\(orphans.count) service\(orphans.count == 1 ? "" : "s") no longer in Churchfront Tracks").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
                     Spacer()
-                    PillButton(title: "Remove", quiet: true) { confirmTidy = true }
+                    PillButton(title: L10n.t("Remove"), quiet: true) { confirmTidy = true }
                 }
                 .confirmationDialog("Remove \(orphans.count) service\(orphans.count == 1 ? "" : "s") whose setlist was deleted in Churchfront Tracks?",
                                     isPresented: $confirmTidy) {
@@ -73,38 +73,38 @@ struct SyncTool: View {
             // The Director address and the guide and MIDI setup are in Settings,
             // Automation and Control. Here: the switches, and the slide lead, which gets nudged mid-song.
             HStack(spacing: 6) {
-                Text("Slides come up").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
+                Text(L10n.t("Slides come up")).font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
                 Stepper(value: Binding(get: { store.show.control.slideLead }, set: { v in store.editShow { $0.control.slideLead = (v * 10).rounded() / 10 } }),
                         in: 0...3, step: 0.1) {
                     Text(String(format: "%.1f s early", store.show.control.slideLead)).font(Signal.mono(11))
                 }
-                .help("How far ahead of the singing every timed slide comes up. Raise it if words appear late, lower it if they come up too soon. Applies to every song.")
+                .help(L10n.t("How far ahead of the singing every timed slide comes up. Raise it if words appear late, lower it if they come up too soon. Applies to every song."))
             }
-            Toggle("Follow the guide track", isOn: Binding(get: { store.show.control.guideEnabled },
+            Toggle(L10n.t("Follow the guide track"), isOn: Binding(get: { store.show.control.guideEnabled },
                                                            set: { v in store.editShow { $0.control.guideEnabled = v }; GuideInput.shared.apply() }))
                 .toggleStyle(.switch).controlSize(.small).font(Signal.bodySm)
             if store.show.control.guideEnabled {
                 Text(GuideInput.shared.status).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
             }
-            Toggle("Sections from MIDI", isOn: Binding(get: { store.show.control.midiSectionsEnabled },
+            Toggle(L10n.t("Sections from MIDI"), isOn: Binding(get: { store.show.control.midiSectionsEnabled },
                                                        set: { v in store.editShow { $0.control.midiSectionsEnabled = v } }))
                 .toggleStyle(.switch).controlSize(.small).font(Signal.bodySm)
             HStack {
                 Spacer()
-                OpenSettingsButton(title: "Set up in Settings", page: .automation)
+                OpenSettingsButton(title: L10n.t("Set up in Settings"), page: .automation)
             }
             HStack(spacing: 8) {
                 PillButton(title: sync.recording ? "Stop recording" : "Record timing", active: sync.recording) { sync.recording.toggle() }
                     .disabled(sync.presentationID == nil)
                 PillButton(title: listening == nil ? "Time \(songID.flatMap { store.presentation($0)?.name } ?? "the song") from audio…" : "Listening…", quiet: true) { chooseAudio() }
                     .disabled(songID == nil || listening != nil || sync.recording)
-                    .help("Listen to the song's vocal stems or recording once, and time every slide to where it's sung")
+                    .help(L10n.t("Listen to the song's vocal stems or recording once, and time every slide to where it's sung"))
                 if songID != nil {
-                    PillButton(title: "Adjust timing…", quiet: true) { adjusting = true }
+                    PillButton(title: L10n.t("Adjust timing…"), quiet: true) { adjusting = true }
                         .sheet(isPresented: $adjusting) { if let id = songID { TimingEditor(presentationID: id) } }
                 }
                 if sync.timedSlides > 0 {
-                    PillButton(title: "Clear timing", quiet: true) { sync.clearTiming() }
+                    PillButton(title: L10n.t("Clear timing"), quiet: true) { sync.clearTiming() }
                 }
                 Spacer()
             }
@@ -173,26 +173,26 @@ struct GuideSection: View {
     var body: some View {
         let c = store.show.control
         VStack(alignment: .leading, spacing: 6) {
-            Toggle("Follow the guide track", isOn: Binding(get: { c.guideEnabled }, set: { v in edit { $0.guideEnabled = v } }))
+            Toggle(L10n.t("Follow the guide track"), isOn: Binding(get: { c.guideEnabled }, set: { v in edit { $0.guideEnabled = v } }))
                 .toggleStyle(.switch).controlSize(.small).font(Signal.bodySm)
-                .help("For MultiTracks Playback, Prime, Ableton or any track app: route its guide (cue) output into this Mac. Churchfront Screens hears the section calls (\"Verse 2\", \"Chorus, two, three, four\") on this Mac and puts up each section of the open song.")
+                .help("For MultiTracks Playback, Prime, Ableton or any track app: route its guide (cue) output into this Mac. \(AppIdentity.name) hears the section calls (\"Verse 2\", \"Chorus, two, three, four\") on this Mac and puts up each section of the open song.")
             if c.guideEnabled {
                 // The input is set in Settings, Audio; here it's shown, with the way there.
                 HStack(spacing: 6) {
-                    Text("Input").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
+                    Text(L10n.t("Input")).font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
                     Text((c.guideDevice.isEmpty ? "Mac default" : devices.first { $0.uid == c.guideDevice }?.name ?? "Not connected")
                          + (c.guideChannel == 0 ? ", all channels" : ", channel \(c.guideChannel)"))
                         .font(Signal.sans(11, .semibold)).lineLimit(1)
                     Spacer(minLength: 0)
-                    OpenSettingsButton(title: "Change", page: .audio)
+                    OpenSettingsButton(title: L10n.t("Change"), page: .audio)
                 }
                 HStack(spacing: 6) {
-                    Text("Section starts").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
+                    Text(L10n.t("Section starts")).font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
                     Picker("", selection: Binding(get: { c.guideTiming }, set: { v in edit { $0.guideTiming = v } })) {
-                        Text("After the count").tag("count")
-                        Text("Bars after the call").tag("bars")
-                        Text("Seconds after the call").tag("seconds")
-                        Text("On the call").tag("call")
+                        Text(L10n.t("After the count")).tag("count")
+                        Text(L10n.t("Bars after the call")).tag("bars")
+                        Text(L10n.t("Seconds after the call")).tag("seconds")
+                        Text(L10n.t("On the call")).tag("call")
                     }.labelsHidden().frame(maxWidth: 170)
                     if c.guideTiming == "bars" {
                         Stepper(value: Binding(get: { c.guideBars }, set: { v in edit { $0.guideBars = v } }), in: 0.5...4, step: 0.5) {
@@ -205,10 +205,10 @@ struct GuideSection: View {
                         .help(c.guideTiming == "count" ? "For a guide that names the section without counting: this long after the call (or a bar, when the tempo is known)." : "")
                     }
                 }
-                .help("The guide speaks a bar or so before the section. After the count: on the beat after \"two, three, four\" (MultiTracks), or for a guide that doesn't count, a bar after the call at the song's tempo, else the seconds set here.")
-                Toggle("A count with no name moves to the next section", isOn: Binding(get: { c.guideCountAdvances }, set: { v in edit { $0.guideCountAdvances = v } }))
+                .help(L10n.t("The guide speaks a bar or so before the section. After the count: on the beat after \"two, three, four\" (MultiTracks), or for a guide that doesn't count, a bar after the call at the song's tempo, else the seconds set here."))
+                Toggle(L10n.t("A count with no name moves to the next section"), isOn: Binding(get: { c.guideCountAdvances }, set: { v in edit { $0.guideCountAdvances = v } }))
                     .toggleStyle(.switch).controlSize(.mini).font(Signal.sans(11))
-                    .help("When the section's name isn't heard but the count is, the next section of the song goes up.")
+                    .help(L10n.t("When the section's name isn't heard but the count is, the next section of the song goes up."))
                 Text(guide.status).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
                 ForEach(Array(guide.calls.enumerated()), id: \.offset) { _, line in
                     Text(line).font(Signal.mono(10)).foregroundStyle(Signal.inkMuted).lineLimit(1)
@@ -229,18 +229,18 @@ struct MIDISectionsSection: View {
     var body: some View {
         let c = store.show.control
         VStack(alignment: .leading, spacing: 6) {
-            Toggle("Sections from MIDI", isOn: Binding(get: { c.midiSectionsEnabled }, set: { v in edit { $0.midiSectionsEnabled = v } }))
+            Toggle(L10n.t("Sections from MIDI"), isOn: Binding(get: { c.midiSectionsEnabled }, set: { v in edit { $0.midiSectionsEnabled = v } }))
                 .toggleStyle(.switch).controlSize(.small).font(Signal.bodySm)
-                .help("A note or program change from the track app (MultiTracks Playback, Prime, Ableton) at each section puts up that section of the open song. Any MIDI source Churchfront Screens listens to; the IAC bus works on one Mac.")
+                .help("A note or program change from the track app (MultiTracks Playback, Prime, Ableton) at each section puts up that section of the open song. Any MIDI source \(AppIdentity.name) listens to; the IAC bus works on one Mac.")
             if c.midiSectionsEnabled {
                 HStack(spacing: 6) {
-                    Text("Channel").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
+                    Text(L10n.t("Channel")).font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
                     Picker("", selection: Binding(get: { c.midiSectionChannel }, set: { v in edit { $0.midiSectionChannel = v } })) {
-                        Text("Any").tag(0)
+                        Text(L10n.t("Any")).tag(0)
                         ForEach(1...16, id: \.self) { Text("\($0)").tag($0) }
                     }.labelsHidden().frame(maxWidth: 70)
                     PillButton(title: showTable ? "Hide notes" : "Notes and sections…", quiet: true) { showTable.toggle() }
-                    PillButton(title: "Defaults", quiet: true) { edit { $0.midiSections = MIDISections.defaultNames } }
+                    PillButton(title: L10n.t("Defaults"), quiet: true) { edit { $0.midiSections = MIDISections.defaultNames } }
                 }
                 if showTable {
                     VStack(alignment: .leading, spacing: 2) {
@@ -252,15 +252,15 @@ struct MIDISectionsSection: View {
                             }
                         }
                         HStack {
-                            PillButton(title: "Add", quiet: true) { edit { if $0.midiSections.count < 128 { $0.midiSections.append("") } } }
-                            PillButton(title: "Remove last", quiet: true) { edit { if !$0.midiSections.isEmpty { $0.midiSections.removeLast() } } }
+                            PillButton(title: L10n.t("Add"), quiet: true) { edit { if $0.midiSections.count < 128 { $0.midiSections.append("") } } }
+                            PillButton(title: L10n.t("Remove last"), quiet: true) { edit { if !$0.midiSections.isEmpty { $0.midiSections.removeLast() } } }
                         }
                     }
-                    Text("Note or program number, then the section. \"Next\" is the song's next section; blank does nothing.")
+                    Text(L10n.t("Note or program number, then the section. \"Next\" is the song's next section; blank does nothing."))
                         .font(Signal.sans(10)).foregroundStyle(Signal.inkSubtle)
                 }
             }
-            Toggle("Tempo from MIDI clock", isOn: Binding(get: { c.midiClockTempo }, set: { v in edit { $0.midiClockTempo = v } }))
+            Toggle(L10n.t("Tempo from MIDI clock"), isOn: Binding(get: { c.midiClockTempo }, set: { v in edit { $0.midiClockTempo = v } }))
                 .toggleStyle(.switch).controlSize(.mini).font(Signal.sans(11))
             if c.midiClockTempo {
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -278,7 +278,7 @@ struct ProPresenterFollowSection: View {
     var store = Store.shared
     var follow = ProPresenterFollow.shared
 
-    static let about = "ProPresenter keeps the room; Churchfront Screens shows the same song and slide on its own outputs (a stream, a stage display) when this library has the song. ProPresenter is only read, through its published network API, never changed."
+    static let about = "ProPresenter keeps the room; \(AppIdentity.name) shows the same song and slide on its own outputs (a stream, a stage display) when this library has the song. ProPresenter is only read, through its published network API, never changed."
 
     private func edit(_ body: @escaping (inout ControlSettings) -> Void) {
         store.editShow { body(&$0.control) }
@@ -288,15 +288,15 @@ struct ProPresenterFollowSection: View {
     var body: some View {
         let c = store.show.control
         VStack(alignment: .leading, spacing: 6) {
-            Toggle("Follow ProPresenter", isOn: Binding(get: { c.proPresenterFollow }, set: { v in edit { $0.proPresenterFollow = v } }))
+            Toggle(L10n.t("Follow ProPresenter"), isOn: Binding(get: { c.proPresenterFollow }, set: { v in edit { $0.proPresenterFollow = v } }))
                 .toggleStyle(.switch).controlSize(.small).font(Signal.bodySm)
                 .help(Self.about + " Needs Network enabled in ProPresenter's settings.")
             if c.proPresenterFollow {
                 HStack(spacing: 6) {
-                    Text("ProPresenter").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
-                    TextField("On this Mac", text: Binding(get: { c.proPresenterFollowAddress }, set: { v in edit { $0.proPresenterFollowAddress = v } }))
+                    Text(L10n.t("ProPresenter")).font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
+                    TextField(L10n.t("On this Mac"), text: Binding(get: { c.proPresenterFollowAddress }, set: { v in edit { $0.proPresenterFollowAddress = v } }))
                         .textFieldStyle(.roundedBorder).font(Signal.sans(11))
-                        .help("Blank for ProPresenter on this Mac (its port is found). On another Mac: its address and port from ProPresenter's Network settings, such as 192.168.1.15:49464.")
+                        .help(L10n.t("Blank for ProPresenter on this Mac (its port is found). On another Mac: its address and port from ProPresenter's Network settings, such as 192.168.1.15:49464."))
                 }
                 Text(follow.status).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
                 if let f = follow.following { Text(f).font(Signal.mono(10)).foregroundStyle(Signal.inkMuted).lineLimit(1) }

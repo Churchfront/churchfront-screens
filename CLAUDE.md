@@ -27,6 +27,13 @@ If a task seems to need anything on the Never list, stop and ask the maintainers
 - Self-tests live in `Sources/CueScreens/SelfTests` and compile into debug builds only. `Tools/dev/run_selftests.sh` runs the main suite on a throwaway library; add a check for every fix or feature.
 - Comments say what the code does and why. No names, dates or ticket numbers. Record decisions in commit messages and `CHANGELOG.md`.
 
+## Language
+
+- Text a person reads in the app goes through `L10n.t("English text")` (`Sources/CueScreens/Model/Localization.swift`).
+  Its German goes in `Resources/Locales/de.json`, under the same English key. A missing key shows English.
+- Text with `\(…)` interpolation is not wrapped yet. Write it as a whole sentence when you do, so the translation can
+  move the words around.
+
 ## Scope
 
 Another company's app is supported only through what it publishes for that purpose:
