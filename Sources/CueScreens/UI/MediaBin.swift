@@ -216,7 +216,7 @@ struct MediaPane: View {
             VStack(alignment: .leading, spacing: 1) {
                 BrowserCaption(title: L10n.t("Library"))
                 BrowserRow(icon: "photo.on.rectangle", title: L10n.t("Media bin"), selected: source == .bin,
-                           count: store.show.media.filter { $0.kind != .audio }.count)
+                           count: store.show.media.filter { $0.kind != .audio && $0.kind != .web }.count)
                     .onTapGesture { select(.bin) }
                 BrowserRow(icon: "video", title: L10n.t("Cameras and inputs"), selected: source == .inputs)
                     .onTapGesture { select(.inputs) }
@@ -333,7 +333,7 @@ struct MediaPane: View {
     private var items: [MediaRef] {
         var list: [MediaRef]
         switch source {
-        case .bin: list = store.show.media.filter { $0.kind != .audio }
+        case .bin: list = store.show.media.filter { $0.kind != .audio && $0.kind != .web }
         case .inputs: list = cameras
         case .collection(let id):
             let ids = store.show.mediaCollections.first { $0.id == id }?.items ?? []

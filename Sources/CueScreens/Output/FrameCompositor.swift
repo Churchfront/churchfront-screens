@@ -622,7 +622,7 @@ private final class OverlayRenderer {
             case .camera: mediaPicture = c.keying ? nil : .canvas(.camera, canvas, part)
             case .ndi: mediaPicture = c.keying ? nil : .canvas(.ndi, canvas, part)
             case .window: mediaPicture = c.keying ? nil : .canvas(.window, canvas, part)
-            case .audio: mediaKey = nil
+            case .audio, .web: mediaKey = nil
             }
         } else if !isStage, screenCanvas == nil, look.layers.contains(.media), let m = live.media ?? (live.logo ? store.show.logo : nil) {
             mediaKey = AnyHashable(m.id)
@@ -644,7 +644,7 @@ private final class OverlayRenderer {
                    let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) {
                     mediaPicture = .still(c.overlayImage(cg, media: true))
                 }
-            case .audio: mediaKey = nil
+            case .audio, .web: mediaKey = nil
             }
         }
 

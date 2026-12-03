@@ -25,6 +25,7 @@ enum BugfixSelfTest {
             clearMediaKeepsAudio(check)
             lenientDecoding(check)
             appNameUntranslated(check)
+            websiteAddress(check)
             sameNamedStageScreens(check)
             bundledFonts(check)
             replaceByName(check)
@@ -186,6 +187,13 @@ enum BugfixSelfTest {
         let stages = AssistantTools.liveState()["stage_layouts"] as? [String: String]
         check("stageNames.summaryKept", stages?["Stage Twin"] != nil)
         store.editShow { $0.screens = keep }
+    }
+
+    /// A website's address: a bare host gets https; other schemes are refused; its name is the host.
+    private static func websiteAddress(_ check: (String, Bool) -> Void) {
+        check("web.bareHost", WebAddress.normalized("growchurch.de") == "https://growchurch.de")
+        check("web.refusesFTP", WebAddress.normalized("ftp://growchurch.de") == nil)
+        check("web.name", WebAddress.name(of: "https://www.growchurch.de/zeiten") == "growchurch.de")
     }
 
     /// The app's name and the SCREENS wordmark stay in English in every language.

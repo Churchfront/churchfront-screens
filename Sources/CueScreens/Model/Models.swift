@@ -131,7 +131,7 @@ struct TextStyle: Codable, Hashable {
 
 // MARK: - Media
 
-enum MediaKind: String, Codable { case image, video, audio, color, camera, ndi, window }   // camera: path is "camera:<device id>"; window: "window:<bundle id>|<app>|<title>"
+enum MediaKind: String, Codable { case image, video, audio, color, camera, ndi, window, web }   // camera: path is "camera:<device id>"; window: "window:<bundle id>|<app>|<title>"; web: the page's address
 
 struct MediaRef: Codable, Hashable, Identifiable {
     var id = UUID()
@@ -140,7 +140,7 @@ struct MediaRef: Codable, Hashable, Identifiable {
     var loop: Bool = true
     var muted: Bool = false
     var adjust: MediaAdjust? = nil       // fit, color, trim, speed; nil is as it is
-    var name: String { kind == .color ? path : (kind == .camera ? CameraFeed.name(of: self) : (kind == .ndi ? NDIFeed.shortName(NDIFeed.name(of: self)) : (kind == .window ? WindowFeed.name(of: self) : (path as NSString).lastPathComponent))) }
+    var name: String { kind == .color ? path : (kind == .camera ? CameraFeed.name(of: self) : (kind == .ndi ? NDIFeed.shortName(NDIFeed.name(of: self)) : (kind == .window ? WindowFeed.name(of: self) : (kind == .web ? WebAddress.name(of: path) : (path as NSString).lastPathComponent)))) }
     var url: URL { URL(fileURLWithPath: path) }
 
     /// What happens when a video reaches its end (or its out point).

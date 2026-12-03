@@ -333,6 +333,9 @@ struct ObjectInspector: View {
                     ForEach(NDIFeed.shared.sources(), id: \.self) { n in Button("NDI: \(NDIFeed.shortName(n))") { element.source = .media(NDIFeed.ref(for: n)) } }
                     ForEach(store.show.media.filter { $0.kind == .window }) { m in Button("Window: \(m.name)") { element.source = .media(m) } }
                 }
+                Section(L10n.t("Website")) {
+                    Button(L10n.t("A website…")) { element.source = .media(MediaRef(path: "https://", kind: .web)) }
+                }
                 Section(L10n.t("Live")) {
                     ForEach(store.show.screens.filter { $0.role == .audience }) { sc in
                         Button("\(sc.name) output") { element.source = .screen(sc.id) }
@@ -347,6 +350,9 @@ struct ObjectInspector: View {
                 Toggle(L10n.t("Inside the letters"), isOn: $element.sourceFillsText).toggleStyle(.checkbox)
                     .help(L10n.t("Fill the words themselves with it"))
             }
+        }
+        if case .media(let m) = element.source, m.kind == .web {
+            WebAddressRow(source: Binding(get: { element.source }, set: { element.source = $0 }), path: m.path).id(m.path)
         }
         HStack {
             Toggle(L10n.t("Fill"), isOn: Binding(get: { element.fill != nil }, set: { element.fill = $0 ? RGBA(r: 0, g: 0, b: 0, a: 0.6) : nil })).toggleStyle(.checkbox)
@@ -545,5 +551,35 @@ struct ElementBuildCard: View {
             Text("The \(theme.name) theme has no build, so these words appear with the slide. Choose Its own to give them one.")
                 .font(Signal.bodySm).foregroundStyle(Signal.inkMuted).fixedSize(horizontal: false, vertical: true)
         }
+    }
+}
+
+/// The address a website box shows, typed in the inspector. It is checked and made a full https address
+/// when Return is pressed or the field loses focus; the box shows nothing until it is a web address.
+struct WebAddressRow: View {
+    @Binding var source: FillSource?
+    var path: String
+    @State private var text = ""
+    @State private var problem = false
+
+    var body: some View {
+        HStack {
+            Text(L10n.t("Address")).foregroundStyle(Signal.inkMuted)
+            TextField(L10n.t("For example growchurch.de"), text: $text)
+                .textFieldStyle(.roundedBorder)
+                .onSubmit(commit)
+                .onAppear { text = path == "https://" ? "" : path }
+            if problem {
+                Text(L10n.t("That isn't a web address.")).font(Signal.sans(11)).foregroundStyle(Signal.warning)
+            }
+        }
+        .font(Signal.sans(12))
+    }
+
+    private func commit() {
+        guard let url = WebAddress.normalized(text) else { problem = true; return }
+        problem = false
+        text = url
+        if path != url { source = .media(MediaRef(path: url, kind: .web)) }
     }
 }

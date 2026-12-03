@@ -487,6 +487,8 @@ final class Live {
             audio = m
             AudioDeck.shared.play(m)
             return
+        case .web:
+            return          // a website fills a shape's box; it is not a layer of its own
         case .video:
             MediaDeck.shared.start(m, overlap: overlap) { [weak self] ended in
                 guard let self, self.media?.id == ended.id else { return }
