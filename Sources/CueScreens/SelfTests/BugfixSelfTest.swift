@@ -26,6 +26,7 @@ enum BugfixSelfTest {
             lenientDecoding(check)
             appNameUntranslated(check)
             websiteAddress(check)
+            await webBoxRenders(check)
             sameNamedStageScreens(check)
             bundledFonts(check)
             replaceByName(check)
@@ -187,6 +188,24 @@ enum BugfixSelfTest {
         let stages = AssistantTools.liveState()["stage_layouts"] as? [String: String]
         check("stageNames.summaryKept", stages?["Stage Twin"] != nil)
         store.editShow { $0.screens = keep }
+    }
+
+    /// A website box: the hidden browser loads a page and its picture reaches the feed within a few seconds.
+    private static func webBoxRenders(_ check: (String, Bool) -> Void) async {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cuescreens-web-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let page = dir.appendingPathComponent("index.html")
+        try? "<html><body style='background:#c00'><h1>Test</h1></body></html>".write(to: page, atomically: true, encoding: .utf8)
+        let feed = WebFeed(url: page)
+        feed.start()
+        var pb: CVPixelBuffer?
+        for _ in 0..<80 where pb == nil {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            pb = feed.frame()
+        }
+        feed.stop()
+        check("web.feedDelivers", pb != nil)
+        if let pb { check("web.feedSize", CVPixelBufferGetWidth(pb) == Int(WebFeed.size.width) && CVPixelBufferGetHeight(pb) == Int(WebFeed.size.height)) }
     }
 
     /// A website's address: a bare host gets https; other schemes are refused; its name is the host.
