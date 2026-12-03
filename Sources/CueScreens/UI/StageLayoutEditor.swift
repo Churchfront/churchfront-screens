@@ -60,6 +60,9 @@ struct StageLayoutEditor: View {
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
+            // Drags measure here, not in the item they move: an item's own space moves with it, so the
+            // translation chased the item and the box jittered between spots.
+            .coordinateSpace(name: "stageCanvas")
             .clipped()
             .overlay(RoundedRectangle(cornerRadius: Signal.rSM).stroke(Signal.lineStrong))
         }
@@ -82,7 +85,7 @@ struct StageLayoutEditor: View {
             .overlay(Rectangle().stroke(selected ? Signal.accent : Signal.inkSubtle.opacity(0.5),
                                         style: StrokeStyle(lineWidth: selected ? 2 : 1, dash: selected ? [] : [5, 4])))
             .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 1)
+            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named("stageCanvas"))
                 .onChanged { v in move(item, by: v.translation, scale: s) }
                 .onEnded { _ in dragStart = nil; guides = [] })
             .simultaneousGesture(TapGesture().onEnded { selection = it.id })
@@ -91,7 +94,7 @@ struct StageLayoutEditor: View {
                 Rectangle().fill(Signal.accent)
                     .frame(width: 12, height: 12)
                     .offset(x: 6, y: 6)
-                    .gesture(DragGesture(minimumDistance: 1)
+                    .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named("stageCanvas"))
                         .onChanged { v in resize(item, by: v.translation, scale: s) }
                         .onEnded { _ in dragStart = nil; guides = [] })
                     .onHover { inside in if inside { NSCursor.crosshair.push() } else { NSCursor.pop() } }
