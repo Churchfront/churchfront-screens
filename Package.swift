@@ -9,9 +9,11 @@ let package = Package(
         .executable(name: "cuescreens-mcp", targets: ["CueScreensMCP"]),
     ],
     targets: [
+        .target(name: "ScreensIdentity"),
         // The Claude connector: a stdio MCP server that forwards to the app.
         .executableTarget(
             name: "CueScreensMCP",
+            dependencies: ["ScreensIdentity"],
             path: "Sources/CueScreensMCP",
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
@@ -27,7 +29,7 @@ let package = Package(
         .target(name: "NDIBridge", path: "Sources/NDIBridge"),
         .executableTarget(
             name: "CueScreens",
-            dependencies: ["DeckLinkBridge", "NDIBridge"],
+            dependencies: ["DeckLinkBridge", "NDIBridge", "ScreensIdentity"],
             path: "Sources/CueScreens",
             swiftSettings: [.swiftLanguageMode(.v5)],
             linkerSettings: [

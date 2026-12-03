@@ -17,12 +17,13 @@ else
   swift build
   BIN=.build/debug/CueScreens
 fi
-APP=${APP:-"Release/Churchfront Screens.app"}   # APP=... builds a second copy to try, leaving the one in use alone
+APP_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" Resources/Info.plist)
+APP=${APP:-"Release/$APP_NAME.app"}   # APP=... builds a second copy to try, leaving the one in use alone
 # Replacing the app while it runs pulls its files out from under it: it crashes,
 # relaunches, and macOS asks for the keychain password again. Quit it first,
 # or FORCE=1 to replace it anyway. Show edits through the MCP never need a rebuild.
 if [[ -z "$FORCE" ]] && pgrep -f "${PWD}/$APP/Contents/MacOS/CueScreens" >/dev/null; then
-  echo "Churchfront Screens is running from $APP. Quit it first, or run with FORCE=1. (Build is done; only the app copy was skipped.)" >&2
+  echo "$APP_NAME is running from $APP. Quit it first, or run with FORCE=1. (Build is done; only the app copy was skipped.)" >&2
   exit 1
 fi
 rm -rf "$APP"
@@ -37,6 +38,10 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Connector/CueScreens.mcpb "$APP/Contents/Resources/"
 # Public domain Bibles (the KJV), read by the Bible tool.
 cp -R Resources/Bibles "$APP/Contents/Resources/"
+# The language files (English text → translation), read by L10n.
+cp -R Resources/Locales "$APP/Contents/Resources/"
+# Figtree, the app's typeface (SIL OFL 1.1, its license travels with it in Fonts/OFL.txt).
+cp -R Resources/Fonts "$APP/Contents/Resources/"
 # The license and notices go with every copy (Apache 2.0, section 4); Settings, About opens them.
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
 cp NOTICE "$APP/Contents/Resources/NOTICE.txt"

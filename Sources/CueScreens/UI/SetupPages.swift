@@ -48,7 +48,7 @@ struct SetupPage<Body: View, Side: View, Trailing: View>: View {
         HStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    PageHeader(eyebrow: "Setup", title: title, subtitle: subtitle) { trailing }
+                    PageHeader(eyebrow: L10n.t("Setup"), title: title, subtitle: subtitle) { trailing }
                     content
                 }
                 .padding(20)
@@ -98,8 +98,8 @@ struct VideoInPage: View {
     }
 
     var body: some View {
-        SetupPage(title: "Video in", subtitle: "Every picture this Mac can take in: cameras, capture card inputs and NDI on the network.") {
-            Button("Look again") { refresh() }
+        SetupPage(title: L10n.t("Video in"), subtitle: L10n.t("Every picture this Mac can take in: cameras, capture card inputs and NDI on the network.")) {
+            Button(L10n.t("Look again")) { refresh() }
         } content: {
             group("Cameras and capture cards", note: cameras.isEmpty ? "None found" : "Found on this Mac", items: sources.filter { $0.kind != "NDI" },
                   empty: "None found. A Blackmagic port shows here once it's set to input in Desktop Video Setup.")
@@ -108,13 +108,13 @@ struct VideoInPage: View {
             HStack(spacing: 12) {
                 RowSwitch(isOn: Binding(get: { broadcast.enabled }, set: { broadcast.enabled = $0 }))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("This Mac encodes the live stream").font(Signal.sans(13, .semibold))
+                    Text(L10n.t("This Mac encodes the live stream")).font(Signal.sans(13, .semibold))
                     Text(broadcast.enabled ? "On: Stream is in the mode switch. Its input and destinations are under Stream, Setup."
                          : "Off: Stream stays out of the mode switch. A church with its own encoder sends the Alpha Key to its switcher instead.")
                         .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                 }
                 Spacer()
-                if broadcast.enabled { Button("Open Stream setup") { UIState.shared.broadcastPage = .setup; UIState.shared.mode = .broadcast } }
+                if broadcast.enabled { Button(L10n.t("Open Stream setup")) { UIState.shared.broadcastPage = .setup; UIState.shared.mode = .broadcast } }
             }
             .padding(14)
             .background(RoundedRectangle(cornerRadius: Signal.rMD).fill(Signal.surface))
@@ -129,9 +129,9 @@ struct VideoInPage: View {
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: Signal.rMD))
                 VStack(alignment: .leading, spacing: 10) {
-                    FieldRow("Kind") { Text(s.kind) }
-                    FieldRow("From") { Text(s.detail).lineLimit(2) }
-                    FieldRow("Used by") { Text(usedBy(s.ref)) }
+                    FieldRow(L10n.t("Kind")) { Text(s.kind) }
+                    FieldRow(L10n.t("From")) { Text(s.detail).lineLimit(2) }
+                    FieldRow(L10n.t("Used by")) { Text(usedBy(s.ref)) }
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     SectionLabel("Use it as")
@@ -144,10 +144,10 @@ struct VideoInPage: View {
                             .disabled(broadcast.input?.path == s.ref.path)
                     }
                 }
-                Text("Its picture shows wherever it's used: as media on a slide, or under the stream's graphics.")
+                Text(L10n.t("Its picture shows wherever it's used: as media on a slide, or under the stream's graphics."))
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).fixedSize(horizontal: false, vertical: true)
             } else {
-                EmptyNote(text: "Pick a source to see where it's used and to put it to work.")
+                EmptyNote(text: L10n.t("Pick a source to see where it's used and to put it to work."))
             }
         }
         .onAppear { refresh() }
@@ -229,11 +229,11 @@ struct AudioPage: View {
 
     var body: some View {
         let c = store.show.control
-        SetupPage(title: "Audio", subtitle: "What the app sends to the console, and what it listens to.") {
+        SetupPage(title: L10n.t("Audio"), subtitle: L10n.t("What the app sends to the console, and what it listens to.")) {
             if out.missing { StatusChip("\(out.chosenName) not connected", .warn) }
             else { StatusChip((out.chosenName.isEmpty ? "Mac default (\(out.defaultName))" : out.chosenName) + " · running", .good) }
         } content: {
-            KitPanel(title: "Out", note: "The app's own sound, mixed and sent to the console") {
+            KitPanel(title: L10n.t("Out"), note: "The app's own sound, mixed and sent to the console") {
                 HStack(alignment: .center, spacing: 16) {
                     strip("Music", deck.musicLevels, Binding(get: { deck.volume }, set: { deck.volume = $0 }), muted: Binding(get: { deck.musicMuted }, set: { deck.musicMuted = $0 }))
                     strip("Video", deck.videoLevels, Binding(get: { deck.videoVolume }, set: { deck.videoVolume = $0 }), muted: Binding(get: { deck.videoMuted }, set: { deck.videoMuted = $0 }))
@@ -256,7 +256,7 @@ struct AudioPage: View {
                     .buttonStyle(.plain)
                 }
             }
-            KitPanel(title: "In", note: "What the app listens to, and what it does with it", padded: false) {
+            KitPanel(title: L10n.t("In"), note: "What the app listens to, and what it does with it", padded: false) {
                 VStack(spacing: 0) {
                     inputRow(.guide, "Guide track", "Section calls move the open song", on: Binding(get: { c.guideEnabled }, set: { v in store.editShow { $0.control.guideEnabled = v }; GuideInput.shared.apply() }),
                              device: deviceName(c.guideDevice), channel: c.guideChannel, levels: deck.guideLevels, state: c.guideEnabled ? GuideInput.shared.status : "Off", running: GuideInput.shared.running)
@@ -271,7 +271,7 @@ struct AudioPage: View {
             InspectorTitle(eyebrow: pick == .output ? "Output" : "Input", title: title(pick))
             if pick == .output {
                 VStack(alignment: .leading, spacing: 10) {
-                    FieldRow("Device") {
+                    FieldRow(L10n.t("Device")) {
                         Picker("", selection: Binding(get: { out.resolvedUID ?? (out.chosenName.isEmpty ? "" : "missing") },
                                                       set: { v in if v != "missing" { out.choose(v.isEmpty ? nil : out.devices.first { $0.uid == v }) } })) {
                             Text("Mac default (\(out.defaultName))").tag("")
@@ -279,22 +279,22 @@ struct AudioPage: View {
                             ForEach(out.devices) { d in Text(d.channels == 2 ? d.name : "\(d.name) (\(d.channels) channels)").tag(d.uid) }
                         }.labelsHidden()
                     }
-                    FieldRow("Channels") { Text("1 left · 2 right").font(Signal.mono(12)) }
-                    FieldRow("If it drops") { Text("Reconnects by itself") }
+                    FieldRow(L10n.t("Channels")) { Text(L10n.t("1 left · 2 right")).font(Signal.mono(12)) }
+                    FieldRow(L10n.t("If it drops")) { Text(L10n.t("Reconnects by itself")) }
                 }
                 if out.missing {
-                    Notice(tone: .warning, title: "\(out.chosenName) isn't connected", text: "The sound is playing through the Mac's default output. It moves back on its own when the device returns.")
+                    Notice(tone: .warning, title: "\(out.chosenName) isn't connected", text: L10n.t("The sound is playing through the Mac's default output. It moves back on its own when the device returns."))
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     SectionLabel("In this mix")
-                    Text("Music playlists, slide audio and video sound, through the Music, Video and Main faders.").font(Signal.sans(12)).foregroundStyle(Signal.inkMuted)
+                    Text(L10n.t("Music playlists, slide audio and video sound, through the Music, Video and Main faders.")).font(Signal.sans(12)).foregroundStyle(Signal.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 AudioSettings(piece: pick)
             }
             if pick == .output {
-                Text("The faders here are the same as the mixer in the main window.")
+                Text(L10n.t("The faders here are the same as the mixer in the main window."))
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -377,14 +377,14 @@ struct MIDIPage: View {
 
     var body: some View {
         let c = store.show.control
-        SetupPage(title: "MIDI", subtitle: "The MIDI ports this app listens on and sends to, and what each note does.") {
-            Toggle("Listen to MIDI", isOn: Binding(get: { c.midiEnabled }, set: { v in store.editShow { $0.control.midiEnabled = v } }))
+        SetupPage(title: L10n.t("MIDI"), subtitle: L10n.t("The MIDI ports this app listens on and sends to, and what each note does.")) {
+            Toggle(L10n.t("Listen to MIDI"), isOn: Binding(get: { c.midiEnabled }, set: { v in store.editShow { $0.control.midiEnabled = v } }))
                 .toggleStyle(.switch).controlSize(.small)
         } content: {
             HStack(alignment: .top, spacing: 14) {
-                KitPanel(title: "In", note: c.midiSources.isEmpty ? "Listening to every source" : "Listening to \(c.midiSources.count)", padded: false) {
+                KitPanel(title: L10n.t("In"), note: c.midiSources.isEmpty ? "Listening to every source" : "Listening to \(c.midiSources.count)", padded: false) {
                     VStack(spacing: 0) {
-                        if midi.sourceNames.isEmpty { EmptyNote(text: "No MIDI sources on this Mac.") }
+                        if midi.sourceNames.isEmpty { EmptyNote(text: L10n.t("No MIDI sources on this Mac.")) }
                         ForEach(midi.sourceNames, id: \.self) { n in
                             Button { pick = .source } label: {
                                 HStack(spacing: 10) {
@@ -401,13 +401,13 @@ struct MIDIPage: View {
                         }
                     }
                 }
-                KitPanel(title: "Out", note: "Where macros send notes", padded: false) {
+                KitPanel(title: L10n.t("Out"), note: "Where macros send notes", padded: false) {
                     VStack(spacing: 0) {
-                        if outs.isEmpty { EmptyNote(text: "No macro sends MIDI yet.") }
+                        if outs.isEmpty { EmptyNote(text: L10n.t("No macro sends MIDI yet.")) }
                         ForEach(outs, id: \.self) { o in
                             Button { pick = .out } label: {
                                 HStack(spacing: 10) {
-                                    KindTag("Port")
+                                    KindTag(L10n.t("Port"))
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(o.port).font(Signal.sans(13, .semibold)).lineLimit(1)
                                         Text("\(o.count) macro\(o.count == 1 ? "" : "s")").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
@@ -424,7 +424,7 @@ struct MIDIPage: View {
                     }
                 }
             }
-            KitPanel(title: "What notes do", note: "Maps and triggers, one row each", padded: false) {
+            KitPanel(title: L10n.t("What notes do"), note: "Maps and triggers, one row each", padded: false) {
                 VStack(spacing: 0) {
                     mapRow(.cuesMap, "MIDI note map", "Playlists, items, slides, clears, macros by note", on: Binding(get: { c.midiMap.enabled }, set: { v in store.editShow { $0.control.midiMap.enabled = v } }),
                            listens: "ch \(c.midiMap.channel) · " + (c.midiMap.source.isEmpty ? "any source" : c.midiMap.source), does: "Selects and fires slides by note velocity")
@@ -437,15 +437,15 @@ struct MIDIPage: View {
                                listens: "any source", does: m.action.named)
                     }
                     HStack {
-                        Button("Add or edit triggers") { pick = .triggers }.buttonStyle(.borderless).font(Signal.sans(12))
+                        Button(L10n.t("Add or edit triggers")) { pick = .triggers }.buttonStyle(.borderless).font(Signal.sans(12))
                         Spacer()
                     }
                     .padding(.horizontal, 14).frame(height: 36)
                 }
             }
-            KitPanel(title: "Monitor", note: "Messages in, newest first", padded: false) {
+            KitPanel(title: L10n.t("Monitor"), note: "Messages in, newest first", padded: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    if midi.recent.isEmpty { EmptyNote(text: "Nothing heard yet. Press a controller key or play a Playback cue and it shows here.") }
+                    if midi.recent.isEmpty { EmptyNote(text: L10n.t("Nothing heard yet. Press a controller key or play a Playback cue and it shows here.")) }
                     ForEach(Array(midi.recent.suffix(12).reversed().enumerated()), id: \.offset) { _, line in
                         Text(line).font(Signal.mono(11)).foregroundStyle(Signal.inkMuted)
                             .padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
@@ -455,16 +455,16 @@ struct MIDIPage: View {
             }
         } inspector: {
             switch pick {
-            case .source: InspectorTitle(eyebrow: "MIDI in", title: "Sources"); ControlSettingsView(piece: .midiIn)
-            case .cuesMap: InspectorTitle(eyebrow: "Map", title: "MIDI note map"); ControlSettingsView(piece: .cuesMap)
-            case .sections: InspectorTitle(eyebrow: "Map", title: "Sections from MIDI"); ControlSettingsView(piece: .sections)
+            case .source: InspectorTitle(eyebrow: L10n.t("MIDI in"), title: L10n.t("Sources")); ControlSettingsView(piece: .midiIn)
+            case .cuesMap: InspectorTitle(eyebrow: L10n.t("Map"), title: L10n.t("MIDI note map")); ControlSettingsView(piece: .cuesMap)
+            case .sections: InspectorTitle(eyebrow: L10n.t("Map"), title: L10n.t("Sections from MIDI")); ControlSettingsView(piece: .sections)
             case .tempo:
-                InspectorTitle(eyebrow: "Map", title: "Tempo from MIDI clock")
-                Text("While on, MIDI clock from any source sets the tempo that beat-timed builds follow.").font(Signal.sans(12)).foregroundStyle(Signal.inkMuted)
-            case .triggers: InspectorTitle(eyebrow: "Triggers", title: "Notes and messages that run an action"); ControlSettingsView(piece: .triggers)
+                InspectorTitle(eyebrow: L10n.t("Map"), title: L10n.t("Tempo from MIDI clock"))
+                Text(L10n.t("While on, MIDI clock from any source sets the tempo that beat-timed builds follow.")).font(Signal.sans(12)).foregroundStyle(Signal.inkMuted)
+            case .triggers: InspectorTitle(eyebrow: L10n.t("Triggers"), title: L10n.t("Notes and messages that run an action")); ControlSettingsView(piece: .triggers)
             case .out:
-                InspectorTitle(eyebrow: "MIDI out", title: "Where macros send notes")
-                Text("Each Send MIDI step in a macro names its port and channel. Change them in the macro's steps, under Edit.").font(Signal.sans(12)).foregroundStyle(Signal.inkMuted)
+                InspectorTitle(eyebrow: L10n.t("MIDI out"), title: L10n.t("Where macros send notes"))
+                Text(L10n.t("Each Send MIDI step in a macro names its port and channel. Change them in the macro's steps, under Edit.")).font(Signal.sans(12)).foregroundStyle(Signal.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
                 if !midi.destinationNames.isEmpty {
                     SectionLabel("Ports on this Mac")
@@ -525,13 +525,13 @@ struct NetworkPage: View {
         var sources: [String]
     }
     static let list: [Service] = [
-        Service(key: "HTTP", name: "HTTP", kind: "HTTP", on: \.httpEnabled, port: \.httpPort, usedBy: "Claude's connector, the phone remote", sources: ["HTTP"]),
-        Service(key: "OSC", name: "OSC", kind: "OSC", on: \.oscEnabled, port: \.oscPort, usedBy: "Companion, TouchOSC", sources: ["OSC"]),
-        Service(key: "TCP", name: "TCP text", kind: "TCP", on: \.tcpEnabled, port: \.tcpPort, usedBy: "Stream Deck, Companion", sources: ["TCP"]),
-        Service(key: "UDP", name: "UDP text", kind: "UDP", on: \.udpEnabled, port: \.udpPort, usedBy: "Lighting desks, scripts", sources: ["UDP"]),
-        Service(key: "RossTalk", name: "RossTalk", kind: "Ross", on: \.rossTalkEnabled, port: \.rossTalkPort, usedBy: "A switcher's GPI and custom controls", sources: ["RossTalk"]),
-        Service(key: "Sync", name: "Churchfront Sync", kind: "Sync", on: \.syncEnabled, port: \.syncPort, usedBy: "Churchfront Tracks and Lights", sources: []),
-        Service(key: "Presentation API", name: "Presentation API", kind: "API", on: \.proPresenterAPIEnabled, port: \.proPresenterAPIPort, usedBy: "Playback and show apps built for ProPresenter's published API", sources: ["Presentation API"]),
+        Service(key: "HTTP", name: L10n.t("HTTP"), kind: "HTTP", on: \.httpEnabled, port: \.httpPort, usedBy: "Claude's connector, the phone remote", sources: ["HTTP"]),
+        Service(key: "OSC", name: L10n.t("OSC"), kind: "OSC", on: \.oscEnabled, port: \.oscPort, usedBy: "Companion, TouchOSC", sources: ["OSC"]),
+        Service(key: "TCP", name: L10n.t("TCP text"), kind: "TCP", on: \.tcpEnabled, port: \.tcpPort, usedBy: "Stream Deck, Companion", sources: ["TCP"]),
+        Service(key: "UDP", name: L10n.t("UDP text"), kind: "UDP", on: \.udpEnabled, port: \.udpPort, usedBy: "Lighting desks, scripts", sources: ["UDP"]),
+        Service(key: "RossTalk", name: L10n.t("RossTalk"), kind: "Ross", on: \.rossTalkEnabled, port: \.rossTalkPort, usedBy: "A switcher's GPI and custom controls", sources: ["RossTalk"]),
+        Service(key: "Sync", name: L10n.t("Churchfront Sync"), kind: "Sync", on: \.syncEnabled, port: \.syncPort, usedBy: "Churchfront Tracks and Lights", sources: []),
+        Service(key: "Presentation API", name: L10n.t("Presentation API"), kind: "API", on: \.proPresenterAPIEnabled, port: \.proPresenterAPIPort, usedBy: "Playback and show apps built for ProPresenter's published API", sources: ["Presentation API"]),
     ]
 
     private func listening(_ s: Service) -> Bool {
@@ -546,32 +546,32 @@ struct NetworkPage: View {
     var body: some View {
         let c = store.show.control
         let on = Self.list.filter { listening($0) }.count
-        SetupPage(title: "Network", subtitle: "The ways other apps and devices control this one: Companion, Stream Deck, a switcher, Claude.") {
+        SetupPage(title: L10n.t("Network"), subtitle: L10n.t("The ways other apps and devices control this one: Companion, Stream Deck, a switcher, Claude.")) {
             EmptyView()
         } content: {
             HStack(spacing: 10) {
-                StatTile(label: "This Mac", value: Host.current().localizedName ?? "This Mac", note: services.remoteURL ?? "Phone remote off")
-                StatTile(label: "Listening", value: "\(on)", unit: "of \(Self.list.count)", note: on == Self.list.count ? "Every service is on" : "\(Self.list.count - on) off", tone: on == Self.list.count ? .good : .warn)
+                StatTile(label: L10n.t("This Mac"), value: Host.current().localizedName ?? "This Mac", note: services.remoteURL ?? "Phone remote off")
+                StatTile(label: L10n.t("Listening"), value: "\(on)", unit: "of \(Self.list.count)", note: on == Self.list.count ? "Every service is on" : "\(Self.list.count - on) off", tone: on == Self.list.count ? .good : .warn)
                 if c.allowRemoteControl {
-                    StatTile(label: "Other computers", value: c.allowedHosts.isEmpty ? "Any" : "\(c.allowedHosts.count) listed",
+                    StatTile(label: L10n.t("Other computers"), value: c.allowedHosts.isEmpty ? "Any" : "\(c.allowedHosts.count) listed",
                              note: c.allowedHosts.isEmpty ? "Anything on this network can run the screens." : "Only the listed addresses.",
                              tone: c.allowedHosts.isEmpty ? .warn : .good)
                 } else {
-                    StatTile(label: "Other computers", value: "Off", note: "Only apps on this Mac can control it.", tone: .good)
+                    StatTile(label: L10n.t("Other computers"), value: "Off", note: "Only apps on this Mac can control it.", tone: .good)
                 }
                 if c.remotePassword.isEmpty {
-                    StatTile(label: "Remote password", value: "None", note: "The phone remote works only on this Mac.", tone: .warn)
+                    StatTile(label: L10n.t("Remote password"), value: "None", note: "The phone remote works only on this Mac.", tone: .warn)
                 } else {
-                    StatTile(label: "Remote password", value: "Set", note: "The phone remote asks for it.")
+                    StatTile(label: L10n.t("Remote password"), value: "Set", note: "The phone remote asks for it.")
                 }
             }
             KitPanel {
                 VStack(alignment: .leading, spacing: 8) {
-                    Toggle("Accept control from other computers", isOn: bind(\.allowRemoteControl)).toggleStyle(.switch).controlSize(.small)
-                    Text("Off, only apps on this Mac (Companion, a Stream Deck, Claude) can control the screens. On, so can other computers and devices on this network: list their addresses to allow only them.")
+                    Toggle(L10n.t("Accept control from other computers"), isOn: bind(\.allowRemoteControl)).toggleStyle(.switch).controlSize(.small)
+                    Text(L10n.t("Off, only apps on this Mac (Companion, a Stream Deck, Claude) can control the screens. On, so can other computers and devices on this network: list their addresses to allow only them."))
                         .font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle).fixedSize(horizontal: false, vertical: true)
                     if c.allowRemoteControl {
-                        TextField("Allowed addresses, e.g. 192.168.1.20, 192.168.1.21 (blank is any)", text: Binding(
+                        TextField(L10n.t("Allowed addresses, e.g. 192.168.1.20, 192.168.1.21 (blank is any)"), text: Binding(
                             get: { store.show.control.allowedHosts.joined(separator: ", ") },
                             set: { v in store.editShow { $0.control.allowedHosts = v.split(whereSeparator: { $0 == "," || $0 == " " }).map(String.init).filter { !$0.isEmpty } } }))
                             .textFieldStyle(.roundedBorder).font(Signal.mono(12))
@@ -583,45 +583,45 @@ struct NetworkPage: View {
                 VStack(spacing: 0) {
                     HStack(spacing: 12) {
                         Color.clear.frame(width: 26, height: 1)
-                        Text("SERVICE").frame(maxWidth: .infinity, alignment: .leading)
-                        Text("PORT").frame(width: 70, alignment: .leading)
-                        Text("USED BY").frame(maxWidth: .infinity, alignment: .leading)
-                        Text("LAST COMMAND").frame(width: 170, alignment: .leading)
-                        Text("STATUS").frame(width: 100, alignment: .leading)
+                        Text(L10n.t("SERVICE")).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(L10n.t("PORT")).frame(width: 70, alignment: .leading)
+                        Text(L10n.t("USED BY")).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(L10n.t("LAST COMMAND")).frame(width: 170, alignment: .leading)
+                        Text(L10n.t("STATUS")).frame(width: 100, alignment: .leading)
                     }
                     .font(Signal.sans(10, .bold)).tracking(1).foregroundStyle(Signal.inkSubtle)
                     .padding(.horizontal, 14).frame(height: 32)
                     .overlay(alignment: .bottom) { Hairline() }
                     ForEach(Self.list, id: \.key) { s in row(s) }
-                    Text("Every service takes the same words: next, previous, clear all, look Service, macro Sermon, slide 3, stage Two minutes. OSC uses addresses: /next, /look/Service.")
+                    Text(L10n.t("Every service takes the same words: next, previous, clear all, look Service, macro Sermon, slide 3, stage Two minutes. OSC uses addresses: /next, /look/Service."))
                         .font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle).padding(14).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         } inspector: {
             if let s = Self.list.first(where: { $0.key == pick }) {
-                InspectorTitle(eyebrow: "Service", title: s.name)
+                InspectorTitle(eyebrow: L10n.t("Service"), title: s.name)
                 VStack(alignment: .leading, spacing: 10) {
-                    FieldRow("On") { Toggle("Listening", isOn: bind(s.on)).toggleStyle(.switch).controlSize(.small) }
-                    FieldRow("Port") { TextField("", value: bind(s.port), format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 90) }
-                    FieldRow("Used by") { Text(s.usedBy) }
-                    if let p = problem(s) { FieldRow("Problem") { Text(p).foregroundStyle(Signal.warning) } }
+                    FieldRow(L10n.t("On")) { Toggle(L10n.t("Listening"), isOn: bind(s.on)).toggleStyle(.switch).controlSize(.small) }
+                    FieldRow(L10n.t("Port")) { TextField("", value: bind(s.port), format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 90) }
+                    FieldRow(L10n.t("Used by")) { Text(s.usedBy) }
+                    if let p = problem(s) { FieldRow(L10n.t("Problem")) { Text(p).foregroundStyle(Signal.warning) } }
                 }
-                if s.key == "HTTP", let url = services.remoteURL { FieldRow("Address") { Text(url).font(Signal.mono(11)).textSelection(.enabled) } }
+                if s.key == "HTTP", let url = services.remoteURL { FieldRow(L10n.t("Address")) { Text(url).font(Signal.mono(11)).textSelection(.enabled) } }
                 VStack(alignment: .leading, spacing: 6) {
                     SectionLabel("Try a command")
                     HStack {
-                        TextField("next", text: $tryText).textFieldStyle(.roundedBorder).font(Signal.mono(12))
-                        Button("Send") { TextCommand.run(tryText, source: "Setup"); tryText = "" }.disabled(tryText.isEmpty)
+                        TextField(L10n.t("next"), text: $tryText).textFieldStyle(.roundedBorder).font(Signal.mono(12))
+                        Button(L10n.t("Send")) { TextCommand.run(tryText, source: "Setup"); tryText = "" }.disabled(tryText.isEmpty)
                     }
-                    Text("Runs on the screens straight away.").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
+                    Text(L10n.t("Runs on the screens straight away.")).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     SectionLabel("Recent commands").padding(.bottom, 6)
                     let recent = services.recent.filter { s.sources.isEmpty || s.sources.contains($0.source) || $0.source == "Setup" }.suffix(8).reversed()
-                    if recent.isEmpty { Text("None yet.").font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle) }
+                    if recent.isEmpty { Text(L10n.t("None yet.")).font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle) }
                     ForEach(Array(recent)) { r in
                         HStack(spacing: 10) {
-                            Text(r.at.formatted(date: .omitted, time: .standard)).font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle).frame(width: 82, alignment: .leading)
+                            Text(AppFormat.time(r.at, seconds: true)).font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle).frame(width: 82, alignment: .leading)
                             Text(r.text).font(Signal.mono(11)).lineLimit(1)
                             Spacer()
                             Text(r.ok ? "ok" : "unknown").font(Signal.sans(11)).foregroundStyle(r.ok ? Signal.success : Signal.warning)
@@ -631,8 +631,8 @@ struct NetworkPage: View {
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     SectionLabel("Remote password")
-                    SecureField("Needed for the phone remote", text: bind(\.remotePassword)).textFieldStyle(.roundedBorder)
-                    Text("The phone remote and HTTP ask for it; from another computer they need one. Claude's connector keeps working.").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
+                    SecureField(L10n.t("Needed for the phone remote"), text: bind(\.remotePassword)).textFieldStyle(.roundedBorder)
+                    Text(L10n.t("The phone remote and HTTP ask for it; from another computer they need one. Claude's connector keeps working.")).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                 }
             }
         }
@@ -652,7 +652,7 @@ struct NetworkPage: View {
                 HStack(spacing: 8) { KindTag(s.kind); Text(s.name).font(Signal.sans(13, .semibold)) }.frame(maxWidth: .infinity, alignment: .leading)
                 Text(String(store.show.control[keyPath: s.port])).font(Signal.mono(12)).frame(width: 70, alignment: .leading)
                 Text(s.usedBy).font(Signal.sans(12)).foregroundStyle(Signal.inkMuted).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                Text(last.map { "\($0.text) · \($0.at.formatted(date: .omitted, time: .shortened))" } ?? "–").font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle).lineLimit(1).frame(width: 170, alignment: .leading)
+                Text(last.map { "\($0.text) · \(AppFormat.time($0.at))" } ?? "–").font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle).lineLimit(1).frame(width: 170, alignment: .leading)
                 Group {
                     if problem(s) != nil { StatusChip("Problem", .warn) } else { StatusChip(live ? "Listening" : "Off", live ? .good : .off) }
                 }
@@ -676,7 +676,7 @@ struct SyncPage: View {
         let c = store.show.control
         let following = [c.followPlayback ? "the tracks" : nil, c.midiSectionsEnabled ? "MIDI sections" : nil, c.guideEnabled ? "the guide track" : nil,
                          c.vocalEnabled ? "the singer" : nil, c.proPresenterFollow ? "ProPresenter" : nil].compactMap { $0 }
-        SetupPage(title: "Sync and timecode", subtitle: "What moves the slides besides a person clicking: the tracks, the guide, the singer, another app.") {
+        SetupPage(title: L10n.t("Sync and timecode"), subtitle: L10n.t("What moves the slides besides a person clicking: the tracks, the guide, the singer, another app.")) {
             EmptyView()
         } content: {
             HStack(spacing: 14) {
@@ -689,7 +689,7 @@ struct SyncPage: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("SLIDES COME UP").font(Signal.sans(10, .bold)).tracking(1.4).foregroundStyle(Signal.inkSubtle)
+                    Text(L10n.t("SLIDES COME UP")).font(Signal.sans(10, .bold)).tracking(1.4).foregroundStyle(Signal.inkSubtle)
                     Stepper(value: Binding(get: { c.slideLead }, set: { v in store.editShow { $0.control.slideLead = (v * 10).rounded() / 10 } }), in: 0...3, step: 0.1) {
                         Text(String(format: "%.1f s early", c.slideLead)).font(Signal.mono(13))
                     }
@@ -698,7 +698,7 @@ struct SyncPage: View {
             .padding(14)
             .background(RoundedRectangle(cornerRadius: Signal.rMD).fill(Signal.surface))
             .overlay(RoundedRectangle(cornerRadius: Signal.rMD).stroke(Signal.line))
-            KitPanel(title: "Followers", padded: false) {
+            KitPanel(title: L10n.t("Followers"), padded: false) {
                 VStack(spacing: 0) {
                     follower(.playback, "Playback and Churchfront Tracks", "The song and its position move the slides", on: bind(\.followPlayback),
                              from: "Churchfront Sync, port \(c.syncPort)", page: .network, state: !(sync.peers + sync.directors).isEmpty ? "Following " + (sync.peers + sync.directors).joined(separator: ", ") : sync.status)
@@ -710,9 +710,9 @@ struct SyncPage: View {
                     follower(.proPresenter, "ProPresenter", "Shows the same song and slide ProPresenter has up", on: Binding(get: { c.proPresenterFollow }, set: { v in store.editShow { $0.control.proPresenterFollow = v }; ProPresenterFollow.shared.apply() }),
                              from: c.proPresenterFollowAddress.isEmpty ? "ProPresenter on this Mac" : c.proPresenterFollowAddress, page: .network, state: c.proPresenterFollow ? ProPresenterFollow.shared.status : "Off")
                     HStack(spacing: 12) {
-                        LabelText("Tempo", size: 11)
-                        Toggle("From MIDI clock", isOn: bind(\.midiClockTempo)).toggleStyle(.switch).controlSize(.small)
-                        Text("for builds that follow the beat").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
+                        LabelText(L10n.t("Tempo"), size: 11)
+                        Toggle(L10n.t("From MIDI clock"), isOn: bind(\.midiClockTempo)).toggleStyle(.switch).controlSize(.small)
+                        Text(L10n.t("for builds that follow the beat")).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                         Spacer()
                     }
                     .padding(.horizontal, 14).frame(height: 44)
@@ -720,11 +720,11 @@ struct SyncPage: View {
             }
         } inspector: {
             switch pick {
-            case .playback: InspectorTitle(eyebrow: "Follower", title: "Playback and Churchfront Tracks"); ControlSettingsView(piece: .playback)
-            case .sections: InspectorTitle(eyebrow: "Follower", title: "Sections from MIDI"); ControlSettingsView(piece: .sections)
-            case .guide: InspectorTitle(eyebrow: "Follower", title: "Guide track"); ControlSettingsView(piece: .guide)
-            case .vocal: InspectorTitle(eyebrow: "Follower", title: "Follow the singer"); AudioSettings(piece: .vocal)
-            case .proPresenter: InspectorTitle(eyebrow: "Follower", title: "ProPresenter"); ControlSettingsView(piece: .proPresenter)
+            case .playback: InspectorTitle(eyebrow: L10n.t("Follower"), title: L10n.t("Playback and Churchfront Tracks")); ControlSettingsView(piece: .playback)
+            case .sections: InspectorTitle(eyebrow: L10n.t("Follower"), title: L10n.t("Sections from MIDI")); ControlSettingsView(piece: .sections)
+            case .guide: InspectorTitle(eyebrow: L10n.t("Follower"), title: L10n.t("Guide track")); ControlSettingsView(piece: .guide)
+            case .vocal: InspectorTitle(eyebrow: L10n.t("Follower"), title: L10n.t("Follow the singer")); AudioSettings(piece: .vocal)
+            case .proPresenter: InspectorTitle(eyebrow: L10n.t("Follower"), title: L10n.t("ProPresenter")); ControlSettingsView(piece: .proPresenter)
             }
         }
     }
@@ -743,7 +743,7 @@ struct SyncPage: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("LISTENS TO").font(Signal.sans(9, .bold)).tracking(1.2).foregroundStyle(Signal.inkSubtle)
+                    Text(L10n.t("LISTENS TO")).font(Signal.sans(9, .bold)).tracking(1.2).foregroundStyle(Signal.inkSubtle)
                     Button(from) { UIState.shared.engineerPage = page }.buttonStyle(.link).font(Signal.sans(12)).lineLimit(1)
                 }
                 .frame(width: 230, alignment: .leading)

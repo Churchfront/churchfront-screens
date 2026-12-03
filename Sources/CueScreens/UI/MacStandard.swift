@@ -56,7 +56,7 @@ enum StandardEdit {
 
     static var operatorWindowIsKey: Bool {
         guard let w = NSApp.keyWindow else { return false }
-        return w.title == "Churchfront Screens" || w.identifier?.rawValue.hasPrefix("main") == true
+        return w.title == AppIdentity.name || w.identifier?.rawValue.hasPrefix("main") == true
     }
 
     /// Undo goes to the text box being typed in when it has something to undo, then to the slide editor when it
@@ -90,7 +90,7 @@ enum StandardEdit {
     static func find() {
         let ui = UIState.shared
         guard ui.shows(UIState.SidebarMode.library.gate) else { NSSound.beep(); return }
-        NSApp.windows.first { $0.title == "Churchfront Screens" }?.makeKeyAndOrderFront(nil)
+        NSApp.windows.first { $0.title == AppIdentity.name }?.makeKeyAndOrderFront(nil)
         ui.sidebar = .library
         ui.focusSearch += 1
     }
@@ -99,22 +99,22 @@ enum StandardEdit {
 struct EditCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .undoRedo) {
-            Button("Undo") { StandardEdit.undo() }.keyboardShortcut("z")
-            Button("Redo") { StandardEdit.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
+            Button(L10n.t("Undo")) { StandardEdit.undo() }.keyboardShortcut("z")
+            Button(L10n.t("Redo")) { StandardEdit.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
         }
         CommandGroup(replacing: .pasteboard) {
-            Button("Cut") { StandardEdit.perform("cut:", slide: "x") }.keyboardShortcut("x")
-            Button("Copy") { StandardEdit.perform("copy:", slide: "c") }.keyboardShortcut("c")
-            Button("Paste") { StandardEdit.perform("paste:", slide: "v") }.keyboardShortcut("v")
-            Button("Paste and Match Style") { NSApp.sendAction(#selector(NSTextView.pasteAsPlainText(_:)), to: nil, from: nil) }
+            Button(L10n.t("Cut")) { StandardEdit.perform("cut:", slide: "x") }.keyboardShortcut("x")
+            Button(L10n.t("Copy")) { StandardEdit.perform("copy:", slide: "c") }.keyboardShortcut("c")
+            Button(L10n.t("Paste")) { StandardEdit.perform("paste:", slide: "v") }.keyboardShortcut("v")
+            Button(L10n.t("Paste and Match Style")) { NSApp.sendAction(#selector(NSTextView.pasteAsPlainText(_:)), to: nil, from: nil) }
                 .keyboardShortcut("v", modifiers: [.command, .option, .shift])
-            Button("Duplicate") { StandardEdit.perform("duplicate:", slide: "d") }.keyboardShortcut("d")
-            Button("Delete") { StandardEdit.perform("delete:", slide: "delete") }
-            Button("Select All") { StandardEdit.selectAll() }.keyboardShortcut("a")
+            Button(L10n.t("Duplicate")) { StandardEdit.perform("duplicate:", slide: "d") }.keyboardShortcut("d")
+            Button(L10n.t("Delete")) { StandardEdit.perform("delete:", slide: "delete") }
+            Button(L10n.t("Select All")) { StandardEdit.selectAll() }.keyboardShortcut("a")
         }
         CommandGroup(after: .pasteboard) {
             Divider()
-            Button("Find in Library") { StandardEdit.find() }.keyboardShortcut("f")
+            Button(L10n.t("Find in Library")) { StandardEdit.find() }.keyboardShortcut("f")
         }
     }
 }

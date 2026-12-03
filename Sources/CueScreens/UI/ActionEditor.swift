@@ -10,10 +10,11 @@ struct ActionListEditor: View {
                 HStack(alignment: .top) {
                     ActionEditor(action: Binding(get: { actions[safe: i] ?? .next }, set: { if actions.indices.contains(i) { actions[i] = $0 } }))
                     VStack {
-                        Button { if i > 0 { actions.swapAt(i, i - 1) } } label: { Image(systemName: "chevron.up") }
-                        Button { if i < actions.count - 1 { actions.swapAt(i, i + 1) } } label: { Image(systemName: "chevron.down") }
+                        Button { if i > 0 { actions.swapAt(i, i - 1) } } label: { Image(systemName: "chevron.up") }.help(L10n.t("Move this step up"))
+                        Button { if i < actions.count - 1 { actions.swapAt(i, i + 1) } } label: { Image(systemName: "chevron.down") }.help(L10n.t("Move this step down"))
                     }.buttonStyle(.borderless).font(.system(size: 9))
                     Button(role: .destructive) { actions.remove(at: i) } label: { Image(systemName: "minus.circle") }
+                        .help("Remove this step")
                         .buttonStyle(.borderless)
                 }
                 .padding(8).background(RoundedRectangle(cornerRadius: 6).fill(Brand.raised))
@@ -31,47 +32,47 @@ struct AddActionMenu: View {
     var add: (Action) -> Void
     var store = Store.shared
     var body: some View {
-        Menu("Add action") {
-            Section("Slides") {
-                Button("Next slide") { add(.next) }
-                Button("Previous slide") { add(.previous) }
-                Button("Next playlist item") { add(.nextItem) }
-                Button("Previous playlist item") { add(.previousItem) }
-                Button("Go to group") { add(.triggerGroup(name: "Chorus")) }
-                if let pl = store.show.playlists.first { Button("Trigger playlist item") { add(.triggerPlaylistItem(playlist: pl.id, item: 0, slide: 0)) } }
+        Menu(L10n.t("Add action")) {
+            Section(L10n.t("Slides")) {
+                Button(L10n.t("Next slide")) { add(.next) }
+                Button(L10n.t("Previous slide")) { add(.previous) }
+                Button(L10n.t("Next playlist item")) { add(.nextItem) }
+                Button(L10n.t("Previous playlist item")) { add(.previousItem) }
+                Button(L10n.t("Go to group")) { add(.triggerGroup(name: L10n.t("Chorus"))) }
+                if let pl = store.show.playlists.first { Button(L10n.t("Trigger playlist item")) { add(.triggerPlaylistItem(playlist: pl.id, item: 0, slide: 0)) } }
             }
-            Section("Layers") {
-                Button("Clear all") { add(.clearAll) }
+            Section(L10n.t("Layers")) {
+                Button(L10n.t("Clear all")) { add(.clearAll) }
                 ForEach(Layer.allCases) { l in Button("Clear \(l.title.lowercased())") { add(.clear(l)) } }
-                Button("Clear to logo") { add(.clearToLogo) }
-                if let l = store.show.looks.first { Button("Change look") { add(.setLook(l.id)) } }
-                if let l = store.show.stageLayouts.first { Button("Stage layout") { add(.setStageLayout(screen: nil, layout: l.id)) } }
-                if let p = store.show.props.first { Button("Toggle prop") { add(.toggleProp(p.id)) } }
-                if let m = store.show.messages.first { Button("Show message") { add(.showMessage(m.id, [:])) } }
-                Button("Hide message") { add(.hideMessage) }
-                Button("Stage message") { add(.stageMessage("Two minutes")) }
-                Button("Hide stage message") { add(.hideStageMessage) }
+                Button(L10n.t("Clear to logo")) { add(.clearToLogo) }
+                if let l = store.show.looks.first { Button(L10n.t("Change look")) { add(.setLook(l.id)) } }
+                if let l = store.show.stageLayouts.first { Button(L10n.t("Stage layout")) { add(.setStageLayout(screen: nil, layout: l.id)) } }
+                if let p = store.show.props.first { Button(L10n.t("Toggle prop")) { add(.toggleProp(p.id)) } }
+                if let m = store.show.messages.first { Button(L10n.t("Show message")) { add(.showMessage(m.id, [:])) } }
+                Button(L10n.t("Hide message")) { add(.hideMessage) }
+                Button(L10n.t("Stage message")) { add(.stageMessage("Two minutes")) }
+                Button(L10n.t("Hide stage message")) { add(.hideStageMessage) }
             }
-            Section("Timers and media") {
+            Section(L10n.t("Timers and media")) {
                 if let t = store.show.timers.first {
-                    Button("Start timer") { add(.startTimer(t.id)) }
-                    Button("Stop timer") { add(.stopTimer(t.id)) }
-                    Button("Reset timer") { add(.resetTimer(t.id)) }
+                    Button(L10n.t("Start timer")) { add(.startTimer(t.id)) }
+                    Button(L10n.t("Stop timer")) { add(.stopTimer(t.id)) }
+                    Button(L10n.t("Reset timer")) { add(.resetTimer(t.id)) }
                 }
-                if let m = store.show.media.first { Button("Play media") { add(.playMedia(m)) } }
-                Button("Pause media") { add(.pauseMedia) }
-                Button("Resume media") { add(.resumeMedia) }
-                if let m = store.show.macros.first { Button("Run macro") { add(.macro(m.id)) } }
-                Button("Wait") { add(.wait(1)) }
+                if let m = store.show.media.first { Button(L10n.t("Play media")) { add(.playMedia(m)) } }
+                Button(L10n.t("Pause media")) { add(.pauseMedia) }
+                Button(L10n.t("Resume media")) { add(.resumeMedia) }
+                if let m = store.show.macros.first { Button(L10n.t("Run macro")) { add(.macro(m.id)) } }
+                Button(L10n.t("Wait")) { add(.wait(1)) }
             }
-            Section("Send to other gear") {
-                Button("MIDI") { add(.sendMIDI(port: "", kind: .noteOn, channel: 1, number: 60, value: 127)) }
-                Button("RossTalk") { add(.sendRossTalk(host: "", port: 7788, command: "GPI 1")) }
-                Button("OSC") { add(.sendOSC(host: "", port: 8000, address: "/cue/go", args: [])) }
-                Button("Lightkey cue") { add(.sendOSC(host: "127.0.0.1", port: Lightkey.port, address: Lightkey.address(page: "Page", cue: "Cue"), args: [])) }
-                Button("TCP text") { add(.sendTCP(host: "", port: 9000, text: "")) }
-                Button("UDP text") { add(.sendUDP(host: "", port: 9000, text: "")) }
-                Button("HTTP request") { add(.http(method: "GET", url: "http://", body: "")) }
+            Section(L10n.t("Send to other gear")) {
+                Button(L10n.t("MIDI")) { add(.sendMIDI(port: "", kind: .noteOn, channel: 1, number: 60, value: 127)) }
+                Button(L10n.t("RossTalk")) { add(.sendRossTalk(host: "", port: 7788, command: "GPI 1")) }
+                Button(L10n.t("OSC")) { add(.sendOSC(host: "", port: 8000, address: "/cue/go", args: [])) }
+                Button(L10n.t("Lightkey cue")) { add(.sendOSC(host: "127.0.0.1", port: Lightkey.port, address: Lightkey.address(page: "Page", cue: "Cue"), args: [])) }
+                Button(L10n.t("TCP text")) { add(.sendTCP(host: "", port: 9000, text: "")) }
+                Button(L10n.t("UDP text")) { add(.sendUDP(host: "", port: 9000, text: "")) }
+                Button(L10n.t("HTTP request")) { add(.http(method: "GET", url: "http://", body: "")) }
             }
         }
         .fixedSize()
@@ -93,7 +94,7 @@ struct ActionEditor: View {
     @ViewBuilder private var fields: some View {
         switch action {
         case .triggerGroup(let name):
-            TextField("Group name", text: Binding(get: { name }, set: { action = .triggerGroup(name: $0) }))
+            TextField(L10n.t("Group name"), text: Binding(get: { name }, set: { action = .triggerGroup(name: $0) }))
         case .triggerSlide(let pid, let i):
             HStack {
                 presentationPicker(pid) { action = .triggerSlide(presentation: $0, index: i) }
@@ -121,7 +122,7 @@ struct ActionEditor: View {
                     ForEach(store.show.stageLayouts) { Text($0.name).tag($0.id) }
                 }.labelsHidden()
                 Picker("", selection: Binding(get: { screen }, set: { action = .setStageLayout(screen: $0, layout: id) })) {
-                    Text("Every stage screen").tag(UUID?.none)
+                    Text(L10n.t("Every stage screen")).tag(UUID?.none)
                     ForEach(store.show.screens.filter { $0.role == .stage }) { Text($0.name).tag(Optional($0.id)) }
                 }.labelsHidden()
             }
@@ -143,7 +144,7 @@ struct ActionEditor: View {
                 }
             }
         case .stageMessage(let s):
-            TextField("Message", text: Binding(get: { s }, set: { action = .stageMessage($0) }))
+            TextField(L10n.t("Message"), text: Binding(get: { s }, set: { action = .stageMessage($0) }))
         case .startTimer(let id), .stopTimer(let id), .resetTimer(let id):
             Picker("", selection: Binding(get: { id }, set: { v in
                 switch action {
@@ -162,11 +163,11 @@ struct ActionEditor: View {
         case .wait(let s):
             HStack {
                 TextField("", value: Binding(get: { s }, set: { action = .wait($0) }), format: .number).frame(width: 60)
-                Text("seconds")
+                Text(L10n.t("seconds"))
             }
         case .sendMIDI(let port, let kind, let ch, let n, let v):
             HStack {
-                TextField("Port (blank for all)", text: Binding(get: { port }, set: { action = .sendMIDI(port: $0, kind: kind, channel: ch, number: n, value: v) }))
+                TextField(L10n.t("Port (blank for all)"), text: Binding(get: { port }, set: { action = .sendMIDI(port: $0, kind: kind, channel: ch, number: n, value: v) }))
                 Picker("", selection: Binding(get: { kind }, set: { action = .sendMIDI(port: port, kind: $0, channel: ch, number: n, value: v) })) {
                     ForEach(MIDIMessageKind.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }.labelsHidden().frame(width: 130)
@@ -178,37 +179,37 @@ struct ActionEditor: View {
             }
         case .sendTCP(let h, let p, let t):
             hostPort(h, p) { action = .sendTCP(host: $0, port: $1, text: t) }
-            TextField("Text", text: Binding(get: { t }, set: { action = .sendTCP(host: h, port: p, text: $0) }))
+            TextField(L10n.t("Text"), text: Binding(get: { t }, set: { action = .sendTCP(host: h, port: p, text: $0) }))
         case .sendUDP(let h, let p, let t):
             hostPort(h, p) { action = .sendUDP(host: $0, port: $1, text: t) }
-            TextField("Text", text: Binding(get: { t }, set: { action = .sendUDP(host: h, port: p, text: $0) }))
+            TextField(L10n.t("Text"), text: Binding(get: { t }, set: { action = .sendUDP(host: h, port: p, text: $0) }))
         case .sendOSC(let h, let p, let a, let args) where Lightkey.parse(a) != nil && args.isEmpty:
             // A Lightkey cue: asked for by page and cue name, Lightkey on this Mac unless an address is given.
             let lk = Lightkey.parse(a)!
             hostPort(h, p) { action = .sendOSC(host: $0, port: $1, address: a, args: args) }
             HStack {
-                TextField("Lightkey page", text: Binding(get: { lk.page }, set: { action = .sendOSC(host: h, port: p, address: Lightkey.address(page: $0, cue: lk.cue), args: []) }))
-                TextField("Cue", text: Binding(get: { lk.cue }, set: { action = .sendOSC(host: h, port: p, address: Lightkey.address(page: lk.page, cue: $0), args: []) }))
+                TextField(L10n.t("Lightkey page"), text: Binding(get: { lk.page }, set: { action = .sendOSC(host: h, port: p, address: Lightkey.address(page: $0, cue: lk.cue), args: []) }))
+                TextField(L10n.t("Cue"), text: Binding(get: { lk.cue }, set: { action = .sendOSC(host: h, port: p, address: Lightkey.address(page: lk.page, cue: $0), args: []) }))
             }
-            .help("The Lightkey page and cue names as Lightkey shows them. Lightkey listens for OSC on port 21600.")
+            .help(L10n.t("The Lightkey page and cue names as Lightkey shows them. Lightkey listens for OSC on port 21600."))
         case .sendOSC(let h, let p, let a, let args):
             hostPort(h, p) { action = .sendOSC(host: $0, port: $1, address: a, args: args) }
             HStack {
-                TextField("Address", text: Binding(get: { a }, set: { action = .sendOSC(host: h, port: p, address: $0, args: args) }))
-                TextField("Arguments, space separated", text: Binding(get: { args.joined(separator: " ") },
+                TextField(L10n.t("Address"), text: Binding(get: { a }, set: { action = .sendOSC(host: h, port: p, address: $0, args: args) }))
+                TextField(L10n.t("Arguments, space separated"), text: Binding(get: { args.joined(separator: " ") },
                                                                       set: { action = .sendOSC(host: h, port: p, address: a, args: $0.split(separator: " ").map(String.init)) }))
             }
         case .sendRossTalk(let h, let p, let c):
             hostPort(h, p) { action = .sendRossTalk(host: $0, port: $1, command: c) }
-            TextField("Command, like GPI 1 or CC 1:4", text: Binding(get: { c }, set: { action = .sendRossTalk(host: h, port: p, command: $0) }))
+            TextField(L10n.t("Command, like GPI 1 or CC 1:4"), text: Binding(get: { c }, set: { action = .sendRossTalk(host: h, port: p, command: $0) }))
         case .http(let m, let u, let b):
             HStack {
                 Picker("", selection: Binding(get: { m }, set: { action = .http(method: $0, url: u, body: b) })) {
                     ForEach(["GET", "POST", "PUT"], id: \.self) { Text($0).tag($0) }
                 }.labelsHidden().frame(width: 80)
-                TextField("URL", text: Binding(get: { u }, set: { action = .http(method: m, url: $0, body: b) }))
+                TextField(L10n.t("URL"), text: Binding(get: { u }, set: { action = .http(method: m, url: $0, body: b) }))
             }
-            if m != "GET" { TextField("Body", text: Binding(get: { b }, set: { action = .http(method: m, url: u, body: $0) })) }
+            if m != "GET" { TextField(L10n.t("Body"), text: Binding(get: { b }, set: { action = .http(method: m, url: u, body: $0) })) }
         default:
             EmptyView()
         }
@@ -229,8 +230,8 @@ struct ActionEditor: View {
 
     private func hostPort(_ h: String, _ p: Int, set: @escaping (String, Int) -> Void) -> some View {
         HStack {
-            TextField("Address", text: Binding(get: { h }, set: { set($0, p) }))
-            TextField("Port", value: Binding(get: { p }, set: { set(h, $0) }), format: .number.grouping(.never)).frame(width: 70)
+            TextField(L10n.t("Address"), text: Binding(get: { h }, set: { set($0, p) }))
+            TextField(L10n.t("Port"), value: Binding(get: { p }, set: { set(h, $0) }), format: .number.grouping(.never)).frame(width: 70)
         }
     }
 }

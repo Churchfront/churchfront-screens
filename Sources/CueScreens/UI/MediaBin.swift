@@ -108,9 +108,9 @@ struct FolderTreeRows: View {
                     .onTapGesture { selection = path; library.refresh(path) }
             }
             .contextMenu {
-                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
-                Button("Reload") { library.refresh(path) }
-                if let onUnlink { Divider(); Button("Remove from the sidebar", action: onUnlink) }
+                Button(L10n.t("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
+                Button(L10n.t("Reload")) { library.refresh(path) }
+                if let onUnlink { Divider(); Button(L10n.t("Remove from the sidebar"), action: onUnlink) }
             }
             ForEach(sub, id: \.self) { p in
                 FolderTreeRows(path: p, title: (p as NSString).lastPathComponent, depth: depth + 1, selection: $selection, expanded: $expanded)
@@ -128,7 +128,7 @@ func askForName(_ title: String, _ text: String, _ value: String) -> String? {
     let f = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
     f.stringValue = value
     a.accessoryView = f
-    a.addButton(withTitle: "OK"); a.addButton(withTitle: "Cancel")
+    a.addButton(withTitle: L10n.t("OK")); a.addButton(withTitle: L10n.t("Cancel"))
     a.window.initialFirstResponder = f
     guard a.runModal() == .alertFirstButtonReturn else { return nil }
     let v = f.stringValue.trimmingCharacters(in: .whitespaces)
@@ -214,28 +214,28 @@ struct MediaPane: View {
     private var sidebar: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 1) {
-                BrowserCaption(title: "Library")
-                BrowserRow(icon: "photo.on.rectangle", title: "Media bin", selected: source == .bin,
+                BrowserCaption(title: L10n.t("Library"))
+                BrowserRow(icon: "photo.on.rectangle", title: L10n.t("Media bin"), selected: source == .bin,
                            count: store.show.media.filter { $0.kind != .audio }.count)
                     .onTapGesture { select(.bin) }
-                BrowserRow(icon: "video", title: "Cameras and inputs", selected: source == .inputs)
+                BrowserRow(icon: "video", title: L10n.t("Cameras and inputs"), selected: source == .inputs)
                     .onTapGesture { select(.inputs) }
-                BrowserCaption(title: "Collections", action: { newCollection() }, actionHelp: "New collection")
+                BrowserCaption(title: L10n.t("Collections"), action: { newCollection() }, actionHelp: "New collection")
                 ForEach(store.show.mediaCollections) { c in
                     BrowserRow(icon: "square.stack", title: c.name, selected: source == .collection(c.id), count: c.items.count)
                         .onTapGesture { select(.collection(c.id)) }
                         .dropDestination(for: URL.self) { urls, _ in addTo(c.id, urls) }
                         .contextMenu {
-                            Button("Rename…") { rename(c.id) }
-                            Button("Delete collection", role: .destructive) {
+                            Button(L10n.t("Rename…")) { rename(c.id) }
+                            Button(L10n.t("Delete collection"), role: .destructive) {
                                 store.editShow { $0.mediaCollections.removeAll { $0.id == c.id } }
                                 if source == .collection(c.id) { select(.bin) }
                             }
                         }
                 }
-                BrowserCaption(title: "Folders", action: linkFolder, actionHelp: "Show a folder here")
+                BrowserCaption(title: L10n.t("Folders"), action: linkFolder, actionHelp: "Show a folder here")
                 if store.show.mediaFolders.isEmpty {
-                    Text("Show a folder like Computer Graphics Media here").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).padding(.horizontal, 10)
+                    Text(L10n.t("Show a folder like Computer Graphics Media here")).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).padding(.horizontal, 10)
                 }
                 ForEach(store.show.mediaFolders) { f in
                     FolderTreeRows(path: f.path, title: f.name, depth: 0, selection: folderSelection, expanded: $expanded, onUnlink: {
@@ -260,7 +260,7 @@ struct MediaPane: View {
             }
             HStack(spacing: 4) {
                 Image(systemName: "magnifyingglass").font(.system(size: 10)).foregroundStyle(Signal.inkSubtle)
-                TextField("Search", text: $search).textFieldStyle(.plain).font(Signal.sans(12)).frame(minWidth: 70, maxWidth: 140)
+                TextField(L10n.t("Search"), text: $search).textFieldStyle(.plain).font(Signal.sans(12)).frame(minWidth: 70, maxWidth: 140)
             }
             .padding(.horizontal, 8).frame(height: 24)
             .background(RoundedRectangle(cornerRadius: Signal.rSM).fill(Signal.surfaceRaised))
@@ -268,28 +268,28 @@ struct MediaPane: View {
                 Image(systemName: "slider.horizontal.3").font(.system(size: 12))
                     .foregroundStyle(kind == .all ? Signal.inkMuted : Signal.accent)
             }
-            .buttonStyle(.plain).help("Show videos or images, thumbnail size, list")
+            .buttonStyle(.plain).help(L10n.t("Show videos or images, thumbnail size, list"))
             .popover(isPresented: $viewOptions, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Picker("Show", selection: $kind) { ForEach(Kind.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+                    Picker(L10n.t("Show"), selection: $kind) { ForEach(Kind.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                         .pickerStyle(.segmented)
-                    Picker("As", selection: $asList) { Text("Thumbnails").tag(false); Text("List").tag(true) }
+                    Picker(L10n.t("As"), selection: $asList) { Text(L10n.t("Thumbnails")).tag(false); Text(L10n.t("List")).tag(true) }
                         .pickerStyle(.segmented)
                     if !asList {
-                        HStack { Text("Size"); Slider(value: $tileWidth, in: 100...240) }
+                        HStack { Text(L10n.t("Size")); Slider(value: $tileWidth, in: 100...240) }
                     }
                 }
                 .font(Signal.sans(12)).padding(12).frame(width: 240)
             }
             Menu {
-                Button("Add files…") { pick() }
-                Button("App window…") { pickingWindow = true }
+                Button(L10n.t("Add files…")) { pick() }
+                Button(L10n.t("App window…")) { pickingWindow = true }
                 Divider()
-                Button("New collection") { newCollection() }
-                Button("Show a folder here…") { linkFolder() }
+                Button(L10n.t("New collection")) { newCollection() }
+                Button(L10n.t("Show a folder here…")) { linkFolder() }
             } label: { Image(systemName: "plus").font(.system(size: 12, weight: .semibold)) }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            .help("Add media files or an app window, make a collection, or show a folder here")
+            .help(L10n.t("Add media files or an app window, make a collection, or show a folder here"))
         }
         .padding(.horizontal, 12).frame(height: 36)
         .background(Signal.surfaceHeader)
@@ -297,8 +297,8 @@ struct MediaPane: View {
 
     @ViewBuilder private var breadcrumb: some View {
         switch source {
-        case .bin: Text("Media bin").font(Signal.sans(12, .semibold))
-        case .inputs: Text("Cameras and inputs").font(Signal.sans(12, .semibold))
+        case .bin: Text(L10n.t("Media bin")).font(Signal.sans(12, .semibold))
+        case .inputs: Text(L10n.t("Cameras and inputs")).font(Signal.sans(12, .semibold))
         case .collection(let id): Text(store.show.mediaCollections.first { $0.id == id }?.name ?? "Collection").font(Signal.sans(12, .semibold))
         case .folder(let p):
             let root = store.show.mediaFolders.first { p.hasPrefix($0.path) }
@@ -375,7 +375,7 @@ struct MediaPane: View {
     private var emptyText: String {
         if !search.isEmpty { return "Nothing called \"\(search)\" here" }
         switch source {
-        case .bin: return "Drop images and videos here, or show a folder from this Mac on the left"
+        case .bin: return L10n.t("Drop images and videos here, or show a folder from this Mac on the left")
         case .inputs: return "No cameras, capture cards or NDI sources found"
         case .collection: return "Drag media from the bin or a folder onto this collection"
         case .folder: return "No images or videos in this folder"
@@ -480,7 +480,7 @@ struct MediaPane: View {
         .onTapGesture { live.perform(.playMedia(m)) }
         .slideCommand(SlideCommand(title: m.name, media: m))
         .contextMenu { menu(m) }
-        .help("Click to play. Drag onto a slide to play it with that slide.")
+        .help(L10n.t("Click to play. Drag onto a slide to play it with that slide."))
     }
 
     private func picture(_ m: MediaRef) -> NSImage? {
@@ -504,7 +504,7 @@ struct MediaPane: View {
     @ViewBuilder private func menu(_ m: MediaRef) -> some View {
         let inBin = store.show.media.contains { $0.id == m.id }
         if m.kind == .image || m.kind == .video {
-            Button("Edit…") { editing = bin(m).id }
+            Button(L10n.t("Edit…")) { editing = bin(m).id }
         }
         if m.kind == .video {
             Button(m.loop ? "Play once" : "Loop") { edit(bin(m)) { $0.loop.toggle() } }
@@ -519,37 +519,37 @@ struct MediaPane: View {
             }
             Button(m.muted ? "Unmute" : "Mute") { edit(bin(m)) { $0.muted.toggle() } }
         }
-        Menu("Add to collection") {
+        Menu(L10n.t("Add to collection")) {
             ForEach(store.show.mediaCollections) { c in
                 Button(c.name) { addTo(c.id, [m]) }.disabled(c.items.contains(m.id))
             }
             if !store.show.mediaCollections.isEmpty { Divider() }
-            Button("New collection…") { if let id = newCollection() { addTo(id, [m]) } }
+            Button(L10n.t("New collection…")) { if let id = newCollection() { addTo(id, [m]) } }
         }
         if case .collection(let id) = source {
-            Button("Remove from this collection") {
+            Button(L10n.t("Remove from this collection")) {
                 store.editShow { s in if let i = s.mediaCollections.firstIndex(where: { $0.id == id }) { s.mediaCollections[i].items.removeAll { $0 == m.id } } }
             }
         }
-        Button("Use as logo") { store.editShow { $0.logo = m } }
+        Button(L10n.t("Use as logo")) { store.editShow { $0.logo = m } }
         if m.kind != .audio {
-            Menu("Play on a screen") {
+            Menu(L10n.t("Play on a screen")) {
                 ForEach(store.show.screens.filter { $0.role == .audience && $0.enabled }) { sc in
                     Button(sc.name) { playOnScreen(m, sc.id) }
                 }
             }
             if !store.show.canvases.isEmpty {
-                Menu("Play on a canvas") {
+                Menu(L10n.t("Play on a canvas")) {
                     ForEach(store.show.canvases) { c in Button(c.name) { live.perform(.canvasMedia(canvas: c.id, media: m)) } }
                 }
             }
         }
         if m.kind == .image || m.kind == .video || m.kind == .audio {
-            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: m.path)]) }
+            Button(L10n.t("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: m.path)]) }
         }
         if inBin {
             Divider()
-            Button("Remove from the media bin", role: .destructive) {
+            Button(L10n.t("Remove from the media bin"), role: .destructive) {
                 store.editShow { s in
                     s.media.removeAll { $0.id == m.id }
                     for i in s.mediaCollections.indices { s.mediaCollections[i].items.removeAll { $0 == m.id } }
@@ -612,7 +612,7 @@ struct MediaPane: View {
     private func linkFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = true
-        panel.prompt = "Show in Churchfront Screens"
+        panel.prompt = "Show in \(AppIdentity.name)"
         panel.message = "Its pictures, videos and sounds show in the browser where they are. Nothing is copied."
         guard panel.runModal() == .OK else { return }
         for u in panel.urls where !store.show.mediaFolders.contains(where: { $0.path == u.path }) {

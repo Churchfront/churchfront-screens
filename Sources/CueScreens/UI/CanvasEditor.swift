@@ -200,7 +200,7 @@ struct SlideCanvasEditor: View {
                 // A build mark on every box that builds, so builds can be found without opening anything.
                 ForEach(slide.elements.filter { $0.kind == .text && $0.textStyle(theme.text).animation != nil }) { e in
                     let b = box(e)
-                    Label("Build", systemImage: "sparkles").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+                    Label(L10n.t("Build"), systemImage: "sparkles").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
                         .padding(.horizontal, 6).padding(.vertical, 3).background(Capsule().fill(Signal.accent))
                         .fixedSize()
                         .position(x: b.x * s + 30, y: b.y * s + 12)
@@ -440,20 +440,20 @@ struct SlideCanvasEditor: View {
 
     @ViewBuilder private func contextMenu(for id: UUID) -> some View {
         let ids = selection.contains(id) ? selection : [id]
-        Button("Copy") { ElementClipboard.copy(slide.elements.filter { ids.contains($0.id) }) }
-        Button("Duplicate") {
+        Button(L10n.t("Copy")) { ElementClipboard.copy(slide.elements.filter { ids.contains($0.id) }) }
+        Button(L10n.t("Duplicate")) {
             let copies = slide.elements.filter { ids.contains($0.id) }.map { e -> SlideElement in var c = e; c.id = UUID(); c.box.x += 30; c.box.y += 30; return c }
             slide.elements.append(contentsOf: copies); selection = Set(copies.map(\.id))
         }
         Divider()
-        Button("Bring to front") { Arrange.order(&slide.elements, ids: ids, .front) }
-        Button("Bring forward") { Arrange.order(&slide.elements, ids: ids, .forward) }
-        Button("Send backward") { Arrange.order(&slide.elements, ids: ids, .backward) }
-        Button("Send to back") { Arrange.order(&slide.elements, ids: ids, .back) }
+        Button(L10n.t("Bring to front")) { Arrange.order(&slide.elements, ids: ids, .front) }
+        Button(L10n.t("Bring forward")) { Arrange.order(&slide.elements, ids: ids, .forward) }
+        Button(L10n.t("Send backward")) { Arrange.order(&slide.elements, ids: ids, .backward) }
+        Button(L10n.t("Send to back")) { Arrange.order(&slide.elements, ids: ids, .back) }
         Divider()
         let locked = slide.elements.filter { ids.contains($0.id) }.allSatisfy(\.locked)
         Button(locked ? "Unlock" : "Lock") { for i in slide.elements.indices where ids.contains(slide.elements[i].id) { slide.elements[i].locked = !locked } }
-        Button("Delete", role: .destructive) { slide.elements.removeAll { ids.contains($0.id) }; selection.subtract(ids) }
+        Button(L10n.t("Delete"), role: .destructive) { slide.elements.removeAll { ids.contains($0.id) }; selection.subtract(ids) }
     }
 
     /// The eight sizing handles.

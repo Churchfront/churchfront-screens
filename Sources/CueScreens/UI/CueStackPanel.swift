@@ -8,18 +8,18 @@ struct CueStackBar: View {
     var body: some View {
         HStack(spacing: 8) {
             Circle().fill(dot).frame(width: 6, height: 6)
-            Caps("Churchfront Cues", color: Signal.inkMuted)
+            Caps(L10n.t("Churchfront Cues"), color: Signal.inkMuted)
             if ui.cueStackPanel, !link.show.isEmpty {
                 Text(link.show).font(Signal.sans(12, .semibold)).foregroundStyle(Signal.ink).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 4)
             if ui.cueStackPanel, link.status == .connected {
                 Button { link.reveal() } label: { Image(systemName: "macwindow").font(.system(size: 11)).foregroundStyle(Signal.inkMuted) }
-                    .buttonStyle(.plain).help("Open Churchfront Cues' own window, to edit the show")
+                    .buttonStyle(.plain).help(L10n.t("Open Churchfront Cues' own window, to edit the show"))
             }
             if ui.cueStackPanel, link.status == .connected || link.status == .noShow {
                 Button { link.quit() } label: { Image(systemName: "power").font(.system(size: 11, weight: .semibold)).foregroundStyle(Signal.inkMuted) }
-                    .buttonStyle(.plain).help("Quit Churchfront Cues (it asks first, and offers to save)")
+                    .buttonStyle(.plain).help(L10n.t("Quit Churchfront Cues (it asks first, and offers to save)"))
             }
             SignalSwitch(label: "", isOn: $ui.cueStackPanel).help(ui.cueStackPanel ? "Hide the Churchfront Cues panel" : "Show Churchfront Cues' cue lists here")
         }
@@ -99,18 +99,18 @@ struct CueStackPanel: View {
         VStack(alignment: .leading, spacing: 8) {
             if link.lists.count > 1 {
                 Menu {
-                    Button("Follow Churchfront Cues") { link.chosenList = nil }
+                    Button(L10n.t("Follow Churchfront Cues")) { link.chosenList = nil }
                     Divider()
                     ForEach(link.lists) { l in Button(l.name) { link.chosenList = l.id } }
                 } label: {
                     HStack(spacing: 5) {
-                        Caps("List")
+                        Caps(L10n.t("List"))
                         Text(link.lists.first { $0.id == link.listID }?.name ?? "").font(Signal.sans(12, .semibold)).lineLimit(1)
                         Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)).foregroundStyle(Signal.inkMuted)
                     }
                 }
                 .menuStyle(.button).buttonStyle(.plain).fixedSize()
-                .help("Which Churchfront Cues cue list to show here. Follow Churchfront Cues shows the one open there.")
+                .help(L10n.t("Which Churchfront Cues cue list to show here. Follow Churchfront Cues shows the one open there."))
             }
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -157,9 +157,9 @@ struct CueStackPanel: View {
                             .id(c.id)
                             .onTapGesture { link.setNext(c.id) }
                             .contextMenu {
-                                Button("Start now") { link.start(c.id) }
-                                Button("Stop") { link.stop(c.id) }.disabled(link.runs[c.id] == nil)
-                                Button("Set as next") { link.setNext(c.id) }
+                                Button(L10n.t("Start now")) { link.start(c.id) }
+                                Button(L10n.t("Stop")) { link.stop(c.id) }.disabled(link.runs[c.id] == nil)
+                                Button(L10n.t("Set as next")) { link.setNext(c.id) }
                             }
                     }
                 }
@@ -184,7 +184,7 @@ struct CueStackTag: View {
             Text(text.uppercased()).font(Signal.sans(10, .bold)).tracking(10 * 0.14).foregroundStyle(Signal.onAction)
             if let clear {
                 Button(action: clear) { Image(systemName: "xmark").font(.system(size: 7, weight: .bold)).foregroundStyle(Signal.onAction) }
-                    .buttonStyle(.plain).help("Clear current")
+                    .buttonStyle(.plain).help(L10n.t("Clear current"))
             }
         }
         .padding(.horizontal, 5).padding(.vertical, 2)
@@ -201,7 +201,7 @@ struct CueStackGoButton: View {
     @State private var hovering = false
     var body: some View {
         Button(action: action) {
-            Text("GO").font(Signal.sans(18, .bold)).tracking(18 * 0.09)
+            Text(L10n.t("GO")).font(Signal.sans(18, .bold)).tracking(18 * 0.09)
                 .foregroundStyle(Signal.onAction)
                 .frame(width: 92, height: 44)
                 .background(Capsule().fill(flashing ? CueStackTag.current : (hovering ? Signal.actionHover : Signal.action)))
@@ -212,7 +212,7 @@ struct CueStackGoButton: View {
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.4)
         .onHover { hovering = $0 }
-        .help("GO in Churchfront Cues: fires the cue on standby")
+        .help(L10n.t("GO in Churchfront Cues: fires the cue on standby"))
     }
 }
 
@@ -233,8 +233,8 @@ struct CueStackRow: View {
                 .frame(width: 10)
             Text(cue.number).font(Signal.mono(11, .medium)).foregroundStyle(Signal.inkSubtle).frame(width: 30, alignment: .leading)
             HStack(spacing: 5) {
-                if isNext { CueStackTag(text: "Next", color: CueStackTag.next) }
-                else if current { CueStackTag(text: "Current", color: CueStackTag.current, clear: clearCurrent) }
+                if isNext { CueStackTag(text: L10n.t("Next"), color: CueStackTag.next) }
+                else if current { CueStackTag(text: L10n.t("Current"), color: CueStackTag.current, clear: clearCurrent) }
                 Text(cue.name).font(Signal.sans(12, isNext || current ? .semibold : .regular))
                     .foregroundStyle(cue.armed ? (isNext || current || run != nil ? Signal.ink : Signal.inkMuted) : Signal.inkSubtle)
                     .strikethrough(!cue.armed)

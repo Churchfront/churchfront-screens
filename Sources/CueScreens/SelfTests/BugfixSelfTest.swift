@@ -24,10 +24,15 @@ enum BugfixSelfTest {
             httpQuery(check)
             clearMediaKeepsAudio(check)
             lenientDecoding(check)
+            sameNamedStageScreens(check)
+            bundledFonts(check)
             replaceByName(check)
             storeFailures(check)
             await usageTest1018(check)
             slideMoves(check)
+            check("timerFormat.huge", !Live.format(seconds: 1e20).isEmpty && !Live.format(seconds: -1e20).isEmpty)
+            check("timerFormat.notANumber", Live.format(seconds: .nan) == "0:00" && Live.format(seconds: .infinity) == "0:00")
+            check("timerFormat.usual", Live.format(seconds: 3725) == "1:02:05" && Live.format(seconds: -65) == "-1:05")
             namedFiles(check)
             backupsAndMedia(check)
             libraryLocation(check)
@@ -154,6 +159,7 @@ enum BugfixSelfTest {
                 else { check(name, req.query.isEmpty) }
             } else { check(name, false) }
         }
+        check("5.forbiddenStatusLine", String(decoding: HTTPResponse.error(403, "x").encoded, as: UTF8.self).hasPrefix("HTTP/1.1 403 Forbidden\r\n"))
     }
 
     // Bug 10: clearing media leaves the music; "clear audio" is Stop music only.
@@ -169,7 +175,28 @@ enum BugfixSelfTest {
         check("10.stopAudio.stops", live.audio == nil)
     }
 
+    // Two stage screens with the same name (both left as "New screen") must not stop the live summary.
+    private static func sameNamedStageScreens(_ check: (String, Bool) -> Void) {
+        let store = Store.shared
+        let keep = store.show.screens
+        guard let layout = store.show.stageLayouts.first?.id else { check("stageNames.layout", false); return }
+        let twin = { ScreenConfig(name: "Stage Twin", role: .stage, stageLayoutID: layout) }
+        store.editShow { $0.screens += [twin(), twin()] }
+        let stages = AssistantTools.liveState()["stage_layouts"] as? [String: String]
+        check("stageNames.summaryKept", stages?["Stage Twin"] != nil)
+        store.editShow { $0.screens = keep }
+    }
+
     // Bug 14: lenient decoders, and lists that skip only the bad entry.
+    /// Figtree ships with the app: every face the UI, themes and graphics ask for resolves, on a Mac without it installed.
+    private static func bundledFonts(_ check: (String, Bool) -> Void) {
+        for face in ["Regular", "Medium", "SemiBold", "Bold", "ExtraBold", "Black"] {
+            check("fonts.figtree\(face)", NSFont(name: "Figtree-\(face)", size: 12)?.familyName == "Figtree")
+        }
+        // Themes and the UI ask by family, as Font.custom("Figtree") does.
+        check("fonts.figtreeFamily", NSFontManager.shared.font(withFamily: "Figtree", traits: [], weight: 5, size: 12) != nil)
+    }
+
     private static func lenientDecoding(_ check: (String, Bool) -> Void) {
         let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
         let pid = UUID().uuidString, gid = UUID().uuidString
@@ -708,6 +735,14 @@ enum BugfixSelfTest {
         _ = await AssistantTools.run("set_object", ["kind": "macro", "id": "Guard Test", "object": ["name": "Guard Test"]]) { _ in askedAgain = true; return true }
         check("sec.knownDestinationNotAskedAgain", !askedAgain)
         _ = await AssistantTools.run("delete_object", ["kind": "macro", "id": "Guard Test"]) { _ in true }
+        // A new object may come with its own id in lower case: it is added under that id, and the same id
+        // given again (any case) is refused as taken.
+        let fresh = UUID()
+        let added = await AssistantTools.run("set_object", ["kind": "macro", "object": ["id": fresh.uuidString.lowercased(), "name": "Id Case Test"]]) { _ in true }
+        check("objects.lowercaseIdAdded", !added.isError && store.show.macros.contains { $0.id == fresh && $0.name == "Id Case Test" })
+        let twin = await AssistantTools.run("set_object", ["kind": "macro", "object": ["id": fresh.uuidString.lowercased(), "name": "Id Case Twin"]]) { _ in true }
+        check("objects.takenIdRefused", twin.isError && twin.text.contains("exists") && store.show.macros.filter { $0.id == fresh }.count == 1)
+        _ = await AssistantTools.run("delete_object", ["kind": "macro", "id": fresh.uuidString]) { _ in true }
         var streamAsked = false
         let stream = await AssistantTools.run("broadcast", ["action": "status", "server": "rtmp://guard-test.invalid/live"]) { _ in streamAsked = true; return false }
         check("sec.streamServerAsked", streamAsked && Broadcast.shared.customServer != "rtmp://guard-test.invalid/live" && !stream.isError)
@@ -753,6 +788,7 @@ enum BugfixSelfTest {
         PasswordGuard.reset()
         check("sec.remoteNoLocalStorage", !RemotePage.html.contains("localStorage.setItem"))
         check("names.ndiPrefix", NDIOutputs.prefix == "Churchfront Screens ")
+        check("names.remoteTitle", RemotePage.html.contains("<title>\(AppIdentity.name) Remote</title>"))
         await releaseReviewGuards(check)
         store.editShow { $0.control = keep }
         NetAccess.update(store.show.control)
