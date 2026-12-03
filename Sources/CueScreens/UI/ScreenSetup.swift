@@ -175,6 +175,7 @@ struct ScreenSetupView: View {
                         for k in store.show.screens.indices where store.show.screens[k].canvasID == c.id { store.show.screens[k].canvasID = nil; store.show.screens[k].canvasPart = nil }
                         store.show.canvases.removeAll { $0.id == c.id }; store.showChanged()
                     } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
+                        .help("Delete this canvas; its screens go back to their own picture")
                 }
                 .padding(10)
                 .background(RoundedRectangle(cornerRadius: Signal.rMD).fill(Signal.surface))

@@ -100,6 +100,7 @@ struct MediaEditorSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
                 Button { preview.toggle() } label: { Image(systemName: preview.playing ? "pause.fill" : "play.fill") }
+                    .help(preview.playing ? "Pause the preview" : "Play the preview")
                     .buttonStyle(.plain).frame(width: 20)
                 Slider(value: Binding(get: { preview.time }, set: { preview.seek($0) }), in: 0...max(0.1, preview.duration))
                 Text(time(preview.time) + " / " + time(preview.duration)).font(Signal.mono(11)).foregroundStyle(Signal.inkMuted)
