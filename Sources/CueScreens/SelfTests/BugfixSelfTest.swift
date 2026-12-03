@@ -154,6 +154,7 @@ enum BugfixSelfTest {
                 else { check(name, req.query.isEmpty) }
             } else { check(name, false) }
         }
+        check("5.forbiddenStatusLine", String(decoding: HTTPResponse.error(403, "x").encoded, as: UTF8.self).hasPrefix("HTTP/1.1 403 Forbidden\r\n"))
     }
 
     // Bug 10: clearing media leaves the music; "clear audio" is Stop music only.
