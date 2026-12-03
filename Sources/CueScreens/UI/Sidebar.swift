@@ -678,9 +678,10 @@ struct ServiceHeader: View {
         // A short label for the sidebar; the full date style is used where there is room for it.
         // "Short" and "ISO" are the date style picked in Settings: use it as it is written there.
         if AppFormat.dateStyle != "long" { return AppFormat.date(d) }
-        let f = AppFormat.formatter("EEE, MMM d")
-        if !Calendar.current.isDate(d, equalTo: Date(), toGranularity: .year) { f.dateFormat = "EEE, MMM d, yyyy" }
-        return f.string(from: d)
+        // The Mac's own order for the language: "Do., 3. Dez." in German, "Sun, Dec 3" in English.
+        let year = !Calendar.current.isDate(d, equalTo: Date(), toGranularity: .year)
+        let pattern = DateFormatter.dateFormat(fromTemplate: year ? "EEEdMMMy" : "EEEdMMM", options: 0, locale: AppFormat.locale) ?? "EEE, MMM d"
+        return AppFormat.formatter(pattern).string(from: d)
     }
 
     private func when(_ d: Date) -> String? {
