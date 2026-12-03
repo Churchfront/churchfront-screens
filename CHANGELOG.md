@@ -5,6 +5,9 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+### Fixed
+- The web remote's refusals of cross-site requests answer "403 Forbidden" instead of "403 Error".
+
 ## 0.2.0 - 2026-12-01
 
 ### Added
