@@ -101,18 +101,18 @@ struct DesignSidebar: View {
                         Image(systemName: "rectangle.3.group").foregroundStyle(Signal.inkSubtle)
                         Text(l.name).lineLimit(2).layoutPriority(1).help(l.name)
                         Spacer()
-                        if l.id == store.currentLook.id { Badge(text: "Live", tone: .danger).fixedSize() }
+                        if l.id == store.currentLook.id { Badge(text: L10n.t("Live"), tone: .danger).fixedSize() }
                     }
                     .tag(DesignWindow.Pick.look(l.id))
                     .contextMenu {
-                        Button("Make live") { live.perform(.setLook(l.id)) }
-                        Button("Duplicate") { duplicateLook(l) }
+                        Button(L10n.t("Make live")) { live.perform(.setLook(l.id)) }
+                        Button(L10n.t("Duplicate")) { duplicateLook(l) }
                         Divider()
-                        Button("Delete…", role: .destructive) { deleting = .look(l.id) }
+                        Button(L10n.t("Delete…"), role: .destructive) { deleting = .look(l.id) }
                     }
                 }
                 .onMove { from, to in store.editShow { s in s.looks.move(fromOffsets: from, toOffset: to) } }
-            } header: { header("Looks") { addLook() } }
+            } header: { header(L10n.t("Looks")) { addLook() } }
 
             Section {
                 ForEach(store.show.themes) { t in
@@ -130,18 +130,18 @@ struct DesignSidebar: View {
                     .tag(DesignWindow.Pick.themes(t.id))
                     .draggable(ThemeDrag.prefix + t.id.uuidString)
                     .contextMenu {
-                        Menu("Use for") {
+                        Menu(L10n.t("Use for")) {
                             ForEach(PresentationKind.allCases, id: \.self) { k in
                                 Button(k.plural) { store.setTypeTheme(k, t.id) }
                             }
                         }
-                        Button("Duplicate") { duplicateTheme(t) }
+                        Button(L10n.t("Duplicate")) { duplicateTheme(t) }
                         Divider()
-                        Button("Delete…", role: .destructive) { deleting = .themes(t.id) }
+                        Button(L10n.t("Delete…"), role: .destructive) { deleting = .themes(t.id) }
                     }
                 }
                 .onMove { from, to in store.editShow { s in s.themes.move(fromOffsets: from, toOffset: to) } }
-            } header: { header("Themes") { addTheme() } }
+            } header: { header(L10n.t("Themes")) { addTheme() } }
 
             Section {
                 ForEach(store.show.stageLayouts) { l in
@@ -150,21 +150,21 @@ struct DesignSidebar: View {
                         Text(l.name).lineLimit(2).layoutPriority(1).help(l.name)
                         Spacer()
                         if store.show.screens.contains(where: { $0.role == .stage && store.stageLayoutID(for: $0) == l.id }) {
-                            Badge(text: "On stage", tone: .success).fixedSize()
+                            Badge(text: L10n.t("On stage"), tone: .success).fixedSize()
                         }
                     }
                     .tag(DesignWindow.Pick.stage(l.id))
                     // Drag onto a slide in the main window: the slide puts this layout up.
                     .slideCommand(SlideCommand(title: "Stage \(l.name)", actions: [.setStageLayout(screen: nil, layout: l.id)]))
                     .contextMenu {
-                        Button("Show on stage now") { live.perform(.setStageLayout(screen: nil, layout: l.id)) }
-                        Button("Duplicate") { duplicateStage(l) }
+                        Button(L10n.t("Show on stage now")) { live.perform(.setStageLayout(screen: nil, layout: l.id)) }
+                        Button(L10n.t("Duplicate")) { duplicateStage(l) }
                         Divider()
-                        Button("Delete…", role: .destructive) { deleting = .stage(l.id) }
+                        Button(L10n.t("Delete…"), role: .destructive) { deleting = .stage(l.id) }
                     }
                 }
                 .onMove { from, to in store.editShow { s in s.stageLayouts.move(fromOffsets: from, toOffset: to) } }
-            } header: { header("Stage layouts") { addStage() } }
+            } header: { header(L10n.t("Stage layouts")) { addStage() } }
 
             Section {
                 ForEach(store.show.lowerThirds) { l in
@@ -173,27 +173,27 @@ struct DesignSidebar: View {
                         Text(l.name).lineLimit(2).layoutPriority(1).help(l.name)
                         Spacer()
                         if store.show.looks.contains(where: { $0.screens.values.contains { $0.lowerThirdID == l.id } }) {
-                            Badge(text: "In a look", tone: .success).fixedSize()
+                            Badge(text: L10n.t("In a look"), tone: .success).fixedSize()
                         }
                     }
                     .tag(DesignWindow.Pick.lowerThird(l.id))
                     .contextMenu {
-                        Button("Duplicate") { var c = l; c.id = UUID(); c.name += " copy"; store.editShow { $0.lowerThirds.append(c) }; design.pick = .lowerThird(c.id) }
+                        Button(L10n.t("Duplicate")) { var c = l; c.id = UUID(); c.name += " copy"; store.editShow { $0.lowerThirds.append(c) }; design.pick = .lowerThird(c.id) }
                         Divider()
-                        Button("Delete…", role: .destructive) { deleting = .lowerThird(l.id) }
+                        Button(L10n.t("Delete…"), role: .destructive) { deleting = .lowerThird(l.id) }
                     }
                 }
                 .onMove { from, to in store.editShow { s in s.lowerThirds.move(fromOffsets: from, toOffset: to) } }
             } header: {
                 HStack {
-                    Text("Lower thirds")
+                    Text(L10n.t("Lower thirds"))
                     Spacer()
                     Menu {
                         ForEach(LowerThird.starters, id: \.name) { st in
                             Button(st.name) { var n = st; n.id = UUID(); store.editShow { $0.lowerThirds.append(n) }; design.pick = .lowerThird(n.id) }
                         }
                     } label: { Image(systemName: "plus").font(.system(size: 10, weight: .semibold)) }
-                    .menuStyle(.borderlessButton).fixedSize().foregroundStyle(Signal.inkMuted).help("New, from a starting design")
+                    .menuStyle(.borderlessButton).fixedSize().foregroundStyle(Signal.inkMuted).help(L10n.t("New, from a starting design"))
                 }
             }
         }
@@ -201,7 +201,7 @@ struct DesignSidebar: View {
         .scrollContentBackground(.hidden)
         .background(Brand.panel)
         .confirmationDialog("Delete \(deletingName)?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
-            Button("Delete", role: .destructive) { delete() }
+            Button(L10n.t("Delete"), role: .destructive) { delete() }
         } message: { Text(deletingNote) }
     }
 
@@ -210,7 +210,7 @@ struct DesignSidebar: View {
             Text(title)
             Spacer()
             Button(action: add) { Image(systemName: "plus").font(.system(size: 10, weight: .semibold)) }
-                .buttonStyle(.plain).foregroundStyle(Signal.inkMuted).help("New")
+                .buttonStyle(.plain).foregroundStyle(Signal.inkMuted).help(L10n.t("New"))
         }
     }
 
@@ -220,7 +220,7 @@ struct DesignSidebar: View {
     }
 
     private func addLook() {
-        let l = Look(name: "New Look")
+        let l = Look(name: L10n.t("New Look"))
         store.editShow { $0.looks.append(l) }
         design.pick = .look(l.id)
     }
@@ -233,7 +233,7 @@ struct DesignSidebar: View {
         // A new theme starts from the one open, so a change is one step away.
         var t: Theme
         if case .themes(let id) = design.pick, let open = store.theme(id) { t = open; t.id = UUID(); t.name = open.name + " copy" }
-        else { t = Theme(name: "New Theme") }
+        else { t = Theme(name: L10n.t("New Theme")) }
         store.editShow { $0.themes.append(t) }
         design.pick = .themes(t.id)
     }
@@ -335,14 +335,14 @@ struct ThemeEditor: View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
-                    TextField("Name", text: $theme.name).textFieldStyle(.plain).font(Signal.sans(20, .bold))
+                    TextField(L10n.t("Name"), text: $theme.name).textFieldStyle(.plain).font(Signal.sans(20, .bold))
                         .frame(minWidth: 180).layoutPriority(1)
                     Spacer()
-                    Picker("Preview", selection: $design.sample) {
+                    Picker(L10n.t("Preview"), selection: $design.sample) {
                         ForEach(PresentationKind.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented).fixedSize()
-                    .help("What the preview shows")
+                    .help(L10n.t("What the preview shows"))
                 }
                 ThemeCanvas(theme: $theme, sample: design.sample, previewStart: design.previewStart)
                     .aspectRatio(16 / 9, contentMode: .fit)
@@ -371,7 +371,7 @@ struct ThemeEditor: View {
     /// Which types this theme is the default for, as switches, and who picked it on their own.
     private var usedBy: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Caps("Default theme for")
+            Caps(L10n.t("Default theme for"))
             FlowRow(spacing: 6) {
                 ForEach(PresentationKind.allCases, id: \.self) { k in
                     let on = store.show.typeThemes?[k.rawValue] == theme.id
@@ -398,7 +398,7 @@ struct ThemeEditor: View {
 
     private var boxInspector: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Caps("Text box")
+            Caps(L10n.t("Text box"))
             HStack(spacing: 6) {
                 ForEach([("Full", Box.safe), ("Lower third", Box.lowerThird), ("Top", Box(x: 120, y: 60, w: 1680, h: 300))], id: \.0) { name, b in
                     PillButton(title: name) { theme.textBox = b }
@@ -408,24 +408,24 @@ struct ThemeEditor: View {
                 GridRow { number("X", $theme.textBox.x); number("Y", $theme.textBox.y) }
                 GridRow { number("Width", $theme.textBox.w); number("Height", $theme.textBox.h) }
             }
-            Text("Or drag the box on the preview. Its corner sizes it.").font(Signal.bodySm).foregroundStyle(Signal.inkSubtle)
+            Text(L10n.t("Or drag the box on the preview. Its corner sizes it.")).font(Signal.bodySm).foregroundStyle(Signal.inkSubtle)
         }
     }
 
     private var backgroundInspector: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Caps("Background")
+            Caps(L10n.t("Background"))
             HStack {
-                ColorPicker("Color", selection: Binding(get: { theme.background.color }, set: { theme.background = RGBA($0) }))
+                ColorPicker(L10n.t("Color"), selection: Binding(get: { theme.background.color }, set: { theme.background = RGBA($0) }))
                 Spacer()
-                PillButton(title: "Transparent") { theme.background = .clear }
-                    .help("Nothing behind the words: video and pictures on the media layer show through")
+                PillButton(title: L10n.t("Transparent")) { theme.background = .clear }
+                    .help(L10n.t("Nothing behind the words: video and pictures on the media layer show through"))
             }
             HStack {
                 Text(theme.media?.name ?? "No picture or video").lineLimit(1).foregroundStyle(Signal.inkMuted)
                 Spacer()
-                PillButton(title: "Choose…") { if let p = pickFile() { theme.media = MediaRef.from(url: URL(fileURLWithPath: p)) } }
-                if theme.media != nil { PillButton(title: "Remove") { theme.media = nil } }
+                PillButton(title: L10n.t("Choose…")) { if let p = pickFile() { theme.media = MediaRef.from(url: URL(fileURLWithPath: p)) } }
+                if theme.media != nil { PillButton(title: L10n.t("Remove")) { theme.media = nil } }
             }
         }
     }
@@ -501,42 +501,42 @@ struct ThemeTextInspector: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Caps("Text")
-            Picker("Font", selection: $style.font) {
+            Caps(L10n.t("Text"))
+            Picker(L10n.t("Font"), selection: $style.font) {
                 ForEach(TextStyleEditor.families, id: \.self) { Text($0).tag($0) }
             }
             HStack {
-                Picker("Weight", selection: $style.weight) {
+                Picker(L10n.t("Weight"), selection: $style.weight) {
                     ForEach([100, 200, 300, 400, 500, 600, 700, 800, 900], id: \.self) { Text(Self.weightName($0)).tag($0) }
                 }
-                Toggle("Italic", isOn: $style.italic).toggleStyle(.checkbox)
+                Toggle(L10n.t("Italic"), isOn: $style.italic).toggleStyle(.checkbox)
             }
             HStack {
-                Text("Size").foregroundStyle(Signal.inkMuted)
+                Text(L10n.t("Size")).foregroundStyle(Signal.inkMuted)
                 Slider(value: $style.size, in: 20...220)
                 TextField("", value: $style.size, format: .number.precision(.fractionLength(0))).textFieldStyle(.roundedBorder).frame(width: 52)
             }
             HStack {
-                ColorPicker("Color", selection: Binding(get: { style.color.color }, set: { style.color = RGBA($0) }))
+                ColorPicker(L10n.t("Color"), selection: Binding(get: { style.color.color }, set: { style.color = RGBA($0) }))
                 Spacer()
-                Toggle("All caps", isOn: $style.uppercase).toggleStyle(.checkbox)
+                Toggle(L10n.t("All caps"), isOn: $style.uppercase).toggleStyle(.checkbox)
             }
-            Picker("Across", selection: $style.hAlign) {
+            Picker(L10n.t("Across"), selection: $style.hAlign) {
                 Image(systemName: "text.alignleft").tag(HAlign.leading)
                 Image(systemName: "text.aligncenter").tag(HAlign.center)
                 Image(systemName: "text.alignright").tag(HAlign.trailing)
             }.pickerStyle(.segmented)
-            Picker("Down", selection: $style.vAlign) {
-                Text("Top").tag(VAlign.top); Text("Middle").tag(VAlign.middle); Text("Bottom").tag(VAlign.bottom)
+            Picker(L10n.t("Down"), selection: $style.vAlign) {
+                Text(L10n.t("Top")).tag(VAlign.top); Text(L10n.t("Middle")).tag(VAlign.middle); Text(L10n.t("Bottom")).tag(VAlign.bottom)
             }.pickerStyle(.segmented)
             HStack {
-                Text("Line spacing").foregroundStyle(Signal.inkMuted)
+                Text(L10n.t("Line spacing")).foregroundStyle(Signal.inkMuted)
                 Slider(value: $style.lineSpacing, in: -20...60)
                 Text("\(Int(style.lineSpacing))").font(Signal.mono(11)).frame(width: 28, alignment: .trailing)
             }
-            Toggle("Shrink to fit", isOn: $style.shrinkToFit).toggleStyle(.checkbox)
+            Toggle(L10n.t("Shrink to fit"), isOn: $style.shrinkToFit).toggleStyle(.checkbox)
             HStack {
-                Text("Outline").foregroundStyle(Signal.inkMuted)
+                Text(L10n.t("Outline")).foregroundStyle(Signal.inkMuted)
                 Slider(value: $style.outline, in: 0...12)
                 ColorPicker("", selection: Binding(get: { style.outlineColor.color }, set: { style.outlineColor = RGBA($0) })).labelsHidden()
             }
@@ -572,15 +572,15 @@ struct LookEditor: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 10) {
-                    TextField("Name", text: $look.name).textFieldStyle(.plain).font(Signal.sans(20, .bold))
+                    TextField(L10n.t("Name"), text: $look.name).textFieldStyle(.plain).font(Signal.sans(20, .bold))
                     Spacer()
                     if look.id == store.currentLook.id {
-                        Badge(text: "Live", tone: .danger).fixedSize()
+                        Badge(text: L10n.t("Live"), tone: .danger).fixedSize()
                     } else {
-                        PrimaryButton(title: "Make live", icon: "play.fill", height: Signal.controlSM) { live.perform(.setLook(look.id)) }
+                        PrimaryButton(title: L10n.t("Make live"), icon: "play.fill", height: Signal.controlSM) { live.perform(.setLook(look.id)) }
                     }
                 }
-                Text("What each screen shows in this look. Drag a theme from the list onto a screen to draw its words with that theme.")
+                Text(L10n.t("What each screen shows in this look. Drag a theme from the list onto a screen to draw its words with that theme."))
                     .font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 14)], spacing: 14) {
                     ForEach(store.show.screens.filter(\.enabled)) { screen in
@@ -630,19 +630,19 @@ struct LookEditor: View {
                     .buttonStyle(.plain)
                 }
             }
-            Picker("Theme", selection: sl.themeID) {
-                Text("Each presentation's own").tag(UUID?.none)
+            Picker(L10n.t("Theme"), selection: sl.themeID) {
+                Text(L10n.t("Each presentation's own")).tag(UUID?.none)
                 Divider()
                 ForEach(store.show.themes) { Text($0.name).tag(Optional($0.id)) }
             }
             .disabled(sl.wrappedValue.lowerThirdID != nil)
             .accessibilityLabel("\(screen.name) theme")
-            Picker("Lower third", selection: sl.lowerThirdID) {
-                Text("None (slides)").tag(UUID?.none)
+            Picker(L10n.t("Lower third"), selection: sl.lowerThirdID) {
+                Text(L10n.t("None (slides)")).tag(UUID?.none)
                 Divider()
                 ForEach(store.show.lowerThirds) { Text($0.name).tag(Optional($0.id)) }
             }
-            .help("Show the words on this screen as a lower third instead of slides")
+            .help(L10n.t("Show the words on this screen as a lower third instead of slides"))
             .accessibilityLabel("\(screen.name) lower third")
         }
         .dropDestination(for: String.self) { items, _ in
@@ -659,7 +659,7 @@ struct LookEditor: View {
             if let layout = store.show.stageLayouts.first(where: { $0.id == shown }) {
                 StagePreview(layout: layout).aspectRatio(16 / 9, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 3))
             }
-            Picker("Stage layout", selection: sl.stageLayoutID) {
+            Picker(L10n.t("Stage layout"), selection: sl.stageLayoutID) {
                 Text("The screen's own (\(store.show.stageLayouts.first { $0.id == screen.stageLayoutID }?.name ?? "none"))").tag(UUID?.none)
                 Divider()
                 ForEach(store.show.stageLayouts) { Text($0.name).tag(Optional($0.id)) }
@@ -698,13 +698,13 @@ struct StageDesigner: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 10) {
-                    TextField("Name", text: $layout.name).textFieldStyle(.plain).font(Signal.sans(20, .bold))
+                    TextField(L10n.t("Name"), text: $layout.name).textFieldStyle(.plain).font(Signal.sans(20, .bold))
                     Spacer()
                     // Drag this chip onto a slide: the slide puts the layout up when it goes live.
                     CommandChip(title: "Stage \(layout.name)", icon: "music.mic")
                         .slideCommand(SlideCommand(title: "Stage \(layout.name)", actions: [.setStageLayout(screen: nil, layout: layout.id)]))
-                        .help("Drag onto a slide in the main window: that slide puts this layout on the stage screens")
-                    PrimaryButton(title: "Show on stage", icon: "play.fill", height: Signal.controlSM) {
+                        .help(L10n.t("Drag onto a slide in the main window: that slide puts this layout on the stage screens"))
+                    PrimaryButton(title: L10n.t("Show on stage"), icon: "play.fill", height: Signal.controlSM) {
                         live.perform(.setStageLayout(screen: nil, layout: layout.id))
                     }
                 }
@@ -712,7 +712,7 @@ struct StageDesigner: View {
                 let stages = store.show.screens.filter { $0.role == .stage }
                 if !stages.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
-                        Caps("Each stage screen's own layout")
+                        Caps(L10n.t("Each stage screen's own layout"))
                         ForEach(stages) { s in
                             Toggle(s.name, isOn: Binding(get: { s.stageLayoutID == layout.id }, set: { on in
                                 store.editShow { sh in
@@ -722,7 +722,7 @@ struct StageDesigner: View {
                                 }
                             })).toggleStyle(.checkbox)
                         }
-                        Text("A look can change it, and so can a slide with this layout dropped on it, until the next look.")
+                        Text(L10n.t("A look can change it, and so can a slide with this layout dropped on it, until the next look."))
                             .font(Signal.bodySm).foregroundStyle(Signal.inkSubtle)
                     }
                 }

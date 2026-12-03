@@ -48,36 +48,36 @@ struct ArrangementBuilder: View {
 
     private var toolbar: some View {
         HStack(spacing: 10) {
-            Caps("Arrangement")
+            Caps(L10n.t("Arrangement"))
             Picker("", selection: $presentation.arrangementID) {
-                Text("Sections as written").tag(UUID?.none)
+                Text(L10n.t("Sections as written")).tag(UUID?.none)
                 ForEach(presentation.arrangements) { Text($0.name).tag(Optional($0.id)) }
             }
             .labelsHidden().fixedSize()
             if let ai = index {
                 if renaming {
-                    TextField("Name", text: $presentation.arrangements[ai].name)
+                    TextField(L10n.t("Name"), text: $presentation.arrangements[ai].name)
                         .textFieldStyle(.roundedBorder).frame(width: 180)
                         .onSubmit { renaming = false }
                 }
                 Button(renaming ? "Done" : "Rename") { renaming.toggle() }.buttonStyle(.link)
-                Button("Duplicate") {
+                Button(L10n.t("Duplicate")) {
                     var a = presentation.arrangements[ai]
                     a.id = UUID(); a.name += " copy"
                     presentation.arrangements.append(a)
                     presentation.arrangementID = a.id
                 }
                 .buttonStyle(.link)
-                Button("Delete", role: .destructive) {
+                Button(L10n.t("Delete"), role: .destructive) {
                     presentation.arrangements.remove(at: ai)
                     presentation.arrangementID = nil
                 }
                 .buttonStyle(.link)
             }
             Spacer()
-            Menu("New arrangement") {
-                Button("Every section once") { make(presentation.groups.map(\.id)) }
-                Button("Empty: I'll add sections") { make([]) }
+            Menu(L10n.t("New arrangement")) {
+                Button(L10n.t("Every section once")) { make(presentation.groups.map(\.id)) }
+                Button(L10n.t("Empty: I'll add sections")) { make([]) }
                 if let ai = index { Button("Copy of \(presentation.arrangements[ai].name)") { make(presentation.arrangements[ai].groupIDs) } }
             }
             .fixedSize()
@@ -129,11 +129,11 @@ struct ArrangementBuilder: View {
                                 SectionChip(group: g, slides: g.slides.count, removable: true) { remove(ai, i) }
                                     .draggable(SectionDrag(groupID: id, from: i)) { SectionChip(group: g, slides: g.slides.count) }
                                     .contextMenu {
-                                        Button("Duplicate") { presentation.arrangements[ai].groupIDs.insert(id, at: i + 1) }
-                                        if i > 0 { Button("Move left") { presentation.arrangements[ai].groupIDs.swapAt(i, i - 1) } }
-                                        if i < ids.count - 1 { Button("Move right") { presentation.arrangements[ai].groupIDs.swapAt(i, i + 1) } }
+                                        Button(L10n.t("Duplicate")) { presentation.arrangements[ai].groupIDs.insert(id, at: i + 1) }
+                                        if i > 0 { Button(L10n.t("Move left")) { presentation.arrangements[ai].groupIDs.swapAt(i, i - 1) } }
+                                        if i < ids.count - 1 { Button(L10n.t("Move right")) { presentation.arrangements[ai].groupIDs.swapAt(i, i + 1) } }
                                         Divider()
-                                        Button("Remove", role: .destructive) { remove(ai, i) }
+                                        Button(L10n.t("Remove"), role: .destructive) { remove(ai, i) }
                                     }
                             }
                             .dropDestination(for: SectionDrag.self) { items, _ in drop(items, at: i, ai) } isTargeted: { on in
@@ -200,7 +200,7 @@ struct SectionChip: View {
             Text("\(slides)").font(Signal.mono(10)).opacity(0.7)
             if removable {
                 Button(action: onRemove) { Image(systemName: "xmark").font(.system(size: 8, weight: .bold)) }
-                    .buttonStyle(.plain).help("Remove from this arrangement")
+                    .buttonStyle(.plain).help(L10n.t("Remove from this arrangement"))
             }
         }
         .foregroundStyle(group.color.textOn)
@@ -220,7 +220,7 @@ struct ArrangementSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(store.presentation(presentationID)?.name ?? "").font(Signal.sans(18, .bold))
             ArrangementBuilder(presentation: store.binding(presentationID))
-            HStack { Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }
+            HStack { Spacer(); Button(L10n.t("Done")) { dismiss() }.keyboardShortcut(.defaultAction) }
         }
         .padding(20).frame(width: 920)
     }

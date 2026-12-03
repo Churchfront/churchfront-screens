@@ -13,7 +13,7 @@ struct LowerThirdEditor: View {
 
     enum Sample: String, CaseIterable {
         case song, name, scripture, announcement
-        var title: String { switch self { case .song: "Song"; case .name: "Name and title"; case .scripture: "Scripture"; case .announcement: "Announcement" } }
+        var title: String { switch self { case .song: "Song"; case .name: L10n.t("Name and title"); case .scripture: "Scripture"; case .announcement: "Announcement" } }
         var words: String {
             switch self {
             case .song: "Amazing grace how sweet the sound\nThat saved a wretch like me"
@@ -28,20 +28,20 @@ struct LowerThirdEditor: View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
-                    TextField("Name", text: $design.name).textFieldStyle(.plain).font(Signal.sans(20, .bold)).frame(minWidth: 180)
+                    TextField(L10n.t("Name"), text: $design.name).textFieldStyle(.plain).font(Signal.sans(20, .bold)).frame(minWidth: 180)
                     Spacer()
-                    Picker("Sample", selection: $sample) { ForEach(Sample.allCases, id: \.self) { Text($0.title).tag($0) } }
+                    Picker(L10n.t("Sample"), selection: $sample) { ForEach(Sample.allCases, id: \.self) { Text($0.title).tag($0) } }
                         .pickerStyle(.segmented).fixedSize()
                 }
                 preview
                 HStack(spacing: 8) {
-                    PrimaryButton(title: "Play in", icon: "play.fill", height: Signal.controlSM) { playEnd = nil; playStart = Date() }
-                    PillButton(title: "Play out") { if playStart == nil { playStart = Date().addingTimeInterval(-10) }; playEnd = Date() }
-                    PillButton(title: "Backdrop…") { backdrop = pickFile(images: true) }
-                        .help("A picture to preview it over, such as a frame of your stream")
-                    if backdrop != nil { PillButton(title: "No backdrop") { backdrop = nil } }
+                    PrimaryButton(title: L10n.t("Play in"), icon: "play.fill", height: Signal.controlSM) { playEnd = nil; playStart = Date() }
+                    PillButton(title: L10n.t("Play out")) { if playStart == nil { playStart = Date().addingTimeInterval(-10) }; playEnd = Date() }
+                    PillButton(title: L10n.t("Backdrop…")) { backdrop = pickFile(images: true) }
+                        .help(L10n.t("A picture to preview it over, such as a frame of your stream"))
+                    if backdrop != nil { PillButton(title: L10n.t("No backdrop")) { backdrop = nil } }
                     Spacer()
-                    Text("Drag the bar to move it.").font(Signal.bodySm).foregroundStyle(Signal.inkSubtle)
+                    Text(L10n.t("Drag the bar to move it.")).font(Signal.bodySm).foregroundStyle(Signal.inkSubtle)
                 }
                 usedBy
                 Spacer(minLength: 0)
@@ -102,9 +102,9 @@ struct LowerThirdEditor: View {
     private var usedBy: some View {
         let looks = store.show.looks.filter { $0.screens.values.contains { $0.lowerThirdID == design.id } }
         return VStack(alignment: .leading, spacing: 6) {
-            Caps("Used by")
+            Caps(L10n.t("Used by"))
             if looks.isEmpty {
-                Text("No look uses it yet. Open a look and choose it as a screen's lower third, usually the stream's.")
+                Text(L10n.t("No look uses it yet. Open a look and choose it as a screen's lower third, usually the stream's."))
                     .font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
             } else {
                 Text(looks.map(\.name).joined(separator: ", ")).font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
@@ -116,11 +116,11 @@ struct LowerThirdEditor: View {
 
     private var layoutSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Caps("Layout")
-            Picker("Position", selection: $design.position) { ForEach(LowerThird.Position.allCases, id: \.self) { Text($0.title).tag($0) } }
+            Caps(L10n.t("Layout"))
+            Picker(L10n.t("Position"), selection: $design.position) { ForEach(LowerThird.Position.allCases, id: \.self) { Text($0.title).tag($0) } }
                 .pickerStyle(.segmented)
             slider("Width", $design.width, 300...1920)
-            Toggle("Fit the bar to the words", isOn: $design.growsWithText).toggleStyle(.checkbox)
+            Toggle(L10n.t("Fit the bar to the words"), isOn: $design.growsWithText).toggleStyle(.checkbox)
             slider("Height", $design.height, 60...500)
             slider("From the side", $design.margin, 0...400)
             slider("From the bottom", $design.bottom, 0...600)
@@ -130,20 +130,20 @@ struct LowerThirdEditor: View {
 
     private var barSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Caps("Bar")
-            ColorPicker("Color", selection: Binding(get: { design.bar.color }, set: { design.bar = RGBA($0) }))
-            Toggle("Fades across to", isOn: Binding(get: { design.barGradient != nil }, set: { design.barGradient = $0 ? RGBA(r: 0.12, g: 0.2, b: 0.32, a: 0.9) : nil }))
+            Caps(L10n.t("Bar"))
+            ColorPicker(L10n.t("Color"), selection: Binding(get: { design.bar.color }, set: { design.bar = RGBA($0) }))
+            Toggle(L10n.t("Fades across to"), isOn: Binding(get: { design.barGradient != nil }, set: { design.barGradient = $0 ? RGBA(r: 0.12, g: 0.2, b: 0.32, a: 0.9) : nil }))
                 .toggleStyle(.checkbox)
             if let g = design.barGradient {
-                ColorPicker("Second color", selection: Binding(get: { g.color }, set: { design.barGradient = RGBA($0) })).padding(.leading, 18)
+                ColorPicker(L10n.t("Second color"), selection: Binding(get: { g.color }, set: { design.barGradient = RGBA($0) })).padding(.leading, 18)
             }
             slider("Corners", $design.corner, 0...90)
-            Toggle("Accent", isOn: Binding(get: { design.accent != nil }, set: { design.accent = $0 ? RGBA(r: 202 / 255, g: 231 / 255, b: 249 / 255) : nil }))
+            Toggle(L10n.t("Accent"), isOn: Binding(get: { design.accent != nil }, set: { design.accent = $0 ? RGBA(r: 202 / 255, g: 231 / 255, b: 249 / 255) : nil }))
                 .toggleStyle(.checkbox)
             if let a = design.accent {
                 VStack(alignment: .leading, spacing: 6) {
-                    ColorPicker("Color", selection: Binding(get: { a.color }, set: { design.accent = RGBA($0) }))
-                    Picker("Edge", selection: $design.accentSide) { ForEach(LowerThird.AccentSide.allCases, id: \.self) { Text($0.title).tag($0) } }
+                    ColorPicker(L10n.t("Color"), selection: Binding(get: { a.color }, set: { design.accent = RGBA($0) }))
+                    Picker(L10n.t("Edge"), selection: $design.accentSide) { ForEach(LowerThird.AccentSide.allCases, id: \.self) { Text($0.title).tag($0) } }
                     slider("Thickness", $design.accentSize, 2...40)
                 }
                 .padding(.leading, 18)
@@ -151,18 +151,18 @@ struct LowerThirdEditor: View {
             HStack {
                 Text(design.logoPath.map { ($0 as NSString).lastPathComponent } ?? "No logo").lineLimit(1).foregroundStyle(Signal.inkMuted)
                 Spacer()
-                PillButton(title: "Logo…") { if let p = pickFile(images: true) { design.logoPath = p } }
-                if design.logoPath != nil { PillButton(title: "Remove") { design.logoPath = nil } }
+                PillButton(title: L10n.t("Logo…")) { if let p = pickFile(images: true) { design.logoPath = p } }
+                if design.logoPath != nil { PillButton(title: L10n.t("Remove")) { design.logoPath = nil } }
             }
         }
     }
 
     private var linesSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Caps("Words")
-            Picker("Lines", selection: $design.split) { ForEach(LowerThird.Split.allCases, id: \.self) { Text($0.title).tag($0) } }
+            Caps(L10n.t("Words"))
+            Picker(L10n.t("Lines"), selection: $design.split) { ForEach(LowerThird.Split.allCases, id: \.self) { Text($0.title).tag($0) } }
             slider("Gap between", $design.lineGap, -10...60)
-            DisclosureGroup("First line") {
+            DisclosureGroup(L10n.t("First line")) {
                 VStack(alignment: .leading, spacing: 10) {
                     ThemeTextInspector(style: $design.line1)
                     TextEffectsInspector(style: $design.line1)
@@ -170,7 +170,7 @@ struct LowerThirdEditor: View {
                 .padding(.top, 6)
             }
             if design.split == .firstLine {
-                DisclosureGroup("Second line") {
+                DisclosureGroup(L10n.t("Second line")) {
                     VStack(alignment: .leading, spacing: 10) {
                         ThemeTextInspector(style: $design.line2)
                         TextEffectsInspector(style: $design.line2)
@@ -183,8 +183,8 @@ struct LowerThirdEditor: View {
 
     private var motionSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Caps("Motion")
-            Picker("Bar comes in", selection: $design.motion) { ForEach(LowerThird.Motion.allCases, id: \.self) { Text($0.title).tag($0) } }
+            Caps(L10n.t("Motion"))
+            Picker(L10n.t("Bar comes in"), selection: $design.motion) { ForEach(LowerThird.Motion.allCases, id: \.self) { Text($0.title).tag($0) } }
             if design.motion != .cut {
                 slider("Takes", $design.duration, 0.15...2, unit: "s")
             }
@@ -192,7 +192,7 @@ struct LowerThirdEditor: View {
             if design.textBuild != nil {
                 slider("Words wait", $design.textDelay, 0...2, unit: "s")
             }
-            Text("It goes out the way it came in, as the words leave or the next slide comes.")
+            Text(L10n.t("It goes out the way it came in, as the words leave or the next slide comes."))
                 .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
         }
     }

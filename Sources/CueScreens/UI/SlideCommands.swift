@@ -203,7 +203,7 @@ struct SlideActionsList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Caps("When this slide goes live")
+            Caps(L10n.t("When this slide goes live"))
             if let s = slide {
                 ForEach(Array(s.actions.enumerated()), id: \.offset) { i, a in
                     HStack(spacing: 8) {
@@ -211,11 +211,11 @@ struct SlideActionsList: View {
                         timerKind(a, at: i) ?? AnyView(Text(a.named).font(Signal.sans(12)).lineLimit(1))
                         Spacer()
                         Button { edit { $0.actions.remove(at: i) } } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)) }
-                            .buttonStyle(.plain).foregroundStyle(Signal.inkSubtle).help("Remove")
+                            .buttonStyle(.plain).foregroundStyle(Signal.inkSubtle).help(L10n.t("Remove"))
                     }
                 }
                 if s.actions.count > 1 {
-                    Text("They run in this order. Reorder them in the editor.").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
+                    Text(L10n.t("They run in this order. Reorder them in the editor.")).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                 }
             }
         }
@@ -234,10 +234,10 @@ struct SlideActionsList: View {
             Picker("", selection: Binding(get: { kind }, set: { k in
                 edit { $0.actions[i] = k == 0 ? .startTimer(id) : (k == 1 ? .stopTimer(id) : .resetTimer(id)) }
             })) {
-                Text("Start").tag(0); Text("Stop").tag(1); Text("Reset").tag(2)
+                Text(L10n.t("Start")).tag(0); Text(L10n.t("Stop")).tag(1); Text(L10n.t("Reset")).tag(2)
             }
             .labelsHidden().fixedSize()
-            .help("What this slide does to the timer when it goes live")
+            .help(L10n.t("What this slide does to the timer when it goes live"))
             Text(name).font(Signal.sans(12)).lineLimit(1)
         })
     }
@@ -274,7 +274,7 @@ struct CommandPalette: View {
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { Live.shared.perform(action) }
                 .slideCommand(SlideCommand(title: title, actions: [action]))
-                .help("Drag onto a slide. Double-click to run it now.")
+                .help(L10n.t("Drag onto a slide. Double-click to run it now."))
             }
         }
     }

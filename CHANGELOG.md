@@ -5,6 +5,22 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+### Added
+- Language: the app's labels and help text can be German. Settings, General, Language picks English, Deutsch or
+  the macOS language. Text comes from `Resources/Locales/<code>.json`, keyed by the English text, so another language is
+  one more file.
+### Changed
+- Share the application name across the operator window, remote, connector and output labels.
+### Fixed
+- Two stage screens with the same name no longer crash the app when the assistant reads what's live.
+### Fixed
+- A countdown timer set to a huge number of minutes no longer crashes the app when its time is shown.
+### Fixed
+- The assistant can add a macro, overlay or other object with its own id written in lower case. It was refused with
+  "it doesn't fit the stored shape", and an id already taken got that message instead of saying the id exists.
+### Fixed
+- The web remote's refusals of cross-site requests answer "403 Forbidden" instead of "403 Error".
+
 ## 0.2.0 - 2026-12-01
 
 ### Added

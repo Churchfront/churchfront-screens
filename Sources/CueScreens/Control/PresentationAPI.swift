@@ -37,8 +37,8 @@ enum PresentationAPI {
         func ok() -> HTTPResponse { HTTPResponse(status: 204, contentType: "text/plain", body: Data()) }
 
         if path == "/version" {
-            return .json(["name": "Churchfront Screens", "platform": "mac", "os_version": ProcessInfo.processInfo.operatingSystemVersionString,
-                          "host_description": "Churchfront Screens", "api_version": "v1"])
+            return .json(["name": AppIdentity.name, "platform": "mac", "os_version": ProcessInfo.processInfo.operatingSystemVersionString,
+                          "host_description": AppIdentity.name, "api_version": "v1"])
         }
         guard parts.first == "v1", parts.count >= 2 else { return .error(404, "not found") }
         let rest = Array(parts.dropFirst())
@@ -138,7 +138,7 @@ enum PresentationAPI {
             return .json(store.show.looks.enumerated().map { i, l in ["id": ident(l.id, l.name, i)] as [String: Any] })
 
         case "libraries":
-            return .json([ident(libraryID, "Churchfront Screens Library", 0)])
+            return .json([ident(libraryID, "\(AppIdentity.name) Library", 0)])
         case "library":
             let items = store.presentations.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             return .json(["update_type": "all", "items": items.enumerated().map { i, p in ident(p.id, p.name, i) }])

@@ -48,10 +48,10 @@ enum TextTokens {
     }
 
     private static let re = try! NSRegularExpression(pattern: "\\{([^}]+)\\}")
-    private static let time: DateFormatter = { let f = DateFormatter(); f.dateFormat = "h:mm"; return f }()
-    private static let timeSeconds: DateFormatter = { let f = DateFormatter(); f.dateFormat = "h:mm:ss"; return f }()
-    private static let date: DateFormatter = { let f = DateFormatter(); f.dateFormat = "EEEE, MMMM d"; return f }()
-    private static let day: DateFormatter = { let f = DateFormatter(); f.dateFormat = "EEEE"; return f }()
+    private static var time: DateFormatter { AppFormat.formatter(AppFormat.timePattern()) }
+    private static var timeSeconds: DateFormatter { AppFormat.formatter(AppFormat.timePattern(seconds: true)) }
+    private static var date: DateFormatter { AppFormat.formatter(AppFormat.datePattern()) }
+    private static var day: DateFormatter { AppFormat.formatter("EEEE") }
 }
 
 extension Live {

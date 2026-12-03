@@ -13,7 +13,7 @@ const char *ndi_load(void);
 /// changes). Writes up to max names of 256 bytes each; returns the count.
 int ndi_sources(char *names, int max, int timeout_ms);
 
-void *ndi_recv_open(const char *source_name);
+void *ndi_recv_open(const char *source_name, const char *receiver_name);
 /// Waits up to timeout_ms for a video frame. On success fills in BGRA data,
 /// size and stride, and a handle to release with ndi_recv_release.
 bool ndi_recv_frame(void *recv, int timeout_ms, const uint8_t **data, int *width, int *height, int *stride, void **frame);

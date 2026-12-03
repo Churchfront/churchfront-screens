@@ -7,6 +7,10 @@ The text is in the public domain in most countries. In the United Kingdom,
 rights in the King James Version are vested in the Crown and administered by
 Cambridge University Press; check those terms before distributing it there.
 
+This product includes the Figtree typeface (Resources/Fonts), Copyright 2022
+The Figtree Project Authors (github.com/erikdkennedy/figtree), licensed under
+the SIL Open Font License, Version 1.1 (Resources/Fonts/OFL.txt).
+
 NDI is a registered trademark of Vizrt NDI AB (https://ndi.video). The NDI
 runtime is not included; Churchfront Screens loads the shared NDI runtime at
 run time when it is installed.

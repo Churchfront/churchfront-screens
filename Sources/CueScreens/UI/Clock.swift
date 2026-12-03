@@ -104,7 +104,7 @@ enum ClockModel {
         // The next service time today.
         if let next = ServiceTime.next(after: now, in: store.show.serviceTimes), next.timeIntervalSince(now) < 12 * 3600 {
             out.append(ClockItem(id: "service", group: .next, kind: .service,
-                                 when: clock(next), whenNote: "service", title: "Service starts",
+                                 when: clock(next), whenNote: "service", title: L10n.t("Service starts"),
                                  does: "Countdowns to the next service end here"))
         }
 
@@ -130,7 +130,7 @@ enum ClockModel {
                 let sync = PlaybackSync.shared
                 out.append(ClockItem(id: "playback", group: .following, kind: .playback,
                                      when: (sync.peers + sync.directors).isEmpty ? "Waiting" : "Ready", whenNote: "Playback",
-                                     title: "Playback moves the slides", does: timed.map(\.name).joined(separator: ", ")))
+                                     title: L10n.t("Playback moves the slides"), does: timed.map(\.name).joined(separator: ", ")))
             }
         }
         return out
@@ -159,7 +159,7 @@ enum ClockModel {
         }
     }
 
-    static func clock(_ d: Date) -> String { d.formatted(date: .omitted, time: .shortened) }
+    static func clock(_ d: Date) -> String { AppFormat.time(d) }
 
     static func run(_ c: ClockItem.Control) {
         let live = Live.shared
@@ -188,9 +188,9 @@ struct ClockStrip: View {
         Button { ui.clockPanel.toggle() } label: {
             HStack(spacing: 12) {
                 Image(systemName: "clock").font(.system(size: 12)).foregroundStyle(Signal.accent)
-                Text("BY THE CLOCK").font(Signal.sans(10, .bold)).tracking(1.2).foregroundStyle(Signal.accent)
+                Text(L10n.t("BY THE CLOCK")).font(Signal.sans(10, .bold)).tracking(1.2).foregroundStyle(Signal.accent)
                 if running.isEmpty && next == nil {
-                    Text("Nothing runs by itself right now").font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle)
+                    Text(L10n.t("Nothing runs by itself right now")).font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle)
                 }
                 ForEach(Array(running.prefix(2).enumerated()), id: \.element.id) { i, item in
                     if i > 0 { Rectangle().fill(Signal.line).frame(width: 1, height: 16) }
@@ -215,7 +215,7 @@ struct ClockStrip: View {
         }
         .buttonStyle(.plain)
         .overlay(alignment: .bottom) { Hairline() }
-        .help("Everything that happens with nobody pressing a button")
+        .help(L10n.t("Everything that happens with nobody pressing a button"))
         .popover(isPresented: $ui.clockPanel, arrowEdge: .bottom) {
             ClockPanel().frame(width: 640).frame(maxHeight: 640)
         }
@@ -234,7 +234,7 @@ struct ClockPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             if !embedded {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("What happens with nobody pressing a button").font(Signal.sans(15, .bold))
+                    Text(L10n.t("What happens with nobody pressing a button")).font(Signal.sans(15, .bold))
                     Text(ServiceTime.next(after: Date(), in: Store.shared.show.serviceTimes).map { "Next service \(ClockModel.clock($0)). Times update live." } ?? "Times update live.")
                         .font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
                 }
@@ -244,7 +244,7 @@ struct ClockPanel: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     if items.isEmpty {
-                        EmptyNote(text: "Nothing runs by the clock yet. Countdowns with cues (at 1:00 left, put up the final minute), slides that move on by themselves, music and Playback-timed songs show here.")
+                        EmptyNote(text: L10n.t("Nothing runs by the clock yet. Countdowns with cues (at 1:00 left, put up the final minute), slides that move on by themselves, music and Playback-timed songs show here."))
                     }
                     ForEach(ClockItem.Group.allCases, id: \.self) { g in
                         let rows = items.filter { $0.group == g }
@@ -263,7 +263,7 @@ struct ClockPanel: View {
             }
             if !embedded {
                 Hairline()
-                Text("Hold pauses a countdown and its cues. Fire now runs a cue straight away. Timing is changed in Edit.")
+                Text(L10n.t("Hold pauses a countdown and its cues. Fire now runs a cue straight away. Timing is changed in Edit."))
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).padding(.horizontal, 16).padding(.vertical, 10)
             }
         }
@@ -295,7 +295,7 @@ struct ClockRow: View {
             }
             Spacer(minLength: 8)
             if ui.mode == .program, item.opens != nil || item.opensTimers {
-                Button("Open") {
+                Button(L10n.t("Open")) {
                     if let id = item.opens { ui.sidebar = .playlists; ui.presentationID = id; ui.inspector = .slide }
                     if item.opensTimers { ui.inspector = .tools; ui.tool = .timers }
                     ui.clockPanel = false

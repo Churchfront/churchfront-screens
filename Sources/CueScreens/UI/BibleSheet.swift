@@ -18,17 +18,17 @@ struct BibleSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Bible").font(Signal.heading)
+                Text(L10n.t("Bible")).font(Signal.heading)
                 Text(Bible.kjv.translation).font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
                 Spacer()
             }
-            TextField("John 3:16, Psalm 23, 1 Cor 13:4-7; Matthew 11:28-30", text: $reference)
+            TextField(L10n.t("John 3:16, Psalm 23, 1 Cor 13:4-7; Matthew 11:28-30"), text: $reference)
                 .textFieldStyle(.roundedBorder).font(Signal.sans(16)).focused($focused)
                 .onSubmit { make(addToService: false, show: false) }
             HStack(spacing: 16) {
-                Toggle("Verse numbers", isOn: $verseNumbers).toggleStyle(.checkbox)
+                Toggle(L10n.t("Verse numbers"), isOn: $verseNumbers).toggleStyle(.checkbox)
                 HStack(spacing: 6) {
-                    Text("Words a slide")
+                    Text(L10n.t("Words a slide"))
                     Slider(value: $maxChars, in: 100...420, step: 20).frame(width: 140)
                     Text(maxChars < 180 ? "Fewer" : (maxChars > 300 ? "More" : "Standard")).foregroundStyle(Signal.inkMuted)
                 }
@@ -39,11 +39,11 @@ struct BibleSheet: View {
 
             if let note { Text(note).font(Signal.bodySm).foregroundStyle(Signal.inkMuted) }
             HStack(spacing: 10) {
-                Button("Close") { dismiss() }
+                Button(L10n.t("Close")) { dismiss() }
                 Spacer()
-                Button("Show now") { make(addToService: false, show: true) }.disabled(!ok)
-                Button("Add to service") { make(addToService: true, show: false) }.disabled(!ok)
-                Button("Make slides") { make(addToService: false, show: false) }.keyboardShortcut(.defaultAction).disabled(!ok)
+                Button(L10n.t("Show now")) { make(addToService: false, show: true) }.disabled(!ok)
+                Button(L10n.t("Add to service")) { make(addToService: true, show: false) }.disabled(!ok)
+                Button(L10n.t("Make slides")) { make(addToService: false, show: false) }.keyboardShortcut(.defaultAction).disabled(!ok)
             }
         }
         .padding(20)
@@ -55,7 +55,7 @@ struct BibleSheet: View {
 
     @ViewBuilder private var preview: some View {
         if reference.trimmingCharacters(in: .whitespaces).isEmpty {
-            Text("Type a reference. Book names can be short (jn, ps, 1 cor), and several passages go together with a semicolon.")
+            Text(L10n.t("Type a reference. Book names can be short (jn, ps, 1 cor), and several passages go together with a semicolon."))
                 .font(Signal.bodySm).foregroundStyle(Signal.inkSubtle)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {

@@ -16,19 +16,19 @@ struct TransitionEditor: View {
                         ForEach(Transition.Kind.allCases) { Text($0.title).tag($0) }
                     }
                     .labelsHidden().fixedSize()
-                    .help("How the change looks: Cut is instant, the others blend or move")
+                    .help(L10n.t("How the change looks: Cut is instant, the others blend or move"))
                     if transition.kind.hasDirection {
                         Picker("", selection: $transition.direction) {
                             ForEach(Transition.Direction.allCases) { Text($0.title).tag($0) }
                         }
                         .labelsHidden().fixedSize()
-                        .help("Which way the transition moves")
+                        .help(L10n.t("Which way the transition moves"))
                     }
                 }
                 if transition.kind != .cut {
                     HStack(spacing: 6) {
                         Slider(value: $transition.duration, in: 0.1...3, step: 0.1).frame(width: 140).controlSize(.small)
-                            .help("How long the transition takes, in seconds")
+                            .help(L10n.t("How long the transition takes, in seconds"))
                         Text(String(format: "%.1f s", transition.duration)).font(Signal.mono(11)).foregroundStyle(Signal.inkMuted)
                     }
                 }
@@ -51,9 +51,9 @@ struct InheritedTransitionEditor: View {
             HStack(spacing: 8) {
                 Text(title).font(Signal.sans(12, .semibold))
                 Spacer()
-                Toggle("Its own", isOn: Binding(get: { transition != nil }, set: { transition = $0 ? inherited : nil }))
+                Toggle(L10n.t("Its own"), isOn: Binding(get: { transition != nil }, set: { transition = $0 ? inherited : nil }))
                     .toggleStyle(.checkbox).font(Signal.sans(11))
-                    .help("Give this its own transition instead of using the one it inherits")
+                    .help(L10n.t("Give this its own transition instead of using the one it inherits"))
             }
             if transition != nil {
                 TransitionEditor(transition: Binding(get: { transition ?? inherited }, set: { transition = $0 }), opaque: opaque)
@@ -106,14 +106,14 @@ struct ShowTransitions: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Slides (words)").font(Signal.sans(12, .semibold))
+                Text(L10n.t("Slides (words)")).font(Signal.sans(12, .semibold))
                 TransitionEditor(transition: store.showBinding.slideTransition, opaque: false)
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text("Media (backgrounds and video)").font(Signal.sans(12, .semibold))
+                Text(L10n.t("Media (backgrounds and video)")).font(Signal.sans(12, .semibold))
                 TransitionEditor(transition: store.showBinding.mediaTransition, opaque: true)
             }
-            Text("A presentation or a single slide can have its own, in the editor.")
+            Text(L10n.t("A presentation or a single slide can have its own, in the editor."))
                 .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
         }
     }
@@ -140,10 +140,10 @@ struct TransitionBar: View {
 
     private func row(heading: Bool, faders: Bool) -> some View {
         HStack(spacing: 18) {
-            if heading { Caps("Transitions").fixedSize() }
-            LayerTransitionControl(title: "Words", transition: store.showBinding.slideTransition, fader: faders)
+            if heading { Caps(L10n.t("Transitions")).fixedSize() }
+            LayerTransitionControl(title: L10n.t("Words"), transition: store.showBinding.slideTransition, fader: faders)
             Hairline(vertical: true).frame(height: 16)
-            LayerTransitionControl(title: "Media", transition: store.showBinding.mediaTransition, fader: faders)
+            LayerTransitionControl(title: L10n.t("Media"), transition: store.showBinding.mediaTransition, fader: faders)
         }
         .fixedSize()
     }
@@ -173,7 +173,7 @@ struct LayerTransitionControl: View {
                 ForEach(kinds) { Text($0 == .dissolve ? "Fade" : $0.title).tag($0) }
             }
             .pickerStyle(.segmented).labelsHidden().fixedSize()
-            .help("Cut changes at once; Fade dissolves over the time set here")
+            .help(L10n.t("Cut changes at once; Fade dissolves over the time set here"))
             if fader {
                 Slider(value: Binding(get: { min(transition.duration, 5) },
                                       set: { transition.duration = ($0 * 10).rounded() / 10 }), in: 0.1...5)
@@ -187,7 +187,7 @@ struct LayerTransitionControl: View {
                 .frame(width: 48)
                 .disabled(!fades)
                 .accessibilityLabel("\(title) fade time in seconds")
-            Text("s").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted).fixedSize()
+            Text(L10n.t("s")).font(Signal.sans(11)).foregroundStyle(Signal.inkMuted).fixedSize()
         }
         .fixedSize()
         .help("\(title): the show's default. A presentation or a slide can have its own, in the editor.")

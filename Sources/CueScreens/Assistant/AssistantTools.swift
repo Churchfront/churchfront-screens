@@ -1057,9 +1057,10 @@ enum AssistantTools {
             return ["name": t.name, "running": r.running, "seconds": Int(live.timerValue(t.id).rounded())]
         }
         if !timers.isEmpty { d["timers"] = timers }
-        let stages: [String: String] = Dictionary(uniqueKeysWithValues: store.show.screens.filter { $0.role == .stage }.compactMap { sc in
+        // Screen names aren't unique (every new screen is "New screen"), so a repeated name keeps the first.
+        let stages: [String: String] = Dictionary(store.show.screens.filter { $0.role == .stage }.compactMap { sc in
             store.stageLayout(store.stageLayoutID(for: sc)).map { (sc.name, $0.name) }
-        })
+        }, uniquingKeysWith: { a, _ in a })
         if !stages.isEmpty { d["stage_layouts"] = stages }
         return d
     }

@@ -26,7 +26,7 @@ struct ShowMultiview: View {
     var body: some View {
         GeometryReader { geo in
             VStack(spacing: 0) {
-                PanelHeader(title: "Outputs", trailing: AnyView(screenPicker))
+                PanelHeader(title: L10n.t("Outputs"), trailing: AnyView(screenPicker))
                 // The tiles' width is fixed from the space outside the scroll view, with room kept for a
                 // classic scroll bar. Letting the bar narrow the tiles made them shorter, which hid the bar,
                 // which made them taller again: a layout loop AppKit aborts on (every launch crashed
@@ -36,7 +36,7 @@ struct ShowMultiview: View {
                         VStack(spacing: 14) {
                             ForEach(shown) { s in tile(s) }
                             if shown.isEmpty {
-                                Text("Every screen is hidden. Pick screens from the menu above.")
+                                Text(L10n.t("Every screen is hidden. Pick screens from the menu above."))
                                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).padding(.top, 20)
                             }
                         }
@@ -74,7 +74,7 @@ struct ShowMultiview: View {
                 .overlay(RoundedRectangle(cornerRadius: 3).stroke(onAir ? Signal.program : Brand.line, lineWidth: onAir ? 2 : 1))
                 .overlay(alignment: .topLeading) {
                     if onAir {
-                        Text("LIVE").font(Signal.sans(9, .bold)).tracking(0.6).foregroundStyle(.white)
+                        Text(L10n.t("LIVE")).font(Signal.sans(9, .bold)).tracking(0.6).foregroundStyle(.white)
                             .padding(.horizontal, 5).padding(.vertical, 2)
                             .background(RoundedRectangle(cornerRadius: 3).fill(Signal.program))
                             .padding(5)
@@ -88,7 +88,7 @@ struct ShowMultiview: View {
             }
         }
         .contextMenu {
-            Button("Hide from the multiview") { toggle(s) }
+            Button(L10n.t("Hide from the multiview")) { toggle(s) }
             Divider()
             ScreenOrder.menu(s.id)
         }
@@ -117,18 +117,18 @@ struct ShowMultiview: View {
 
     private var screenPicker: some View {
         Menu {
-            Section("Show in the multiview") {
+            Section(L10n.t("Show in the multiview")) {
                 ForEach(screens) { s in
                     Toggle(s.name, isOn: Binding(get: { !hidden.contains(s.id.uuidString) }, set: { _ in toggle(s) }))
                 }
             }
             Divider()
-            Button("Show every screen") { hiddenRaw = "" }
+            Button(L10n.t("Show every screen")) { hiddenRaw = "" }
         } label: {
             Image(systemName: "rectangle.stack").font(.system(size: 11, weight: .semibold)).foregroundStyle(Signal.inkMuted)
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-        .help("Which screens show here. Their order follows the screen order (drag them in the all-screens view or use a screen's menu).")
+        .help(L10n.t("Which screens show here. Their order follows the screen order (drag them in the all-screens view or use a screen's menu)."))
     }
 
     private func toggle(_ s: ScreenConfig) {
@@ -156,9 +156,9 @@ struct ShowMultiview: View {
         // The mixer's segmented stereo meter, on its side.
         let lv: (Float, Float) = deck.mainMuted ? (-80, -80) : deck.levels
         return HStack(spacing: 8) {
-            Text("Out").font(Signal.sans(10, .semibold)).foregroundStyle(Signal.inkSubtle)
+            Text(L10n.t("Out")).font(Signal.sans(10, .semibold)).foregroundStyle(Signal.inkSubtle)
             HMeter(levels: lv)
-                .help("Sound going out, left and right: music, slide audio and videos")
+                .help(L10n.t("Sound going out, left and right: music, slide audio and videos"))
             Button { withAnimation(.easeOut(duration: 0.15)) { mixerOpen.toggle() } } label: {
                 Image(systemName: "slider.vertical.3").font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(mixerOpen ? Signal.accent : Signal.inkMuted).frame(width: 22, height: 22).contentShape(Rectangle())
@@ -167,14 +167,14 @@ struct ShowMultiview: View {
         }
         .padding(.horizontal, 14).frame(height: 34)
         .onAppear { deck.startMeter() }
-        .help("Sound going out: music, slide audio and videos")
+        .help(L10n.t("Sound going out: music, slide audio and videos"))
     }
 
     private var drawerHeader: some View {
         Button { withAnimation(.easeOut(duration: 0.18)) { macrosOpen.toggle() } } label: {
             HStack(spacing: 6) {
                 Image(systemName: "bolt.fill").font(.system(size: 10))
-                Text("Macros").font(Signal.sans(12, .semibold))
+                Text(L10n.t("Macros")).font(Signal.sans(12, .semibold))
                 Spacer()
                 Text("1–9").font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
                     .padding(.horizontal, 5).padding(.vertical, 1)
@@ -187,6 +187,6 @@ struct ShowMultiview: View {
         }
         .buttonStyle(.plain)
         .background(Signal.surfaceHeader)
-        .help("Macros. Number keys 1 to 9 fire them with the drawer open or closed.")
+        .help(L10n.t("Macros. Number keys 1 to 9 fire them with the drawer open or closed."))
     }
 }

@@ -9,9 +9,9 @@ struct TimersTool: View {
         VStack(spacing: 8) {
             // Clock
             HStack {
-                Text("Clock").font(Brand.font(12, .semibold)).foregroundStyle(Brand.dim)
+                Text(L10n.t("Clock")).font(Brand.font(12, .semibold)).foregroundStyle(Brand.dim)
                 Spacer()
-                Text(StageItemView.clock("h:mm:ss").string(from: live.now)).font(Brand.font(20, .bold).monospacedDigit())
+                Text(StageItemView.clock(AppFormat.timePattern(seconds: true)).string(from: live.now)).font(Brand.font(20, .bold).monospacedDigit())
             }
             .padding(10).background(RoundedRectangle(cornerRadius: 6).fill(Brand.raised))
             ForEach(store.show.timers) { t in
@@ -29,8 +29,8 @@ struct TimersTool: View {
                             live.perform(running ? .stopTimer(t.id) : .startTimer(t.id))
                         }
                         .help(running ? "Stop this timer" : "Start this timer")
-                        PillButton(title: "Reset") { live.perform(.resetTimer(t.id)) }
-                            .help("Put this timer back to its starting time")
+                        PillButton(title: L10n.t("Reset")) { live.perform(.resetTimer(t.id)) }
+                            .help(L10n.t("Put this timer back to its starting time"))
                         Spacer()
                         Text(t.kind == .elapsed ? "Elapsed" : (t.kind == .countdown ? "Countdown" : "To time"))
                             .font(Brand.font(10)).foregroundStyle(Brand.dim)
@@ -46,7 +46,7 @@ struct TimersTool: View {
 
 /// The line under a panel saying its items go onto slides.
 var dragHint: some View {
-    Text("Drag any of these onto a slide to fire it when the slide goes live.")
+    Text(L10n.t("Drag any of these onto a slide to fire it when the slide goes live."))
         .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).frame(maxWidth: .infinity, alignment: .leading)
 }
 
@@ -72,7 +72,7 @@ struct MessagesTool: View {
                             live.perform(.showMessage(m.id, values[m.id] ?? [:]))
                         }
                         .help(showing ? "Update the message on the screens with the text above" : "Show this message on the screens with the text above")
-                        if showing { PillButton(title: "Hide") { live.perform(.hideMessage) }.help("Take this message off the screens") }
+                        if showing { PillButton(title: L10n.t("Hide")) { live.perform(.hideMessage) }.help(L10n.t("Take this message off the screens")) }
                     }
                 }
                 .padding(10).frame(maxWidth: .infinity, alignment: .leading)
@@ -169,7 +169,7 @@ struct MacrosTool: View {
 
     private var lookSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            header("Look", help: "A look decides what every screen shows at once. Switch looks between parts of the service.") { openWindow(id: "design") }
+            header(L10n.t("Look"), help: L10n.t("A look decides what every screen shows at once. Switch looks between parts of the service.")) { openWindow(id: "design") }
             HStack(spacing: 0) {
                 ForEach(Array(store.show.looks.enumerated()), id: \.element.id) { i, l in
                     let on = store.show.lookID == l.id
@@ -218,7 +218,7 @@ struct MacrosTool: View {
 
     private var macroSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            header("Macros", help: "A macro runs several commands with one click.", add: newMacro, addHelp: "New macro") { settings(.macros) }
+            header(L10n.t("Macros"), help: L10n.t("A macro runs several commands with one click."), add: newMacro, addHelp: L10n.t("New macro")) { settings(.macros) }
             let current = store.show.macroCollections.first { $0.id == collection }
             if !store.show.macroCollections.isEmpty { collectionChips }
             let list = CollectionBar.visible(store.show.macros, in: current)
@@ -230,7 +230,7 @@ struct MacrosTool: View {
                 if list.isEmpty { Button(action: newMacro) {
                     HStack(spacing: 6) {
                         Image(systemName: "plus").font(.system(size: 11, weight: .semibold))
-                        Text("New macro").font(Signal.sans(12, .semibold))
+                        Text(L10n.t("New macro")).font(Signal.sans(12, .semibold))
                     }
                     .foregroundStyle(Signal.inkMuted)
                     .frame(maxWidth: .infinity, minHeight: 52)
@@ -245,7 +245,7 @@ struct MacrosTool: View {
     private var collectionChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                chip("All", on: collection == nil) { collection = nil }
+                chip(L10n.t("All"), on: collection == nil) { collection = nil }
                 ForEach(Array(store.show.macroCollections.enumerated()), id: \.element.id) { i, c in
                     chip("\(i + 1) \(c.name)", on: collection == c.id) { collection = c.id }
                 }
@@ -265,7 +265,7 @@ struct MacrosTool: View {
     }
 
     private func newMacro() {
-        let m = Macro(name: "New Macro")
+        let m = Macro(name: L10n.t("New Macro"))
         store.editShow { s in
             s.macros.append(m)
             if let c = collection, let i = s.macroCollections.firstIndex(where: { $0.id == c }) { s.macroCollections[i].items.append(m.id) }
@@ -295,7 +295,7 @@ struct ClearPanel: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 8) {
-                    Caps("Clear").help("Clear a layer on every screen. A dot means that layer is showing now.")
+                    Caps(L10n.t("Clear")).help(L10n.t("Clear a layer on every screen. A dot means that layer is showing now."))
                     clearAll(height: 34)
                     layers
                 }
@@ -309,13 +309,13 @@ struct ClearPanel: View {
 
     private var layers: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 6) {
-            clearButton("Slide", "text.alignleft", .clear(.slide), on: live.slide != nil)
-            clearButton("Media", "film", .clear(.media), on: live.media != nil)
-            clearButton("Announce", "megaphone", .clear(.announcements), on: live.announcement != nil)
-            clearButton("Overlays", "square.on.square", .clear(.props), on: !live.props.isEmpty)
-            clearButton("Messages", "text.bubble", .clear(.messages), on: live.message != nil)
-            clearButton("To logo", "seal", .clearToLogo, on: live.logo)
-            clearButton("Audio", "speaker.wave.2", .stopAudio, on: AudioDeck.shared.playing != nil)   // fades the music out
+            clearButton(L10n.t("Slide"), "text.alignleft", .clear(.slide), on: live.slide != nil)
+            clearButton(L10n.t("Media"), "film", .clear(.media), on: live.media != nil)
+            clearButton(L10n.t("Announce"), "megaphone", .clear(.announcements), on: live.announcement != nil)
+            clearButton(L10n.t("Overlays"), "square.on.square", .clear(.props), on: !live.props.isEmpty)
+            clearButton(L10n.t("Messages"), "text.bubble", .clear(.messages), on: live.message != nil)
+            clearButton(L10n.t("To logo"), "seal", .clearToLogo, on: live.logo)
+            clearButton(L10n.t("Audio"), "speaker.wave.2", .stopAudio, on: AudioDeck.shared.playing != nil)   // fades the music out
         }
     }
 
@@ -325,12 +325,12 @@ struct ClearPanel: View {
                 if compact {
                     VStack(spacing: 4) {
                         Image(systemName: "xmark.circle.fill").font(.system(size: 16))
-                        Text("Clear all").font(Signal.sans(11, .bold)).textCase(.uppercase)
+                        Text(L10n.t("Clear all")).font(Signal.sans(11, .bold)).textCase(.uppercase)
                     }
                 } else {
                     HStack(spacing: 8) {
                         Image(systemName: "xmark.circle.fill").font(.system(size: 13))
-                        Text("Clear all").font(Signal.sans(12, .bold)).textCase(.uppercase)
+                        Text(L10n.t("Clear all")).font(Signal.sans(12, .bold)).textCase(.uppercase)
                     }
                 }
             }
@@ -341,8 +341,8 @@ struct ClearPanel: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Clear every layer on every screen")
-        .slideCommand(SlideCommand(title: "Clear all", actions: [.clearAll]))
+        .help(L10n.t("Clear every layer on every screen"))
+        .slideCommand(SlideCommand(title: L10n.t("Clear all"), actions: [.clearAll]))
     }
 
     private var anythingLive: Bool {
@@ -388,7 +388,7 @@ struct OperatorPanel: View {
     /// The macros in the order the operator sees them: each collection, then "More" (and any macro in
     /// no collection) last. The number keys follow this order.
     static func sections(_ s: ShowConfig) -> [Section] {
-        if s.macroCollections.isEmpty { return s.macros.isEmpty ? [] : [Section(name: "Macros", macros: s.macros)] }
+        if s.macroCollections.isEmpty { return s.macros.isEmpty ? [] : [Section(name: L10n.t("Macros"), macros: s.macros)] }
         let find = { (id: UUID) in s.macros.first { $0.id == id } }
         var out = s.macroCollections.filter { $0.name.lowercased() != "more" }
             .map { Section(name: $0.name, macros: $0.items.compactMap(find)) }.filter { !$0.macros.isEmpty }
@@ -398,7 +398,7 @@ struct OperatorPanel: View {
         var seen = Set<UUID>()
         out = out.map { Section(name: $0.name, macros: $0.macros.filter { seen.insert($0.id).inserted }) }
         let rest = more.filter { seen.insert($0.id).inserted }
-        if !rest.isEmpty { out.append(Section(name: "More", macros: rest)) }
+        if !rest.isEmpty { out.append(Section(name: L10n.t("More"), macros: rest)) }
         return out
     }
 
@@ -426,7 +426,7 @@ struct OperatorPanel: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: listView ? 10 : 14) {
                     if store.show.macros.isEmpty {
-                        Text("No macros yet. Switch to Edit mode, or ask Claude to build them.")
+                        Text(L10n.t("No macros yet. Switch to Edit mode, or ask Claude to build them."))
                             .font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle).padding(.top, 8)
                     } else if shown.isEmpty {
                         Text("No macro matches “\(query)”.").font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle).padding(.top, 8)
@@ -471,17 +471,17 @@ struct OperatorPanel: View {
         HStack(spacing: 8) {
             HStack(spacing: 5) {
                 Image(systemName: "magnifyingglass").font(.system(size: 10)).foregroundStyle(Signal.inkSubtle)
-                TextField("Find macro", text: $query).textFieldStyle(.plain).font(Signal.sans(12))
+                TextField(L10n.t("Find macro"), text: $query).textFieldStyle(.plain).font(Signal.sans(12))
                 if !query.isEmpty {
                     Button { query = "" } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 10)) }
-                        .buttonStyle(.plain).foregroundStyle(Signal.inkSubtle).help("Clear the search")
+                        .buttonStyle(.plain).foregroundStyle(Signal.inkSubtle).help(L10n.t("Clear the search"))
                 }
             }
             .padding(.horizontal, 8).frame(height: 26)
             .background(RoundedRectangle(cornerRadius: Signal.rSM).fill(Signal.surfaceRaised.opacity(0.6)))
             Picker("", selection: $listView) {
-                Image(systemName: "square.grid.2x2").tag(false).help("Big buttons")
-                Image(systemName: "list.bullet").tag(true).help("List")
+                Image(systemName: "square.grid.2x2").tag(false).help(L10n.t("Big buttons"))
+                Image(systemName: "list.bullet").tag(true).help(L10n.t("List"))
             }
             .pickerStyle(.segmented).labelsHidden().frame(width: 72)
         }
@@ -603,21 +603,21 @@ struct MacroTile: View {
         .overlay(alignment: .topTrailing) {
             if hovering {
                 Button(action: edit) { Image(systemName: "pencil").font(.system(size: 10, weight: .semibold)) }
-                    .buttonStyle(.plain).foregroundStyle(Signal.inkMuted).padding(6).help("Edit this macro")
+                    .buttonStyle(.plain).foregroundStyle(Signal.inkMuted).padding(6).help(L10n.t("Edit this macro"))
             }
         }
         .onHover { hovering = $0 }
         .help(last ? "Ran last. " + Self.summary(macro) : Self.summary(macro))
         .contextMenu {
-            Button("Run") { Live.shared.perform(.macro(macro.id)) }
-            Button("Edit…", action: edit)
+            Button(L10n.t("Run")) { Live.shared.perform(.macro(macro.id)) }
+            Button(L10n.t("Edit…"), action: edit)
             CollectionMembership(path: collectionPath, itemID: macro.id)
-            Button("Duplicate") {
+            Button(L10n.t("Duplicate")) {
                 var c = macro; c.id = UUID(); c.name = macro.name + " copy"
                 store.editShow { $0.macros.append(c) }
             }
             Divider()
-            Button("Delete", role: .destructive) {
+            Button(L10n.t("Delete"), role: .destructive) {
                 store.editShow { s in
                     s.macros.removeAll { $0.id == macro.id }
                     for i in s.macroCollections.indices { s.macroCollections[i].items.removeAll { $0 == macro.id } }
@@ -677,12 +677,12 @@ struct MacroEditorSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             if let m = binding {
                 HStack {
-                    TextField("Name", text: m.name).textFieldStyle(.roundedBorder).font(Signal.sans(15, .semibold)).frame(maxWidth: 320)
-                    ColorPicker("Color", selection: Binding(get: { m.wrappedValue.color.color }, set: { m.wrappedValue.color = RGBA($0) }))
+                    TextField(L10n.t("Name"), text: m.name).textFieldStyle(.roundedBorder).font(Signal.sans(15, .semibold)).frame(maxWidth: 320)
+                    ColorPicker(L10n.t("Color"), selection: Binding(get: { m.wrappedValue.color.color }, set: { m.wrappedValue.color = RGBA($0) }))
                     Spacer()
-                    Button("Run it now") { Live.shared.perform(.macro(macroID)) }
+                    Button(L10n.t("Run it now")) { Live.shared.perform(.macro(macroID)) }
                 }
-                Text("It runs these in order. Add one with Add action, or drag a timer, overlay, message, look or command here from the panel.")
+                Text(L10n.t("It runs these in order. Add one with Add action, or drag a timer, overlay, message, look or command here from the panel."))
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                 ScrollView {
                     ActionListEditor(actions: m.actions).padding(.vertical, 4)
@@ -698,11 +698,11 @@ struct MacroEditorSheet: View {
                     return !items.isEmpty
                 } isTargeted: { targeted = $0 }
             } else {
-                Text("That macro was deleted.")
+                Text(L10n.t("That macro was deleted."))
             }
             HStack {
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button(L10n.t("Done")) { dismiss() }.keyboardShortcut(.defaultAction)
             }
         }
         .padding(20).frame(width: 640, height: 520)
@@ -714,13 +714,13 @@ struct ModesEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Looks").font(Signal.sans(18, .bold))
-            Text("A look is one switch for every screen at once. For each screen it says which layers show and, if you like, a theme that redraws the words (a lower third on the stream). Typical: Pre-service shows announcements and walk-in media; Service shows everything in the room and only the words on the stream; Lyrics only hides the media.")
+            Text(L10n.t("Looks")).font(Signal.sans(18, .bold))
+            Text(L10n.t("A look is one switch for every screen at once. For each screen it says which layers show and, if you like, a theme that redraws the words (a lower third on the stream). Typical: Pre-service shows announcements and walk-in media; Service shows everything in the room and only the words on the stream; Lyrics only hides the media."))
                 .font(Signal.sans(12)).foregroundStyle(Signal.inkMuted).fixedSize(horizontal: false, vertical: true)
-            Text("Layers, bottom to top: Media (backgrounds, video, cameras), Slide (the words), Announcements, Overlays (logos, bugs), Messages (nursery calls and the like).")
+            Text(L10n.t("Layers, bottom to top: Media (backgrounds, video, cameras), Slide (the words), Announcements, Overlays (logos, bugs), Messages (nursery calls and the like)."))
                 .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).fixedSize(horizontal: false, vertical: true)
             LooksSettings()
-            HStack { Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }
+            HStack { Spacer(); Button(L10n.t("Done")) { dismiss() }.keyboardShortcut(.defaultAction) }
         }
         .padding(20).frame(width: 940, height: 600)
     }
@@ -732,15 +732,15 @@ struct StageTool: View {
     @State private var text = ""
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Stage message").font(Brand.font(12, .semibold))
-            TextField("Message to the stage", text: $text, axis: .vertical)
+            Text(L10n.t("Stage message")).font(Brand.font(12, .semibold))
+            TextField(L10n.t("Message to the stage"), text: $text, axis: .vertical)
                 .textFieldStyle(.roundedBorder).lineLimit(2...4)
                 .onSubmit { live.perform(.stageMessage(text)) }
             HStack {
-                PillButton(title: "Send", active: live.stageMessage != nil) { live.perform(.stageMessage(text)) }
-                    .help("Show this message on the stage screens")
-                PillButton(title: "Hide") { live.perform(.hideStageMessage) }
-                    .help("Take the message off the stage screens")
+                PillButton(title: L10n.t("Send"), active: live.stageMessage != nil) { live.perform(.stageMessage(text)) }
+                    .help(L10n.t("Show this message on the stage screens"))
+                PillButton(title: L10n.t("Hide")) { live.perform(.hideStageMessage) }
+                    .help(L10n.t("Take the message off the stage screens"))
             }
             ForEach(["Wrap it up", "Two minutes", "Go to chorus", "Stretch", "Watch me"], id: \.self) { q in
                 Button(q) { text = q; live.perform(.stageMessage(q)) }.buttonStyle(.link).font(Brand.font(12))
