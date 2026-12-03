@@ -143,7 +143,7 @@ struct ControlSettingsView: View {
     // MARK: Playback and Director
 
     private var playback: some View {
-        SettingsCard(title: L10n.t("Playback and Churchfront Tracks"), subtitle: L10n.t("Churchfront Sync: a playback app (Churchfront Tracks) tells Churchfront Screens the song and where it is, and the slides follow.")) {
+        SettingsCard(title: "Playback and Churchfront Tracks", subtitle: "Churchfront Sync: a playback app (Churchfront Tracks) tells \(AppIdentity.name) the song and where it is, and the slides follow.") {
             port("Churchfront Sync", \.syncEnabled, \.syncPort)
             Toggle(L10n.t("Slides follow the tracks"), isOn: bind(\.followPlayback)).toggleStyle(.switch).controlSize(.small)
             Toggle(L10n.t("Services follow Churchfront Tracks' setlists"), isOn: bind(\.syncServicesWithDirector)).toggleStyle(.switch).controlSize(.small)

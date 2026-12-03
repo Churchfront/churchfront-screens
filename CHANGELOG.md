@@ -9,6 +9,8 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 - Language: the app's labels and help text can be German. Settings, General, Language picks English, Deutsch or
   the macOS language. Text comes from `Resources/Locales/<code>.json`, keyed by the English text, so another language is
   one more file.
+### Changed
+- Share the application name across the operator window, remote, connector and output labels.
 
 ## 0.2.0 - 2026-12-01
 

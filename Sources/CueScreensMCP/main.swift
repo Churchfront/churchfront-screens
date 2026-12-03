@@ -6,6 +6,7 @@
 // starting the app first if it is not open. It holds no state of its own.
 import Foundation
 import AppKit
+import ScreensIdentity
 
 let supportedVersions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
 let bundleID = "com.churchfront.cuescreens"
@@ -45,7 +46,7 @@ struct Bridge {
     /// The bridge, opening CueScreens and waiting for it when needed.
     static func connect() -> Bridge? {
         if let b = read(), b.ping() { return b }
-        log("opening Churchfront Screens")
+        log("opening \(AppIdentity.name)")
         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
             let cfg = NSWorkspace.OpenConfiguration()
             cfg.activates = false
@@ -53,7 +54,7 @@ struct Bridge {
             NSWorkspace.shared.openApplication(at: url, configuration: cfg) { _, _ in sem.signal() }
             _ = sem.wait(timeout: .now() + 10)
         } else {
-            log("Churchfront Screens is not installed")
+            log("\(AppIdentity.name) is not installed")
             return nil
         }
         for _ in 0..<40 {
@@ -110,7 +111,7 @@ func live() -> Bridge? {
     return bridge
 }
 
-let unavailable = "Churchfront Screens is not running and could not be opened on this Mac. Open Churchfront Screens, then try again."
+let unavailable = "\(AppIdentity.name) is not running and could not be opened on this Mac. Open \(AppIdentity.name), then try again."
 
 // MARK: The loop
 
@@ -151,7 +152,7 @@ while let line = readLine(strippingNewline: true) {
             let r = try b.request(["op": "call", "name": name, "input": args])
             reply(id, ["content": [["type": "text", "text": r["text"] as? String ?? ""]], "isError": r["isError"] as? Bool ?? false])
         } catch {
-            reply(id, ["content": [["type": "text", "text": "Churchfront Screens did not answer: \(error.localizedDescription)"]], "isError": true])
+            reply(id, ["content": [["type": "text", "text": "\(AppIdentity.name) did not answer: \(error.localizedDescription)"]], "isError": true])
         }
     case "resources/list": reply(id, ["resources": []])
     case "prompts/list": reply(id, ["prompts": []])

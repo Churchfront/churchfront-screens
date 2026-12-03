@@ -299,8 +299,8 @@ struct ScreenSetupView: View {
                 }
             }
             if !deckLink.builtWithSDK {
-                Notice(tone: .neutral, title: L10n.t("Blackmagic output is not set up on this Mac"),
-                       text: L10n.t("Install Blackmagic Desktop Video, and build Churchfront Screens with the Desktop Video SDK (see Vendor/DeckLinkSDK/README.md). Then DeckLink and UltraStudio outputs appear here."))
+                Notice(tone: .neutral, title: "Blackmagic output is not set up on this Mac",
+                       text: "Install Blackmagic Desktop Video, and build \(AppIdentity.name) with the Desktop Video SDK (see Vendor/DeckLinkSDK/README.md). Then DeckLink and UltraStudio outputs appear here.")
             } else if deckLink.devices.isEmpty {
                 Notice(tone: .neutral, title: L10n.t("No Blackmagic devices found"),
                        text: L10n.t("Connect a DeckLink or UltraStudio and make sure Desktop Video sees it. ") + (deckLink.lastError ?? ""))
@@ -412,10 +412,10 @@ struct ScreenSetupView: View {
     private func assign(_ screenID: UUID, to d: DisplayInfo) {
         if d.id == OutputWindows.operatorDisplay?.id {
             let a = NSAlert()
-            a.messageText = L10n.t("Use the screen you're working on?")
-            a.informativeText = "\(d.name) is where Churchfront Screens is open. The output will cover it. Press Command 1 at any time to hide every output."
-            a.addButton(withTitle: L10n.t("Use this display"))
-            a.addButton(withTitle: L10n.t("Cancel"))
+            a.messageText = "Use the screen you're working on?"
+            a.informativeText = "\(d.name) is where \(AppIdentity.name) is open. The output will cover it. Press Command 1 at any time to hide every output."
+            a.addButton(withTitle: "Use this display")
+            a.addButton(withTitle: "Cancel")
             guard a.runModal() == .alertFirstButtonReturn else { return }
         }
         // One screen per display: whatever was there moves off.

@@ -71,7 +71,7 @@ struct SettingsView: View {
         }
         .font(Brand.font(13))
         .background(Signal.bg)
-        .background(WindowTitle(title: L10n.t("Churchfront Screens Settings"), tick: page.rawValue))
+        .background(WindowTitle(title: "\(AppIdentity.name) Settings", tick: page.rawValue))
     }
 
     private var sidebar: some View {
@@ -203,7 +203,7 @@ struct AudioSettings: View {
                 Toggle(L10n.t("Follow the guide track"), isOn: Binding(get: { c.guideEnabled }, set: { v in editGuide { $0.guideEnabled = v } }))
                     .toggleStyle(.switch).controlSize(.small)
             }
-            Text(L10n.t("A track app's guide (cue) output, routed into this Mac. Churchfront Screens hears the section calls and puts up each section of the open song. When a section starts is set in Automation and Control."))
+            Text("A track app's guide (cue) output, routed into this Mac. \(AppIdentity.name) hears the section calls and puts up each section of the open song. When a section starts is set in Automation and Control.")
                 .font(Signal.bodySm).foregroundStyle(Signal.inkSubtle).fixedSize(horizontal: false, vertical: true)
             row("Input") {
                 Picker("", selection: Binding(get: { c.guideDevice }, set: { v in editGuide { $0.guideDevice = v } })) {
@@ -268,7 +268,7 @@ struct AudioSettings: View {
                 Toggle(L10n.t("Follow the singer"), isOn: Binding(get: { c.vocalEnabled }, set: { v in edit { $0.vocalEnabled = v } }))
                     .toggleStyle(.switch).controlSize(.small)
             }
-            Text(L10n.t("An isolated vocal mic (lead vocal, before effects), routed into this Mac. When a song is up, Churchfront Screens hears where the singer is and puts up the next slide as they reach the end of this one; before a blank or instrumental slide it waits until the singing stops. Clicking a slide always wins. Speech recognition runs on this Mac."))
+            Text("An isolated vocal mic (lead vocal, before effects), routed into this Mac. When a song is up, \(AppIdentity.name) hears where the singer is and puts up the next slide as they reach the end of this one; before a blank or instrumental slide it waits until the singing stops. Clicking a slide always wins. Speech recognition runs on this Mac.")
                 .font(Signal.bodySm).foregroundStyle(Signal.inkSubtle).fixedSize(horizontal: false, vertical: true)
             row("Input") {
                 Picker("", selection: Binding(get: { c.vocalDevice }, set: { v in edit { $0.vocalDevice = v } })) {
@@ -1043,11 +1043,11 @@ struct PraiseChartsSettings: View {
 /// Trademark notices, shown in Settings, General.
 enum Notices {
     static let text = """
-        Churchfront Screens is an independent project by Churchfront. It isn't affiliated with, endorsed by or sponsored by \
-        Renewed Vision. ProPresenter is a registered trademark of Renewed Vision, LLC; Churchfront Screens reads its files \
+        \(AppIdentity.name) is an independent project by Churchfront. It isn't affiliated with, endorsed by or sponsored by \
+        Renewed Vision. ProPresenter is a registered trademark of Renewed Vision, LLC; \(AppIdentity.name) reads its files \
         only so churches can bring their own songs over. NDI is a registered trademark of Vizrt NDI AB. Planning Center, \
         PraiseCharts, MultiTracks, SongSelect and CCLI, YouTube, Facebook, Resi and Blackmagic Design are trademarks of their owners, \
-        named here only to say what Churchfront Screens works with. The King James Version text is in the public domain \
+        named here only to say what \(AppIdentity.name) works with. The King James Version text is in the public domain \
         in most countries; in the United Kingdom the Crown holds rights in it.
         """
 }
