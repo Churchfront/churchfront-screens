@@ -5,6 +5,9 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+### Fixed
+- Prevent a crash when deleting an item from the stage layout editor.
+
 ## 0.2.0 - 2026-12-01
 
 ### Added

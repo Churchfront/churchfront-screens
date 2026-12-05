@@ -79,6 +79,20 @@ enum DesignSelfTest {
             r["stage"] = "no stage screen in this library"
         }
 
+        // Inspector fields can outlive the selected item while SwiftUI removes the inspector.
+        let first = StageItem(kind: .clock, box: .safe, size: 72)
+        let second = StageItem(kind: .timer, box: .safe, size: 48)
+        var stageLayout = StageLayout(name: "Inspector test", items: [first, second])
+        let layoutBinding = Binding(get: { stageLayout }, set: { stageLayout = $0 })
+        let field = StageLayoutEditor.itemBinding(for: first, in: layoutBinding).size
+        stageLayout.items.swapAt(0, 1)
+        field.wrappedValue = 90
+        r["stage_inspector_follows_item_after_reorder"] = stageLayout.items.map(\.size) == [48, 90]
+        stageLayout.items.removeLast()
+        let valueAfterDelete = field.wrappedValue
+        field.wrappedValue = 110
+        r["stage_inspector_binding_survives_delete"] = valueAfterDelete == first.size && stageLayout.items == [second]
+
         // Pictures.
         func capture(_ view: some View, _ size: CGSize, _ name: String) async {
             let w = NSWindow(contentRect: NSRect(origin: CGPoint(x: 60, y: 60), size: size), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
