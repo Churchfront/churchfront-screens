@@ -41,6 +41,7 @@ enum BugfixSelfTest {
             editModeChanges(check)
             await securityGuards(check)
             await compatibility(check)
+            operatorDisplaySpared(check)
             r["failed"] = r.filter { ($0.value as? Bool) == false }.map(\.key).sorted()
             Store.shared.saveNow()
             if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]) {
@@ -933,6 +934,17 @@ enum BugfixSelfTest {
     /// The MIDI note map, the presentation API compatibility port and ProPresenter follow's parsing (
     /// Brought to the public app), with their safety: all off in a new library, the API port answers
     /// only its own paths and refuses web pages, and Claude can't switch the port on.
+    /// Outputs that would cover every connected display leave the operator theirs (a laptop opened
+    /// without its other displays, with Stage saved for its own screen); asking for it covers it.
+    private static func operatorDisplaySpared(_ check: (String, Bool) -> Void) {
+        let spare = OutputWindows.spareDisplay
+        check("operator.laptopAloneKept", spare(["laptop"], ["laptop"], "laptop", false) == "laptop")
+        check("operator.allCoveredKeepsTheirs", spare(["laptop", "tv"], ["laptop", "tv"], "tv", false) == "tv")
+        check("operator.freeDisplayLeftAlone", spare(["laptop"], ["laptop", "tv"], "tv", false) == nil)
+        check("operator.askedToCover", spare(["laptop"], ["laptop"], "laptop", true) == nil)
+        check("operator.noOutputs", spare([], ["laptop"], "laptop", false) == nil)
+    }
+
     private static func compatibility(_ check: (String, Bool) -> Void) async {
         let store = Store.shared, live = Live.shared
         let fresh = ControlSettings()
