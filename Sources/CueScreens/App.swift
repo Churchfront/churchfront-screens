@@ -364,7 +364,7 @@ struct CueScreensCommands: Commands {
                 OutputWindows.shared.sync()
             }
             .keyboardShortcut("1", modifiers: [.command])
-            Button("Reopen Output Windows") { OutputWindows.shared.sync(force: true) }
+            Button("Reopen Output Windows") { OutputWindows.shared.coverOperator = true; OutputWindows.shared.sync(force: true) }
             Button("Identify Displays") { OutputWindows.shared.identify() }
         }
         CommandMenu("Live") {
