@@ -1,14 +1,24 @@
 // cuescreens-mcp: the Claude connector for Churchfront Screens (named "churchfront-screens" in Claude).
 //
 // The Claude app starts this over stdio (MCP, newline-delimited JSON-RPC 2.0).
-// It forwards every tool call to the running CueScreens through the
-// local bridge described in ~/Library/Application Support/CueScreens/bridge.json,
-// starting the app first if it is not open. It holds no state of its own.
+// It forwards every tool call to the running app through the local bridge
+// described in ~/Library/Application Support/CueScreens/bridge.json. It holds no
+// tools of its own: the list comes from the app.
+//
+// Listing tools never opens the app. The Claude app starts this connector at
+// launch and for every new chat or session, so opening the app here made it
+// appear on its own. The list comes from the running app (saved each time), or
+// from the copy saved the last time the app answered. Only a tool call opens the
+// app, and so does the very first list on a Mac that has never saved one.
+//
+// Testing: CUESCREENS_BRIDGE=/path/bridge.json points it at a test bridge, keeps
+// the saved list beside that file, and never opens the app.
 import Foundation
 import AppKit
 
 let supportedVersions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
 let bundleID = "com.churchfront.cuescreens"
+let env = ProcessInfo.processInfo.environment
 
 func log(_ s: String) { FileHandle.standardError.write(Data("cuescreens-mcp: \(s)\n".utf8)) }
 
@@ -23,28 +33,43 @@ func fail(_ id: Any, _ code: Int, _ message: String) {
     send(["jsonrpc": "2.0", "id": id, "error": ["code": code, "message": message]])
 }
 
+// MARK: Where things are
+
+let supportDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    .appendingPathComponent("CueScreens", isDirectory: true)
+
+/// A test bridge: never opens or talks to the operator's copy of the app.
+let testBridge: URL? = {
+    guard let b = env["CUESCREENS_BRIDGE"], !b.isEmpty else { return nil }
+    return URL(fileURLWithPath: (b as NSString).expandingTildeInPath)
+}()
+let bridgeFile = testBridge ?? supportDir.appendingPathComponent("bridge.json")
+let toolCache = (testBridge?.deletingLastPathComponent() ?? supportDir).appendingPathComponent("connector-tools.json")
+
 // MARK: The bridge
 
 struct Bridge {
     var port: UInt16
     var token: String
 
-    static var infoFile: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("CueScreens/bridge.json")
-    }
-
     static func read() -> Bridge? {
-        guard let d = try? Data(contentsOf: infoFile),
+        guard let d = try? Data(contentsOf: bridgeFile),
               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
               let p = o["port"] as? Int, let t = o["token"] as? String else { return nil }
         if let pid = o["pid"] as? Int32, kill(pid, 0) != 0 { return nil }   // left over from a closed app
         return Bridge(port: UInt16(p), token: t)
     }
 
-    /// The bridge, opening CueScreens and waiting for it when needed.
-    static func connect() -> Bridge? {
+    /// The running app's bridge, without opening anything.
+    static func running() -> Bridge? {
         if let b = read(), b.ping() { return b }
+        return nil
+    }
+
+    /// The bridge, opening the app and waiting for it when needed.
+    static func connect() -> Bridge? {
+        if let b = running() { return b }
+        if testBridge != nil { log("test bridge not running; not opening the app"); return nil }
         log("opening Churchfront Screens")
         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
             let cfg = NSWorkspace.OpenConfiguration()
@@ -57,7 +82,7 @@ struct Bridge {
             return nil
         }
         for _ in 0..<40 {
-            if let b = read(), b.ping() { return b }
+            if let b = running() { return b }
             Thread.sleep(forTimeInterval: 0.5)
         }
         return nil
@@ -104,13 +129,35 @@ struct Bridge {
 }
 
 var bridge: Bridge?
-func live() -> Bridge? {
+func live(open: Bool) -> Bridge? {
     if let b = bridge, b.ping() { return b }
-    bridge = Bridge.connect()
+    bridge = open ? Bridge.connect() : Bridge.running()
     return bridge
 }
 
-let unavailable = "Churchfront Screens is not running and could not be opened on this Mac. Open Churchfront Screens, then try again."
+/// The tool list and instructions: from the running app (saved for next time), else the saved copy,
+/// else (first list ever on this Mac) from the app, opened for it.
+func toolList() -> [String: Any]? {
+    func fetch(_ b: Bridge) -> [String: Any]? {
+        guard let list = try? b.request(["op": "list"]), let tools = list["tools"] as? [[String: Any]] else { return nil }
+        var saved: [String: Any] = ["tools": tools]
+        if let ins = list["instructions"] as? String { saved["instructions"] = ins }
+        if let d = try? JSONSerialization.data(withJSONObject: saved) {
+            try? FileManager.default.createDirectory(at: toolCache.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? d.write(to: toolCache, options: .atomic)
+        }
+        return saved
+    }
+    if let b = live(open: false), let l = fetch(b) { return l }
+    if let d = try? Data(contentsOf: toolCache),
+       let l = try? JSONSerialization.jsonObject(with: d) as? [String: Any], l["tools"] is [[String: Any]] { return l }
+    if let b = live(open: true) { return fetch(b) }
+    return nil
+}
+
+let unavailable = testBridge != nil
+    ? "The test bridge is not running (\(bridgeFile.path))."
+    : "Churchfront Screens is not running and could not be opened on this Mac. Open Churchfront Screens, then try again."
 
 // MARK: The loop
 
@@ -129,22 +176,16 @@ while let line = readLine(strippingNewline: true) {
             "capabilities": ["tools": ["listChanged": false]],
             "serverInfo": ["name": "churchfront-screens", "version": "0.1.0"],
         ]
-        if let b = live(), let list = try? b.request(["op": "list"]), let ins = list["instructions"] as? String {
-            result["instructions"] = ins
-        }
+        if let ins = toolList()?["instructions"] as? String { result["instructions"] = ins }
         reply(id, result)
     case "ping":
         reply(id, [:])
     case "tools/list":
-        if let b = live(), let list = try? b.request(["op": "list"]), let tools = list["tools"] as? [[String: Any]] {
-            reply(id, ["tools": tools])
-        } else {
-            reply(id, ["tools": []])
-        }
+        reply(id, ["tools": toolList()?["tools"] as? [[String: Any]] ?? []])
     case "tools/call":
         let name = params["name"] as? String ?? ""
         let args = params["arguments"] as? [String: Any] ?? [:]
-        guard let b = live() else {
+        guard let b = live(open: true) else {
             reply(id, ["content": [["type": "text", "text": unavailable]], "isError": true]); continue
         }
         do {

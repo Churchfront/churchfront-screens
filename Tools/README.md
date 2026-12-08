@@ -17,6 +17,7 @@ Helpers for working on the app. None of them is part of a build.
 | Script | What it does |
 |---|---|
 | `bridge.py` | Calls a connector tool in the running app through its local bridge. |
+| `connector_test.py <cuescreens-mcp>` | Checks that the Claude connector lists tools without opening the app, against a test bridge. |
 | `playback_sim.py` | A stand-in playback app that drives the app through Churchfront Sync. |
 | `pco_mock.py` | A stand-in Planning Center Services API for testing the import. |
 | `midi_sections_test.swift` | Headless test for MIDI section markers and MIDI clock. |

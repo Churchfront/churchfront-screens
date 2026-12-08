@@ -5,6 +5,13 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+### Fixed
+- The Claude connector no longer opens the app on its own. Claude starts the connector at launch and for every new
+  chat or session, and the connector used to open the app each time to read its tool list, so the app appeared
+  without anyone asking. It now lists tools from the running app, or from a copy it saves each time the app answers
+  (`connector-tools.json` beside `bridge.json`). Only a tool call opens the app, and so does the first list on a Mac
+  that has never saved one. To go back, reinstall the 0.2.0 connector. `Tools/dev/connector_test.py` checks it.
+
 ## 0.2.0 - 2026-12-01
 
 ### Added
