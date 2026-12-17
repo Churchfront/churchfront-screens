@@ -3,7 +3,14 @@
 // The Claude app starts this over stdio (MCP, newline-delimited JSON-RPC 2.0).
 // It forwards every tool call to the running CueScreens through the
 // local bridge described in ~/Library/Application Support/CueScreens/bridge.json,
-// starting the app first if it is not open. It holds no state of its own.
+// starting the app first if it is not open.
+//
+// Claude starts this server for every new chat and asks for its tools right
+// away, so answering that must not open the app: the tool list and
+// instructions come from the running app when it is open, otherwise from the
+// copy saved last time (connector-cache.json beside bridge.json). Only a tool
+// call opens CueScreens, and the list itself opens it only once, on a Mac
+// that has never had a copy saved.
 import Foundation
 import AppKit
 
@@ -42,9 +49,15 @@ struct Bridge {
         return Bridge(port: UInt16(p), token: t)
     }
 
+    /// The bridge of a CueScreens that is already open, never opening it.
+    static func existing() -> Bridge? {
+        if let b = read(), b.ping() { return b }
+        return nil
+    }
+
     /// The bridge, opening CueScreens and waiting for it when needed.
     static func connect() -> Bridge? {
-        if let b = read(), b.ping() { return b }
+        if let b = existing() { return b }
         log("opening Churchfront Screens")
         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
             let cfg = NSWorkspace.OpenConfiguration()
@@ -110,6 +123,40 @@ func live() -> Bridge? {
     return bridge
 }
 
+/// Instructions and tool definitions, saved each time the app answers so a
+/// new chat can list the tools while CueScreens is closed.
+enum Catalog {
+    static var file: URL {
+        Bridge.infoFile.deletingLastPathComponent().appendingPathComponent("connector-cache.json")
+    }
+
+    static func fetch(_ b: Bridge) -> [String: Any]? {
+        guard let list = try? b.request(["op": "list"]), list["tools"] is [[String: Any]] else { return nil }
+        var keep: [String: Any] = ["tools": list["tools"]!]
+        if let ins = list["instructions"] as? String { keep["instructions"] = ins }
+        if let d = try? JSONSerialization.data(withJSONObject: keep) {
+            try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? d.write(to: file, options: .atomic)
+        }
+        return keep
+    }
+
+    static func saved() -> [String: Any]? {
+        guard let d = try? Data(contentsOf: file),
+              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              o["tools"] is [[String: Any]] else { return nil }
+        return o
+    }
+
+    /// From the open app, else the saved copy, else (first run only) by opening the app.
+    static func current() -> [String: Any]? {
+        if let b = bridge ?? Bridge.existing(), let c = fetch(b) { bridge = b; return c }
+        if let c = saved() { return c }
+        if let b = live() { return fetch(b) }
+        return nil
+    }
+}
+
 let unavailable = "Churchfront Screens is not running and could not be opened on this Mac. Open Churchfront Screens, then try again."
 
 // MARK: The loop
@@ -127,20 +174,16 @@ while let line = readLine(strippingNewline: true) {
         var result: [String: Any] = [
             "protocolVersion": version,
             "capabilities": ["tools": ["listChanged": false]],
-            "serverInfo": ["name": "churchfront-screens", "version": "0.1.0"],
+            "serverInfo": ["name": "churchfront-screens", "version": "0.2.1"],
         ]
-        if let b = live(), let list = try? b.request(["op": "list"]), let ins = list["instructions"] as? String {
+        if let ins = Catalog.current()?["instructions"] as? String {
             result["instructions"] = ins
         }
         reply(id, result)
     case "ping":
         reply(id, [:])
     case "tools/list":
-        if let b = live(), let list = try? b.request(["op": "list"]), let tools = list["tools"] as? [[String: Any]] {
-            reply(id, ["tools": tools])
-        } else {
-            reply(id, ["tools": []])
-        }
+        reply(id, ["tools": Catalog.current()?["tools"] as? [[String: Any]] ?? []])
     case "tools/call":
         let name = params["name"] as? String ?? ""
         let args = params["arguments"] as? [String: Any] ?? [:]
