@@ -41,6 +41,7 @@ enum BugfixSelfTest {
             editModeChanges(check)
             await securityGuards(check)
             await compatibility(check)
+            await playlistTemplates(check)
             r["failed"] = r.filter { ($0.value as? Bool) == false }.map(\.key).sorted()
             Store.shared.saveNow()
             if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]) {
@@ -645,6 +646,81 @@ enum BugfixSelfTest {
 
     // Renaming a presentation by its name (double-click in the library or the slide grid's title).
     /// Who set up a slide's cues and a macro's steps, the Changes list, and taking back one older change.
+    // Playlist templates: a new service starts from the church's usual one, and the songs go in its Worship
+    // section. With CUESCREENS_PCO_BASE (Tools/dev/pco_mock.py) the Planning Center import is checked too.
+    private static func playlistTemplates(_ check: (String, Bool) -> Void) async {
+        let store = Store.shared
+        let songA = Presentation(name: "Template Test Song A", kind: .song, groups: [SlideGroup(name: "V", color: .white, slides: [.text("a")])])
+        let songB = Presentation(name: "Template Test Song B", kind: .song, groups: [SlideGroup(name: "V", color: .white, slides: [.text("b")])])
+        Store.withTestActing { store.update(songA); store.update(songB) }
+        func header(_ t: String) -> PlaylistItem { PlaylistItem(kind: .header(t)) }
+        let template = Playlist(name: "Sunday Template", date: Date(), items: [
+            header("Welcome"), PlaylistItem(kind: .placeholder("Countdown")),
+            header("Worship"), PlaylistItem(kind: .placeholder("Song slot")),
+            header("Message"), PlaylistItem(kind: .placeholder("Sermon"))])
+        store.editShow { $0.playlists.append(template) }
+        func kinds(_ items: [PlaylistItem]) -> [PlaylistItemKind] { items.map(\.kind) }
+        let songs = [PlaylistItem(kind: .presentation(songA.id)), PlaylistItem(kind: .presentation(songB.id))]
+
+        let filled = PlaylistTemplates.fillWorship(template.items, with: songs)
+        check("tpl.fill.inWorship", kinds(filled) == [.header("Welcome"), .placeholder("Countdown"), .header("Worship"),
+              .presentation(songA.id), .presentation(songB.id), .header("Message"), .placeholder("Sermon")])
+        let noWorship = PlaylistTemplates.fillWorship([header("Welcome")], with: songs)
+        check("tpl.fill.addsWorship", kinds(noWorship) == [.header("Welcome"), .header("Worship"), .presentation(songA.id), .presentation(songB.id)])
+
+        PlaylistTemplates.setDefault(template.id)
+        let marked = store.playlist(template.id)
+        check("tpl.default.marks", marked?.isTemplate == true && marked?.date == nil
+              && PlaylistTemplates.defaultTemplate?.id == template.id && PlaylistTemplates.all.contains { $0.id == template.id })
+        check("tpl.notUpcoming", store.currentPlaylist?.id != template.id)
+
+        let count = store.show.playlists.count
+        NewItems.playlist()
+        let fresh = store.show.playlists.last
+        check("tpl.new.fromDefault", store.show.playlists.count == count + 1 && fresh.map { kinds($0.items) } == kinds(template.items)
+              && Set(fresh?.items.map(\.id) ?? []).isDisjoint(with: template.items.map(\.id)) && fresh?.date != nil && fresh?.isTemplate == nil)
+        NewItems.playlist(template: nil)
+        check("tpl.new.empty", store.show.playlists.last?.items.isEmpty == true)
+
+        let viaTool = await AssistantTools.run("create_playlist", ["name": "Template Tool Test", "items": [["presentation": songA.name]]], confirm: { _ in true })
+        let made = store.show.playlists.first { $0.name == "Template Tool Test" }
+        check("tpl.tool.default", !viaTool.isError && made.map { kinds($0.items) } == kinds(PlaylistTemplates.fillWorship(template.items, with: [songs[0]])))
+        _ = await AssistantTools.run("create_playlist", ["name": "Template Tool None", "template": "none", "items": [["presentation": songA.name]]], confirm: { _ in true })
+        check("tpl.tool.none", store.show.playlists.first { $0.name == "Template Tool None" }.map { kinds($0.items) } == [.presentation(songA.id)])
+        let missing = await AssistantTools.run("create_playlist", ["name": "Template Tool Missing", "template": "No Such Template"], confirm: { _ in true })
+        check("tpl.tool.unknown", missing.isError && !store.show.playlists.contains { $0.name == "Template Tool Missing" })
+        let shown = (AssistantTools.showSummary()["playlists"] as? [[String: Any]])?.first { ($0["id"] as? String) == template.id.uuidString }
+        check("tpl.tool.listed", shown?["template"] as? Bool == true && shown?["default_template"] as? Bool == true)
+
+        if ProcessInfo.processInfo.environment["CUESCREENS_PCO_BASE"] != nil {
+            do {
+                let r = try await PlanningCenter.importPlan(serviceType: nil, plan: nil, songsOnly: true, template: nil)
+                let pl = store.show.playlists.first { $0.name == r.playlist }
+                let items = pl.map { kinds($0.items) } ?? []
+                let built = store.presentations.first { $0.name == "Morning Light (Test Song)" }
+                check("tpl.pco.songsInWorship", items.prefix(3) == [.header("Welcome"), .placeholder("Countdown"), .header("Worship")]
+                      && items.contains(.placeholder("Praise")) && built.map { items.contains(.presentation($0.id)) } == true
+                      && items.suffix(2) == [.header("Message"), .placeholder("Sermon")])
+                check("tpl.pco.noOtherItems", !items.contains(.header("Announcements")) && !items.contains(.header("Response")))
+                // The operator adds to the service; a new import changes only the songs.
+                store.editShow { s in if let i = s.playlists.firstIndex(where: { $0.id == pl?.id }) { s.playlists[i].items.append(PlaylistItem(kind: .placeholder("Added here"))) } }
+                _ = try await PlanningCenter.importPlan(serviceType: nil, plan: nil, songsOnly: true, template: "none")
+                let again = store.show.playlists.filter { $0.planningCenterPlanID == "9001" }
+                check("tpl.pco.reimportKeeps", again.count == 1 && again.first?.id == pl?.id
+                      && again.first?.items.last?.kind == .placeholder("Added here") && again.first?.items.first?.kind == .header("Welcome"))
+                _ = try await PlanningCenter.importPlan(serviceType: nil, plan: nil, songsOnly: false, template: nil)
+                let whole = store.show.playlists.first { $0.planningCenterPlanID == "9001" }.map { kinds($0.items) } ?? []
+                check("tpl.pco.wholePlan", whole.contains(.header("Announcements")) && whole.contains(.header("Response"))
+                      && !whole.contains(.placeholder("Countdown")))
+            } catch {
+                check("tpl.pco.import", false)
+            }
+        }
+
+        PlaylistTemplates.setTemplate(template.id, false)
+        check("tpl.unmark.clearsDefault", store.show.defaultPlaylistTemplateID == nil && store.playlist(template.id)?.isTemplate == nil)
+    }
+
     private static func editModeChanges(_ check: (String, Bool) -> Void) {
         let store = Store.shared
         let p = Presentation(name: "Edit Mode Test", kind: .song, groups: [SlideGroup(name: "V", color: .white, slides: [.text("one"), .text("two")])])

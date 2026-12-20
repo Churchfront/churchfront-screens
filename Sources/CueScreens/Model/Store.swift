@@ -236,7 +236,7 @@ final class Store {
         let today = Calendar.current.startOfDay(for: Date())
         let dated = show.playlists.filter { $0.date != nil }
         if let next = dated.filter({ $0.date! >= today }).min(by: { $0.date! < $1.date! }) { return next }
-        return dated.max(by: { $0.date! < $1.date! }) ?? numberedPlaylists.first
+        return dated.max(by: { $0.date! < $1.date! }) ?? numberedPlaylists.first { !PlaylistTemplates.isTemplate($0) } ?? numberedPlaylists.first
     }
     func look(_ id: UUID?) -> Look? { show.looks.first { $0.id == id } }
     var currentLook: Look { look(show.lookID) ?? show.looks.first ?? Look(name: "Default") }

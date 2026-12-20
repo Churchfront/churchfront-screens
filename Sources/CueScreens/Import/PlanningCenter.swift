@@ -1,10 +1,12 @@
 import Foundation
 
 /// Planning Center Services: the church's plan becomes the
-/// playlist. Headers stay headers, songs match the library (or are built from
-/// Planning Center's lyrics and chord chart when the library lacks them), the
-/// plan's key becomes the song's playing key, and the arrangement's sequence
-/// becomes its arrangement.
+/// playlist. Songs match the library (or are built from Planning Center's
+/// lyrics and chord chart when the library lacks them), the plan's key becomes
+/// the song's playing key, and the arrangement's sequence becomes its
+/// arrangement. By default only the songs come over, into the Worship section
+/// of the church's template (PlaylistTemplates); the whole plan, headers and
+/// all, is a setting away.
 ///
 /// Signs in with a Personal Access Token (an application ID and secret the
 /// church makes at api.planningcenteronline.com), kept in the keychain.
@@ -106,10 +108,19 @@ enum PlanningCenter {
 
     struct Result { var playlist: String; var lines: [String] }
 
-    /// The plan (by id, or the next one) as a playlist. A playlist already
-    /// made from this plan is replaced, so pulling again after the worship
-    /// leader edits the plan keeps one copy.
-    static func importPlan(serviceType: String?, plan planID: String?) async throws -> Result {
+    /// The plan (by id, or the next one) as a playlist.
+    ///
+    /// Songs only (the default, Settings): the plan's songs go in the Worship section of the template (by id or
+    /// name, the default template when nil, none for "none"), and the rest of the service comes from the template.
+    /// Otherwise the whole plan is the playlist: headers, songs, and the other items as the library's copy or a
+    /// header.
+    ///
+    /// A playlist already made from this plan is updated in place, so pulling again after the worship leader edits
+    /// the plan keeps one copy. With songs only, just its Worship section changes: what the operator added
+    /// around it stays.
+    static func importPlan(serviceType: String?, plan planID: String?, songsOnly: Bool? = nil, template: String? = nil) async throws -> Result {
+        let songsOnly = songsOnly ?? Store.shared.show.planningCenterSongsOnly
+        let base = songsOnly ? try PlaylistTemplates.find(template) : nil
         let type = try await PlanningCenter.serviceType(serviceType)
         let plans = try await PlanningCenter.plans(type.id)
         guard let plan = planID.flatMap({ p in plans.first { $0.id == p } }) ?? plans.first else {
@@ -123,43 +134,66 @@ enum PlanningCenter {
         let items = rows(obj).sorted { (attrs($0)["sequence"] as? Int ?? 0) < (attrs($1)["sequence"] as? Int ?? 0) }
 
         let store = Store.shared
-        var pl = Playlist(name: type.name + " · " + (plan.dates.isEmpty ? plan.title : plan.dates), date: plan.date)
+        let name = type.name + " · " + (plan.dates.isEmpty ? plan.title : plan.dates)
+        var planItems: [PlaylistItem] = []
         var lines: [String] = []
         for item in items {
             let a = attrs(item)
             let title = (a["title"] as? String ?? "").trimmingCharacters(in: .whitespaces)
             switch a["item_type"] as? String ?? "item" {
-            case "header":
-                pl.items.append(PlaylistItem(kind: .header(title)))
             case "song":
                 let song = relID(item, "song").flatMap { included["Song/\($0)"] } ?? [:]
                 let arr = relID(item, "arrangement").flatMap { included["Arrangement/\($0)"] } ?? [:]
                 let key = relID(item, "key").flatMap { included["Key/\($0)"] } ?? [:]
-                let name = (song["title"] as? String) ?? title
-                let (p, how) = songPresentation(name: name, song: song, arrangement: arr,
+                let songName = (song["title"] as? String) ?? title
+                let (p, how) = songPresentation(name: songName, song: song, arrangement: arr,
                                                 key: (key["name"] as? String) ?? (key["starting_key"] as? String) ?? (a["key_name"] as? String))
                 if let p {
                     var it = PlaylistItem(kind: .presentation(p.id))
                     it.arrangementID = p.arrangementID
-                    pl.items.append(it)
+                    planItems.append(it)
+                } else if songsOnly {
+                    // Its place in the set shows, so the gap is seen before the service.
+                    planItems.append(PlaylistItem(kind: .placeholder(songName)))
                 }
-                lines.append("\(name): \(how)")
+                lines.append("\(songName): \(how)")
+            case _ where songsOnly:
+                continue
+            case "header":
+                planItems.append(PlaylistItem(kind: .header(title)))
             default:
                 // Announcements, the message, the offering: the library's copy when there is one.
                 let want = ChordCharts.loose(title)
                 if let p = store.presentations.first(where: { ChordCharts.loose($0.name) == want }) {
-                    pl.items.append(PlaylistItem(kind: .presentation(p.id)))
+                    planItems.append(PlaylistItem(kind: .presentation(p.id)))
                 } else if !title.isEmpty {
-                    pl.items.append(PlaylistItem(kind: .header(title)))
+                    planItems.append(PlaylistItem(kind: .header(title)))
                 }
             }
         }
-        store.editShow { s in
-            s.playlists.removeAll { $0.name == pl.name }
-            s.playlists.append(pl)
+
+        let existing = store.show.playlists.first { $0.planningCenterPlanID == plan.id }
+            ?? store.show.playlists.first { $0.name == name && !PlaylistTemplates.isTemplate($0) }
+        var pl = existing ?? Playlist(name: name)
+        pl.name = name
+        pl.date = plan.date
+        pl.planningCenterPlanID = plan.id
+        if !songsOnly {
+            pl.items = planItems
+        } else if let existing, existing.items.contains(where: PlaylistTemplates.isWorshipHeader) {
+            pl.items = PlaylistTemplates.fillWorship(existing.items, with: planItems)
+            lines.append("Updated the Worship section; the rest of the playlist is as it was.")
+        } else {
+            pl.items = PlaylistTemplates.fillWorship(base.map(PlaylistTemplates.items) ?? [], with: planItems)
+            lines.append(base.map { "Started from the template \($0.name); the songs are in its Worship section." }
+                         ?? "No template: the playlist holds the songs only.")
         }
-        UIState.shared.playlistID = pl.id
-        return Result(playlist: pl.name, lines: lines)
+        let made = pl
+        store.editShow { s in
+            if let i = s.playlists.firstIndex(where: { $0.id == made.id }) { s.playlists[i] = made } else { s.playlists.append(made) }
+        }
+        UIState.shared.playlistID = made.id
+        return Result(playlist: made.name, lines: lines)
     }
 
     /// The library's copy of a song, or one built from Planning Center's
@@ -223,14 +257,19 @@ enum PlanningCenterTools {
         "name": "planning_center", "eager_input_streaming": true,
         "description": """
             Planning Center Services. status says whether it's connected; service_types lists them; plans lists a \
-            service type's upcoming plans; import makes the plan (the next one unless plan is given) into a playlist: \
-            headers, songs matched to the library or built from Planning Center's lyrics and chord charts, each song's \
-            key and arrangement. Importing the same plan again replaces its playlist.
+            service type's upcoming plans; import makes the plan (the next one unless plan is given) into a playlist, \
+            songs matched to the library or built from Planning Center's lyrics and chord charts, each with its key and \
+            arrangement. By default (the operator's setting) only the songs come over, into the Worship section of the \
+            default template, and the rest of the service comes from the template; songs_only false brings the whole \
+            plan (headers and other items) instead, without a template. Importing the same plan again updates its \
+            playlist: with songs only, just the Worship section.
             """,
         "input_schema": ["type": "object", "properties": [
             "action": ["type": "string", "enum": ["status", "service_types", "plans", "import"]],
             "service_type": ["type": "string", "description": "Name or id; the first one if omitted"],
             "plan": ["type": "string", "description": "Plan id from plans; the next plan if omitted"],
+            "songs_only": ["type": "boolean", "description": "For import: only the songs (true) or the whole plan (false). Omit to follow the operator's setting"],
+            "template": ["type": "string", "description": "For import with songs only: the template playlist (id or name) the service starts from; omit for the default template, \"none\" for none"],
         ], "required": ["action"]],
     ]]
 
@@ -244,7 +283,8 @@ enum PlanningCenterTools {
             let plans = try await PlanningCenter.plans(type.id)
             return Outcome(text: "\(type.name):\n" + plans.map { "\($0.dates) \($0.title.isEmpty ? "" : "· \($0.title) ")(id \($0.id))" }.joined(separator: "\n"))
         case "import":
-            let r = try await PlanningCenter.importPlan(serviceType: input["service_type"] as? String, plan: input["plan"] as? String)
+            let r = try await PlanningCenter.importPlan(serviceType: input["service_type"] as? String, plan: input["plan"] as? String,
+                                                        songsOnly: input["songs_only"] as? Bool, template: input["template"] as? String)
             return Outcome(text: "Made the playlist \(r.playlist).\n" + r.lines.joined(separator: "\n"), summary: "Planning Center: \(r.playlist)")
         default:
             return Outcome(text: PlanningCenter.signedIn ? "Planning Center is connected." : "Planning Center isn't connected. The church adds a Personal Access Token in Settings, General, Planning Center.")
