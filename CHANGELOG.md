@@ -12,6 +12,12 @@ All notable changes to Churchfront Screens are recorded here. The format follows
   counts as one. Claude's `create_playlist` starts from the default template (or `template`, or `"none"`) and puts
   its items in the template's Worship section; `update_playlist` can mark templates; `get_show` lists them.
 
+- Claude finds the church's usual service in its recent and coming Planning Center plans (`planning_center`
+  `find_template`), shows it, and asks what to import and whether to keep it as a template (`save_template`). Until
+  there is a default template, an import that doesn't say what to bring imports nothing and asks first. `items`
+  imports the songs and only the other items the operator picked.
+- Songs go under the header the church uses for them, whatever it is called, not only "Worship".
+
 ### Changed
 - Planning Center imports only the plan's songs by default, into the Worship section of the default template, with
   the rest of the service from the template. A song that can't be made shows as a placeholder. Settings, General,

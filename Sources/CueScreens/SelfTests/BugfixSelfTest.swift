@@ -42,6 +42,7 @@ enum BugfixSelfTest {
             await securityGuards(check)
             await compatibility(check)
             await playlistTemplates(check)
+            await usualService(check)
             r["failed"] = r.filter { ($0.value as? Bool) == false }.map(\.key).sorted()
             Store.shared.saveNow()
             if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]) {
@@ -719,6 +720,59 @@ enum BugfixSelfTest {
 
         PlaylistTemplates.setTemplate(template.id, false)
         check("tpl.unmark.clearsDefault", store.show.defaultPlaylistTemplateID == nil && store.playlist(template.id)?.isTemplate == nil)
+    }
+
+    // The usual service in Planning Center's plans: found, asked about before importing, kept as a template.
+    private static func usualService(_ check: (String, Bool) -> Void) async {
+        typealias Line = PlanningCenter.Line
+        func plan(_ s: [(String, String)]) -> [Line] { s.map { Line(title: $0.0, kind: $0.1) } }
+        let songs = "CÉLÉBRATION & PRIÈRE"
+        let weeks = [
+            plan([("Instrumental", "item"), (songs, "header"), ("A", "song"), ("Transition", "item"), ("B", "song"), ("1. Bienvenue", "item"), ("Prédication", "header"), ("Instrumental", "item")]),
+            plan([("Instrumental", "item"), (songs, "header"), ("C", "song"), ("D", "song"), ("Bienvenue", "item"), ("Prédication", "header"), ("Instrumental", "item")]),
+            plan([("Instrumental", "item"), (songs, "header"), ("E", "song"), ("F", "song"), ("2. BIENVENUE", "item"), ("Baptême", "item"), ("Prédication", "header"), ("Instrumental", "item")]),
+            []]
+        let u = PlanningCenter.usual(in: weeks)
+        check("usual.order", u.plans == 3 && u.usual.map(\.title) == ["Instrumental", songs, "1. Bienvenue", "Prédication", "Instrumental"])
+        check("usual.songsUnder", u.songsUnder?.title == songs && u.songsPerPlan == 2)
+        check("usual.tooFew", !PlanningCenter.usual(in: Array(weeks.prefix(2))).found && !PlanningCenter.usual(in: []).found)
+        check("usual.nothingInCommon", !PlanningCenter.usual(in: [plan([("A", "item")]), plan([("B", "item")]), plan([("C", "item")])]).found)
+
+        // A section by another name takes the songs, and they are not left twice in the list.
+        let store = Store.shared
+        let p = Presentation(name: "Usual Test Song", kind: .song, groups: [SlideGroup(name: "V", color: .white, slides: [.text("a")])])
+        Store.withTestActing { store.update(p) }
+        let song = PlaylistItem(kind: .presentation(p.id))
+        let list = Playlist(name: "Usual Section", items: [PlaylistItem(kind: .header(songs)), song, PlaylistItem(kind: .header("Prédication"))])
+        check("usual.section.inferred", PlaylistTemplates.songsSection(of: list) == songs)
+        let moved = PlaylistTemplates.fillWorship([PlaylistItem(kind: .header(songs)), PlaylistItem(kind: .header("Prédication")), song], with: [song], section: songs)
+        check("usual.section.noRepeats", moved.map(\.kind) == [.header(songs), song.kind, .header("Prédication")])
+
+        guard ProcessInfo.processInfo.environment["CUESCREENS_PCO_BASE"] != nil else { return }
+        func pco(_ i: [String: Any]) async -> AssistantTools.Outcome { await AssistantTools.run("planning_center", i, confirm: { _ in true }) }
+        func imported() -> Playlist? { store.show.playlists.first { $0.planningCenterPlanID == "9001" } }
+        store.editShow { $0.playlists.removeAll { $0.planningCenterPlanID == "9001" }; $0.defaultPlaylistTemplateID = nil }
+        let count = store.show.playlists.count
+        let asked = await pco(["action": "import"])
+        check("usual.import.asksFirst", !asked.isError && asked.text.contains("Nothing was imported") && asked.text.contains(songs)
+              && store.show.playlists.count == count)
+        let bad = await pco(["action": "save_template", "items": ["No Such Line"]])
+        check("usual.save.unknownRefused", bad.isError && store.show.playlists.count == count)
+        let saved = await pco(["action": "save_template", "name": "Dimanche", "items": ["Countdown", "Bienvenue", "Baptême", "Prédication"]])
+        let t = PlaylistTemplates.defaultTemplate
+        check("usual.save", !saved.isError && t?.name == "Dimanche" && t?.songsSection == songs
+              && t?.items.count == 5 && t?.items.contains { PlaylistTemplates.isHeader($0, "Final") } == false)
+        _ = await pco(["action": "import"])
+        let items = imported()?.items.map(\.kind) ?? []
+        check("usual.import.underSection", items.count == 7 && items.firstIndex(of: .header(songs)).map { items[$0 + 1] } == .placeholder("Praise")
+              && !items.contains(.header(PlaylistTemplates.worship)))
+        _ = await pco(["action": "import"])
+        check("usual.import.again", imported()?.items.count == 7)
+        _ = await pco(["action": "import", "items": ["Prayer Team Moment"]])
+        let some = imported()?.items.map(\.kind) ?? []
+        check("usual.import.picked", some.count == 2 && some.last == .header("Prayer Team Moment"))
+        let wrong = await pco(["action": "import", "items": ["No Such Item"]])
+        check("usual.import.unknownRefused", wrong.isError && imported()?.items.count == 2)
     }
 
     private static func editModeChanges(_ check: (String, Bool) -> Void) {

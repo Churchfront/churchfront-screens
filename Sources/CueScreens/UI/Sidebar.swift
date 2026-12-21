@@ -911,6 +911,7 @@ enum NewItems {
         var pl = Playlist(name: "Playlist \(store.show.playlists.count + 1)", date: Date())
         if let template {
             pl.items = PlaylistTemplates.items(of: template)
+            pl.songsSection = PlaylistTemplates.songsSection(of: template)
             pl.date = PlaylistTemplates.nextServiceDate
         }
         store.editShow { $0.playlists.append(pl) }

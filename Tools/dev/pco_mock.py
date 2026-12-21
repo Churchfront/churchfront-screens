@@ -5,7 +5,7 @@
   CUESCREENS_PCO_BASE=http://127.0.0.1:57190 <app>
 
 Answers in Planning Center's JSON:API shape (data, attributes, relationships,
-included) for one service type with one upcoming plan. The test song's words
+included) for one service type with one upcoming plan and four past ones. The test song's words
 are invented for this test. Every request must carry Basic auth.
 """
 import json, base64
@@ -45,6 +45,16 @@ INCLUDED = [
     {"type": "Key", "id": "k2", "attributes": {"name": "A", "starting_key": "A"}},
 ]
 
+# Four Sundays already held, with one usual service: the same lines most weeks, numbered or not.
+def past(n, extra=None):
+    lines = [("Countdown", "header"), ("CÉLÉBRATION & PRIÈRE", "header"), (f"Song {n}A", "song"), (f"Song {n}B", "song"),
+             (f"{n}. Bienvenue", "item"), ("Prédication", "header"), ("Final", "item")]
+    if extra: lines.insert(5, (extra, "item"))
+    return [item(n * 100 + i, i, t, k) for i, (t, k) in enumerate(lines)]
+PAST = {"8001": past(1), "8002": past(2, "Baptême"), "8003": past(3, "Baptême"), "8004": past(4, "Invité spécial")}
+PAST_PLANS = [{"type": "Plan", "id": i, "attributes": {"title": "", "dates": f"September {6 + 7 * n}, 2026",
+               "sort_date": f"2026-09-{6 + 7 * n:02d}T09:00:00Z"}} for n, i in enumerate(PAST)][::-1]
+
 class H(BaseHTTPRequestHandler):
     def do_GET(self):
         auth = self.headers.get("Authorization", "")
@@ -52,6 +62,9 @@ class H(BaseHTTPRequestHandler):
             return self.send(401, {"errors": [{"title": "Unauthorized"}]})
         p = self.path.split("?")[0]
         if p == "/services/v2/service_types": return self.send(200, {"data": [ST]})
+        if p == "/services/v2/service_types/111/plans" and "filter=past" in self.path: return self.send(200, {"data": PAST_PLANS})
+        for i, rows in PAST.items():
+            if p == f"/services/v2/service_types/111/plans/{i}/items": return self.send(200, {"data": rows, "included": []})
         if p == "/services/v2/service_types/111/plans": return self.send(200, {"data": [PLAN]})
         if p == "/services/v2/service_types/111/plans/9001/items": return self.send(200, {"data": ITEMS, "included": INCLUDED})
         self.send(404, {"errors": [{"title": "Not found"}]})

@@ -59,7 +59,7 @@ enum AssistantTools {
                   "intro": ["type": "string", "enum": ["auto", "words", "blank"], "description": "With playback: first words from the top of the track, blank until just before the singing, or automatic (words when the singing starts within 8 s)"]],
                  ["presentation"]),
             tool("delete_presentation", "Move a presentation to the Trash. The operator is asked to confirm.", ["presentation": str], ["presentation"]),
-            tool("create_playlist", "Make a service order (playlist) from headers (with an optional color), placeholders, presentations and media. It starts from the default template (get_show lists templates) unless template says otherwise: the template's items come first, and items go in its Worship section (or at the end, under a Worship header, when it has none). With no template, items are the whole playlist.",
+            tool("create_playlist", "Make a service order (playlist) from headers (with an optional color), placeholders, presentations and media. It starts from the default template (get_show lists templates) unless template says otherwise: the template's items come first, and items go under the header its songs go under (or at the end, under a Worship header, when it has none). With no template, items are the whole playlist.",
                  ["name": str, "date": ["type": "string", "description": "YYYY-MM-DD; with a template and no date, the next service time"],
                   "template": ["type": "string", "description": "A template playlist's id or name; omit for the default template, \"none\" for an empty start"],
                   "items": ["type": "array", "items": item]], ["name"]),
@@ -305,7 +305,8 @@ enum AssistantTools {
                 let base: Playlist?
                 do { base = try PlaylistTemplates.find(input["template"] as? String) } catch { throw ToolError(message: error.localizedDescription) }
                 if let base {
-                    pl.items = given.isEmpty ? PlaylistTemplates.items(of: base) : PlaylistTemplates.fillWorship(PlaylistTemplates.items(of: base), with: given)
+                    pl.items = given.isEmpty ? PlaylistTemplates.items(of: base) : PlaylistTemplates.fillWorship(PlaylistTemplates.items(of: base), with: given, section: PlaylistTemplates.songsSection(of: base))
+                    pl.songsSection = PlaylistTemplates.songsSection(of: base)
                     if pl.date == nil { pl.date = PlaylistTemplates.nextServiceDate }
                 } else {
                     pl.items = given

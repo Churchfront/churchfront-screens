@@ -67,20 +67,34 @@ enum PlaylistTemplates {
         t.items.map { var i = $0; i.id = UUID(); return i }
     }
 
-    static func isWorshipHeader(_ i: PlaylistItem) -> Bool {
-        if case .header(let t) = i.kind { return t.caseInsensitiveCompare(worship) == .orderedSame }
+    /// The header a playlist's songs go under: the one it was made with, else "Worship", else the header most of its
+    /// songs are under now. nil when it has none, so filling adds a Worship section.
+    static func songsSection(of pl: Playlist) -> String? {
+        if let s = pl.songsSection, pl.items.contains(where: { isHeader($0, s) }) { return s }
+        if pl.items.contains(where: { isHeader($0, worship) }) { return worship }
+        var under: String?, counts: [(title: String, songs: Int)] = []
+        for i in pl.items {
+            if case .header(let t) = i.kind { under = t; counts.append((t, 0)) }
+            else if case .presentation(let id) = i.kind, under != nil, store.presentation(id)?.kind == .song { counts[counts.count - 1].songs += 1 }
+        }
+        // The first of equals: the set usually opens the service.
+        return counts.filter { $0.songs > 0 }.reduce(nil as (title: String, songs: Int)?) { best, c in (best?.songs ?? 0) >= c.songs ? best : c }?.title
+    }
+
+    static func isHeader(_ i: PlaylistItem, _ title: String) -> Bool {
+        if case .header(let t) = i.kind { return PlanningCenter.titleKey(t) == PlanningCenter.titleKey(title) }
         return false
     }
 
-    /// `items` with `songs` in the Worship section in place of what it held (up to the next header). Items with
-    /// no Worship section get one at the end.
-    static func fillWorship(_ items: [PlaylistItem], with songs: [PlaylistItem]) -> [PlaylistItem] {
-        guard let h = items.firstIndex(where: isWorshipHeader) else {
+    /// `items` with `songs` in the songs' section in place of what it held (up to the next header), and nowhere else
+    /// in the list. Items with no such section get a Worship one at the end.
+    static func fillWorship(_ items: [PlaylistItem], with songs: [PlaylistItem], section: String? = nil) -> [PlaylistItem] {
+        guard let h = items.firstIndex(where: { isHeader($0, section ?? worship) }) else {
             return items + [PlaylistItem(kind: .header(worship), color: worshipColor)] + songs
         }
-        var items = items
         let end = items[(h + 1)...].firstIndex { if case .header = $0.kind { return true }; return false } ?? items.count
-        items.replaceSubrange((h + 1)..<end, with: songs)
-        return items
+        let placed = Set(songs.map(\.kind))
+        func others(_ part: ArraySlice<PlaylistItem>) -> [PlaylistItem] { part.filter { !placed.contains($0.kind) } }
+        return others(items[..<h]) + [items[h]] + songs + others(items[end...])
     }
 }
