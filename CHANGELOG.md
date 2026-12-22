@@ -5,6 +5,38 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+### Added
+- Playlist templates: right-click a playlist, Template, Save as template. A sheet asks what the template keeps (a
+  header brings what is under it) and which header imported songs go under; the playlist itself stays as it is. New
+  playlists start from the default template, dated for the next service time; "New playlist from template" picks
+  another, or an empty one. Settings, General, Playlist templates chooses the default. A playlist named "Template"
+  counts as one. Claude's `create_playlist` starts from the default template (or `template`, or `"none"`) and puts
+  its items under the template's songs header; `update_playlist` can mark templates and choose that header
+  (`songs_under`); `get_show` lists them.
+- Claude finds the church's usual service in its recent and coming Planning Center plans (`planning_center`
+  `find_template`), shows it, and asks what to import and whether to keep it as a template (`save_template`). Until
+  there is a default template, an import that doesn't say what to bring imports nothing and asks first. `items`
+  imports the songs and only the other items the operator picked.
+- Songs go under the header the church uses for them, whatever it is called, not only "Worship".
+
+### Changed
+- Imported songs keep the plan's order: one sung after the message goes under Message when the playlist has that
+  line, and a prayer or reading between two songs comes with them.
+- Planning Center imports only the plan's songs by default, under the header the default template keeps for
+  them, with the rest of the service from the template. A song that can't be made shows as a placeholder. Settings, General,
+  Planning Center, "Import only the songs" brings back the whole plan; the assistant's import takes `songs_only` and
+  `template`.
+- Importing a Planning Center plan again updates its playlist in place (same playlist, same folder) while nobody has
+  changed it. Once someone has, that playlist and its songs' flows stay as they are and the import makes a new one
+  beside it, "(2)". The assistant's import takes `update` to put the plan's songs in the changed one instead.
+- A Planning Center song finds its slides by the closest title: its own version ("Song (Live)") before another, and with
+  or without accents, so a different spelling no longer makes a second copy. A song without a CCLI number no longer
+  gets "<null>" as its number.
+- A Planning Center plan already held can be imported too. A plan id that isn't found is refused; it used to import the
+  next plan instead.
+- A new service from a Churchfront Director setlist starts from the default template when one is chosen, before a
+  playlist named "Template" or last week's service. Its songs go under the template's songs header.
+
 ### Fixed
 - Claude no longer opens the app by starting up or beginning a new chat. The connector (0.2.2) lists its tools from
   the open app, the copy saved last time, or a copy packaged with it; only using a tool opens the app.

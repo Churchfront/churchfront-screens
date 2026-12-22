@@ -213,6 +213,7 @@ struct Sidebar: View {
                     }
                     Divider()
                     Button("New playlist") { newPlaylist() }
+                    NewFromTemplateMenu()
                 } label: { Image(systemName: "plus") }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 .help("New song, message, announcement, scripture, other or playlist")
@@ -321,6 +322,7 @@ struct Sidebar: View {
             c.items = c.items.map { var i = $0; i.id = UUID(); return i }
             store.editShow { $0.playlists.append(c) }
         }
+        TemplateMenuItems(playlist: pl)
         Button("Export…") { export([.playlist(pl.id)]) }
         Divider()
         Button("Delete…", role: .destructive) { if ui.allows(.editLibrary) { deleting = pl } }
@@ -602,7 +604,7 @@ struct Sidebar: View {
         switch item.kind {
         case .header(let name):
             // A colored band; right-click to change the color.
-            HeaderBand(name: Binding(get: { name }, set: { v in editItem(item.id) { $0.kind = .header(v) } }), color: item.color)
+            HeaderBand(name: Binding(get: { name }, set: { v in editPlaylist { PlaylistTemplates.renameHeader(item.id, to: v, in: &$0) } }), color: item.color)
         case .placeholder(let name):
             PlaceholderRow(name: Binding(get: { name }, set: { v in editItem(item.id) { $0.kind = .placeholder(v) } })) { ids in
                 // A presentation dropped on a placeholder takes its place.
@@ -901,9 +903,17 @@ enum NewItems {
         ui.editing = true
     }
 
-    static func playlist() {
+    /// A new playlist: from the default template unless another (or none) is given. One from a template is
+    /// dated for the next service time.
+    static func playlist() { playlist(template: PlaylistTemplates.defaultTemplate) }
+    static func playlist(template: Playlist?) {
         guard ui.allows(.editLibrary) else { return }
-        let pl = Playlist(name: "Playlist \(store.show.playlists.count + 1)", date: Date())
+        var pl = Playlist(name: "Playlist \(store.show.playlists.count + 1)", date: Date())
+        if let template {
+            pl.items = PlaylistTemplates.items(of: template)
+            pl.songsSection = PlaylistTemplates.songsSection(of: template)
+            pl.date = PlaylistTemplates.nextServiceDate
+        }
         store.editShow { $0.playlists.append(pl) }
         ui.playlistID = pl.id; ui.itemIndex = nil
         ui.sidebar = .playlists
@@ -967,5 +977,58 @@ enum LibraryPicks {
             if ui.presentationID == p.id { ui.presentationID = nil }
             store.delete(p.id)
         }
+    }
+}
+
+/// "New playlist from template": each template, and an empty playlist. Shown only when there are templates.
+struct NewFromTemplateMenu: View {
+    var store = Store.shared
+    var body: some View {
+        let all = PlaylistTemplates.all
+        if !all.isEmpty {
+            Menu("New playlist from template") {
+                ForEach(all) { t in
+                    Button(t.id == store.show.defaultPlaylistTemplateID ? "\(t.name) (default)" : t.name) { NewItems.playlist(template: t) }
+                }
+                Divider()
+                Button("Empty playlist") { NewItems.playlist(template: nil) }
+            }
+        }
+    }
+}
+
+/// A playlist's template choices, for its context menu.
+struct TemplateMenuItems: View {
+    var playlist: Playlist
+    var store = Store.shared
+    var body: some View {
+        let isTemplate = PlaylistTemplates.isTemplate(playlist)
+        let isDefault = store.show.defaultPlaylistTemplateID == playlist.id
+        Menu("Template") {
+            // The sheet asks what the template keeps and where the songs go.
+            Button(isTemplate ? "Edit template…" : "Save as template…") { choose(makeDefault: false) }
+            if isDefault {
+                Button("Stop being the default") {
+                    guard UIState.shared.allows(.editLibrary) else { return }
+                    PlaylistTemplates.setDefault(nil)
+                }
+            } else {
+                Button(isTemplate ? "Make the default template…" : "Save as the default template…") { choose(makeDefault: true) }
+            }
+            if isTemplate {
+                Button("Not a template") {
+                    guard UIState.shared.allows(.editLibrary) else { return }
+                    PlaylistTemplates.setTemplate(playlist.id, false)
+                }
+                .disabled(playlist.isTemplate != true)     // named "Template": a template by its name
+                Divider()
+                Button("New playlist from this template") { NewItems.playlist(template: playlist) }
+            }
+        }
+    }
+
+    private func choose(makeDefault: Bool) {
+        guard UIState.shared.allows(.editLibrary) else { return }
+        UIState.shared.templateFor = TemplateRequest(playlistID: playlist.id, makeDefault: makeDefault)
     }
 }

@@ -87,7 +87,9 @@ extension Arrangement {
 extension CCLIInfo {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: NameKey.self)
-        self.init(songNumber: c.lenient(String.self, "songNumber") ?? "", author: c.lenient(String.self, "author") ?? "",
+        // "<null>" is what a Planning Center import once wrote for a song without a number.
+        let number = c.lenient(String.self, "songNumber") ?? ""
+        self.init(songNumber: number == "<null>" ? "" : number, author: c.lenient(String.self, "author") ?? "",
                   publisher: c.lenient(String.self, "publisher") ?? "", copyrightYear: c.lenient(String.self, "copyrightYear") ?? "")
     }
 }
@@ -122,7 +124,10 @@ extension Playlist {
         let c = try decoder.container(keyedBy: NameKey.self)
         self.init(id: c.lenient(UUID.self, "id") ?? UUID(), name: c.lenient(String.self, "name") ?? "Playlist",
                   date: c.lenient(Date.self, "date"), items: c.decodeLossy([PlaylistItem].self, forKey: "items") ?? [],
-                  directorSetlistID: c.lenient(UUID.self, "directorSetlistID"))
+                  directorSetlistID: c.lenient(UUID.self, "directorSetlistID"), isTemplate: c.lenient(Bool.self, "isTemplate"),
+                  songsSection: c.lenient(String.self, "songsSection"), planningCenterPlanID: c.lenient(String.self, "planningCenterPlanID"),
+                  planningCenterItems: c.decodeLossy([UUID].self, forKey: "planningCenterItems"),
+                  planningCenterState: c.lenient(String.self, "planningCenterState"))
     }
 }
 
