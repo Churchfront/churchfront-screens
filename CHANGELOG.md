@@ -29,6 +29,9 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 - Importing a Planning Center plan again updates its playlist in place (same playlist, same folder) while nobody has
   changed it. Once someone has, that playlist and its songs' flows stay as they are and the import makes a new one
   beside it, "(2)". The assistant's import takes `update` to put the plan's songs in the changed one instead.
+- A Planning Center song finds its slides by the closest title: its own version ("Song (Live)") before another, and with
+  or without accents, so a different spelling no longer makes a second copy. A song without a CCLI number no longer
+  gets "<null>" as its number.
 - A Planning Center plan already held can be imported too. A plan id that isn't found is refused; it used to import the
   next plan instead.
 - A new service from a Churchfront Director setlist starts from the default template when one is chosen, before a

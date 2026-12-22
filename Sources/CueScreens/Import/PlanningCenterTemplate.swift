@@ -19,10 +19,10 @@ extension PlanningCenter {
         var found: Bool { plans >= 3 && !usual.isEmpty }
     }
 
-    /// A title as it is compared from week to week: without its number ("4. Offering"), case or punctuation.
+    /// A title as it is compared from week to week: without its number ("4. Offering"), case, accents or punctuation.
     static func titleKey(_ s: String) -> String {
         let bare = s.replacingOccurrences(of: #"^\s*\d+\s*[.):-]\s*"#, with: "", options: .regularExpression)
-        let k = ChordCharts.loose(bare)
+        let k = ChordCharts.loose(bare).folding(options: .diacriticInsensitive, locale: nil)
         return k.isEmpty ? s.lowercased().trimmingCharacters(in: .whitespaces) : k
     }
 

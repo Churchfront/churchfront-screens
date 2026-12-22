@@ -904,6 +904,20 @@ enum BugfixSelfTest {
         check("place.before", names(early.items) == ["# Countdown", "Early", "# Singing", "One", "Two", "# Welcome", "# Message", "# Closing"])
         let empty = PlaylistTemplates.place([il("Message")], in: service, section: "Singing")
         check("place.noSongs", empty.items == service && empty.placed.isEmpty)
+        // A song is found by the closest title: as written, then its version in brackets, then without accents.
+        func named(_ n: String, _ k: PresentationKind = .song) -> Presentation { Presentation(name: n, kind: k) }
+        let shelf = [named("Étoile du matin (sans pont)"), named("Étoile du matin"), named("Que ma joie demeure"), named("Lumiere", .message),
+                     named("Lumière"), named("Seul (Live)"), named("(Intro)")]
+        func match(_ t: String) -> String? { PlanningCenter.inLibrary(t, among: shelf)?.name }
+        check("match.version", match("Étoile du matin") == "Étoile du matin" && match("étoile du matin (Sans Pont)") == "Étoile du matin (sans pont)")
+        check("match.accents", match("Etoile du matin") == "Étoile du matin" && match("Etoile du matin (sans pont)") == "Étoile du matin (sans pont)"
+              && match("Que mà joie, demeure!") == "Que ma joie demeure")
+        check("match.otherVersion", match("Étoile du matin (acoustique)") == "Étoile du matin" && match("Seul") == "Seul (Live)")
+        check("match.none", match("Étoile") == nil && match("(Outro)") == nil && match("") == nil)
+        check("match.headers", PlanningCenter.titleKey("2. Predication") == PlanningCenter.titleKey("Prédication"))
+        let noNumber = try? JSONDecoder().decode(CCLIInfo.self, from: Data(#"{"songNumber":"<null>","author":"A"}"#.utf8))
+        check("match.oldNull", noNumber?.songNumber == "" && noNumber?.author == "A")
+
         // A template made from that service leaves the week's lines out.
         var weekly = Playlist(name: "Place Test", items: first.items, songsSection: "Singing")
         weekly.planningCenterItems = first.placed
@@ -946,7 +960,11 @@ enum BugfixSelfTest {
         let heldNames = past.map { names($0.items) } ?? []
         check("usual.import.placed", zip(heldNames, heldNames.dropFirst()).contains { $0 == "Song 1A" && $1 == "# Prière d'un invité" }
               && zip(heldNames, heldNames.dropFirst()).contains { $0 == "# Prédication" && $1 == "Song 1C" })
+        let unnumbered = store.presentations.first { $0.name == "Song 1C" }
+        check("usual.import.noCCLI", unnumbered?.ccli.songNumber == "" && unnumbered?.groups.isEmpty == false)
+        let library = store.presentations.count
         _ = await pco(["action": "import", "plan": "8001", "songs_only": true])
+        check("usual.import.noDoubles", store.presentations.count == library)
         check("usual.import.placedAgain", store.show.playlists.first { $0.planningCenterPlanID == "8001" }.map { names($0.items) } == heldNames)
         let plans = store.show.playlists
         let gone = await pco(["action": "import", "plan": "no-such-plan", "songs_only": true])

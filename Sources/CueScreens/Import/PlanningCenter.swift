@@ -130,10 +130,28 @@ enum PlanningCenter {
         return (rows(obj).sorted { (attrs($0)["sequence"] as? Int ?? 0) < (attrs($1)["sequence"] as? Int ?? 0) }, included)
     }
 
+    /// The library's presentation of a title. The closest name wins: the title as written, then its letters with
+    /// what is in brackets ("Song (Live)" is another version of "Song"), then without the accents, and only then
+    /// without the brackets. At each step a song comes before anything else, and a name without brackets before one with.
+    static func inLibrary(_ title: String, among all: [Presentation]) -> Presentation? {
+        func letters(_ s: String) -> String { s.lowercased().filter { $0.isLetter || $0.isNumber } }
+        func bare(_ s: String) -> String { s.folding(options: .diacriticInsensitive, locale: nil) }
+        let steps: [(String) -> String] = [{ $0.trimmingCharacters(in: .whitespaces).lowercased() }, letters, { bare(letters($0)) },
+                                           ChordCharts.loose, { bare(ChordCharts.loose($0)) }]
+        for key in steps {
+            let want = key(title)
+            guard !want.isEmpty else { continue }
+            let found = all.filter { key($0.name) == want }
+            let songs = found.filter { $0.kind == .song }
+            let from = songs.isEmpty ? found : songs
+            if let p = from.first(where: { letters($0.name) == ChordCharts.loose($0.name) }) ?? from.first { return p }
+        }
+        return nil
+    }
+
     /// An item that isn't a song: the library's presentation of that name when there is one, else a header.
     static func libraryItem(_ title: String) -> PlaylistItem {
-        let want = ChordCharts.loose(title)
-        if !want.isEmpty, let p = Store.shared.presentations.first(where: { ChordCharts.loose($0.name) == want }) { return PlaylistItem(kind: .presentation(p.id)) }
+        if let p = inLibrary(title, among: Store.shared.presentations) { return PlaylistItem(kind: .presentation(p.id)) }
         return PlaylistItem(kind: .header(title))
     }
 
@@ -252,10 +270,9 @@ enum PlanningCenter {
     /// lyrics. Either way the plan's key and the arrangement's order apply.
     private static func songPresentation(name: String, song: [String: Any], arrangement: [String: Any], key: String?, keep: Set<UUID>) -> (Presentation?, String) {
         let store = Store.shared
-        let want = ChordCharts.loose(name)
         var notes: [String] = []
         var p: Presentation
-        if let found = store.presentations.first(where: { ChordCharts.loose($0.name) == want }) {
+        if let found = inLibrary(name, among: store.presentations) {
             p = found
             notes.append("in the library")
         } else if let lyrics = arrangement["lyrics"] as? String, !lyrics.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -263,7 +280,7 @@ enum PlanningCenter {
             p.groups = LyricParser.parse(lyrics)
             p.themeID = nil   // follows its type's theme
             if let author = song["author"] as? String { p.ccli.author = author }
-            if let n = song["ccli_number"] { p.ccli.songNumber = "\(n)" }
+            p.ccli.songNumber = ServiceSync.ccli(song["ccli_number"]) ?? ""      // null for a song without one
             notes.append("built from Planning Center's lyrics")
         } else {
             return (nil, "not in the library, and Planning Center has no lyrics for it")

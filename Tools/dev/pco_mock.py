@@ -52,7 +52,12 @@ def past(n, extra=None):
     if n == 1:      # one Sunday with a prayer between two songs, and a song after the message
         lines.insert(3, ("Prière d'un invité", "item")); lines.insert(-1, ("Song 1C", "song"))
     if extra: lines.insert(5, (extra, "item"))
-    return [item(n * 100 + i, i, t, k) for i, (t, k) in enumerate(lines)]
+    return [item(n * 100 + i, i, t, k, *(("s3", "a3") if t == "Song 1C" else ())) for i, (t, k) in enumerate(lines)]
+# A song with no CCLI number: Planning Center sends null.
+UNNUMBERED = [
+    {"type": "Song", "id": "s3", "attributes": {"title": "Song 1C", "author": None, "ccli_number": None}},
+    {"type": "Arrangement", "id": "a3", "attributes": {"name": "Default", "sequence": [], "lyrics": "Verse 1\nA line made up for this test\nAnd another line", "chord_chart": None}},
+]
 PAST = {"8001": past(1), "8002": past(2, "Baptême"), "8003": past(3, "Baptême"), "8004": past(4, "Invité spécial")}
 PAST_PLANS = [{"type": "Plan", "id": i, "attributes": {"title": "", "dates": f"September {6 + 7 * n}, 2026",
                "sort_date": f"2026-09-{6 + 7 * n:02d}T09:00:00Z"}} for n, i in enumerate(PAST)][::-1]
@@ -66,7 +71,7 @@ class H(BaseHTTPRequestHandler):
         if p == "/services/v2/service_types": return self.send(200, {"data": [ST]})
         if p == "/services/v2/service_types/111/plans" and "filter=past" in self.path: return self.send(200, {"data": PAST_PLANS})
         for i, rows in PAST.items():
-            if p == f"/services/v2/service_types/111/plans/{i}/items": return self.send(200, {"data": rows, "included": []})
+            if p == f"/services/v2/service_types/111/plans/{i}/items": return self.send(200, {"data": rows, "included": UNNUMBERED if i == "8001" else []})
         if p == "/services/v2/service_types/111/plans": return self.send(200, {"data": [PLAN]})
         if p == "/services/v2/service_types/111/plans/9001/items": return self.send(200, {"data": ITEMS, "included": INCLUDED})
         self.send(404, {"errors": [{"title": "Not found"}]})
