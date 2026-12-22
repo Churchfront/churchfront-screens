@@ -741,7 +741,6 @@ enum BugfixSelfTest {
               && d.keep.contains(id(5)) && d.keep.count == sunday.items.count - 2)
         d.setHeader(id(4), false)
         check("choice.headerTakesItems", !d.keep.contains(id(4)) && !d.keep.contains(id(5)) && !d.keep.contains(id(6)))
-        check("choice.place", d.place == "Imported songs go under Singing & Prayer, before Welcome.")
         d.setHeader(id(1), false)
         check("choice.songsHeaderStays", d.keep.contains(id(1)))
         d.setHeader(id(7), false); d.setItem(id(8), true)

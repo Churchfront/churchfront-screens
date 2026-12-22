@@ -143,16 +143,6 @@ enum PlaylistTemplates {
             let t = PlaylistTemplates.title(h)
             return source.items.first { PlaylistTemplates.isHeader($0, t) }?.id == id
         }
-
-        /// In words, where an import's songs land.
-        var place: String {
-            guard let s = songsUnder, let at = source.items.firstIndex(where: { $0.id == s }) else {
-                return "Imported songs go under a new \(PlaylistTemplates.worship) header, at the end."
-            }
-            let next = source.items[(at + 1)...].first { $0.isHeader && keep.contains($0.id) }
-            return "Imported songs go under \(PlaylistTemplates.title(source.items[at]))"
-                + (next.map { ", before \(PlaylistTemplates.title($0))." } ?? ", to the end.")
-        }
     }
 
     static func isSong(_ i: PlaylistItem) -> Bool {

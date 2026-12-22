@@ -18,28 +18,28 @@ struct TemplateSheet: View {
         let sections = draft.sections
         VStack(alignment: .leading, spacing: 12) {
             Caps(draft.isNew ? "Save as template" : "Edit template")
-            Text("Tick what every service keeps. A header brings what is under it.")
-                .font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
+            Text("Tick what every service keeps (a header brings what is under it), and choose the header imported songs go under.")
+                .font(Signal.bodySm).foregroundStyle(Signal.inkMuted).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
                 Text("Name").font(Signal.sans(12)).foregroundStyle(Signal.inkMuted)
                 TextField("Name", text: $draft.name).textFieldStyle(.roundedBorder)
             }
-            HStack { Caps("Keep"); Spacer(); Caps("Songs go under") }.padding(.horizontal, 10)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(sections) { s in
-                        if let h = s.header { headerRow(h) }
+                        if let h = s.header {
+                            headerRow(h)
+                            if draft.songsUnder == h.id { songsRow }
+                        }
                         ForEach(s.items) { itemRow($0, indented: s.header != nil) }
                     }
-                    if draft.songsUnder == nil { newHeaderRow }
+                    if draft.songsUnder == nil { newHeaderRow; songsRow }
                 }
                 .padding(.vertical, 6)
             }
-            .frame(height: min(400, CGFloat(draft.source.items.count + (draft.songsUnder == nil ? 1 : 0)) * 28 + 12))
+            .frame(height: min(400, CGFloat(draft.source.items.count + (draft.songsUnder == nil ? 2 : 1)) * 30 + 12))
             .background(RoundedRectangle(cornerRadius: Signal.rSM).fill(Signal.surfaceSunken))
             .overlay(RoundedRectangle(cornerRadius: Signal.rSM).stroke(Signal.line))
-            Text(draft.place).font(Signal.sans(12, .medium)).foregroundStyle(Signal.ink)
-                .fixedSize(horizontal: false, vertical: true)
             Toggle("Default template: new playlists and imports start from it", isOn: $draft.makeDefault).toggleStyle(.checkbox)
                 .font(Signal.sans(12))
             HStack {
@@ -74,16 +74,22 @@ struct TemplateSheet: View {
             Spacer(minLength: 8)
             if draft.canTakeSongs(h.id) {
                 Button { draft.setSongsUnder(h.id) } label: {
-                    Image(systemName: songsHere ? "largecircle.fill.circle" : "circle").font(.system(size: 13))
-                        .foregroundStyle(songsHere ? Signal.accent : Signal.inkSubtle)
-                        .frame(width: 28, height: 24).contentShape(Rectangle())
+                    HStack(spacing: 5) {
+                        Image(systemName: songsHere ? "checkmark" : "music.note").font(.system(size: 10, weight: .semibold))
+                        Text(songsHere ? "Songs go here" : "Put songs here").font(Signal.sans(11, songsHere ? .semibold : .medium))
+                    }
+                    .foregroundStyle(songsHere ? Signal.accent : Signal.ink)
+                    .frame(width: 116, height: 22)
+                    .background(RoundedRectangle(cornerRadius: Signal.rSM).fill(songsHere ? Signal.accentSoft : Signal.surfaceRaised))
+                    .overlay(RoundedRectangle(cornerRadius: Signal.rSM).stroke(songsHere ? Signal.accent : Signal.lineStrong, lineWidth: 1))
+                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).help("Put the imported songs under this header")
-                .accessibilityLabel("Songs go under \(PlaylistTemplates.title(h))")
+                .buttonStyle(.plain).help(songsHere ? "Imported songs go under this header" : "Put imported songs under this header")
+                .accessibilityLabel("Imported songs go under \(PlaylistTemplates.title(h))")
                 .accessibilityAddTraits(songsHere ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 10).frame(height: 28)
+        .padding(.horizontal, 10).frame(height: 30)
     }
 
     private func itemRow(_ i: PlaylistItem, indented: Bool) -> some View {
@@ -93,7 +99,20 @@ struct TemplateSheet: View {
         }
         .toggleStyle(.checkbox)
         .padding(.leading, indented ? 32 : 10).padding(.trailing, 10)
-        .frame(maxWidth: .infinity, alignment: .leading).frame(height: 28)
+        .frame(maxWidth: .infinity, alignment: .leading).frame(height: 30)
+    }
+
+    /// The place imported songs take, shown where they will be.
+    private var songsRow: some View {
+        HStack(spacing: 7) {
+            Image(systemName: "music.note.list").font(.system(size: 11))
+            Text("Imported songs appear here").font(Signal.sans(12))
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(Signal.accent)
+        .padding(.horizontal, 8).frame(height: 24)
+        .overlay(RoundedRectangle(cornerRadius: Signal.rSM).stroke(Signal.accent.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+        .padding(.leading, 32).padding(.trailing, 10).frame(height: 30)
     }
 
     /// No header chosen yet for the songs: they get one of their own at the end.
@@ -101,8 +120,7 @@ struct TemplateSheet: View {
         HStack {
             Text("\(PlaylistTemplates.worship) (a new header at the end)").font(Signal.sans(12).italic()).foregroundStyle(Signal.inkSubtle)
             Spacer()
-            Image(systemName: "largecircle.fill.circle").font(.system(size: 13)).foregroundStyle(Signal.accent).frame(width: 28)
         }
-        .padding(.horizontal, 10).frame(height: 28)
+        .padding(.horizontal, 10).frame(height: 30)
     }
 }
