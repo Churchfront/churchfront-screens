@@ -334,6 +334,7 @@ final class Live {
         let ps = o[cue.index]
         mediaTransitionNow = ps.slide.mediaTransition ?? p.mediaTransition ?? store.show.mediaTransition
         logo = false
+        let backdrop = p.kind == .announcement ? Backdrop.keep : backdrop(for: cue, p, o)
         if p.kind == .announcement {
             announceTransitionNow = ps.slide.transition ?? p.slideTransition ?? store.show.slideTransition
             announcement = cue
@@ -347,7 +348,7 @@ final class Live {
             if announcement != nil {
                 let card = announcementMedia
                 clearAnnouncement()
-                if ps.slide.media == nil, let card, card.showsSame(as: media) {
+                if ps.slide.media == nil, backdrop == .keep, let card, card.showsSame(as: media) {
                     mediaTransitionNow = ps.slide.transition ?? p.slideTransition ?? store.show.slideTransition
                     stopMedia()
                 }
@@ -367,9 +368,39 @@ final class Live {
             scheduleAdvance(ps.slide, announcements: false)
         }
         if let m = ps.slide.media { playMedia(m, transition: mediaTransitionNow) }
+        switch backdrop {
+        case .keep: break
+        case .play(let m): playMedia(m, transition: mediaTransitionNow)
+        case .stop: stopMedia()
+        }
         if let a = ps.slide.audio, !a.showsSame(as: AudioDeck.shared.playing) { playMedia(a) }
         if !ps.slide.actions.isEmpty { run(ps.slide.actions) }
         PlaybackSync.shared.slideWentLive(cue)
+    }
+
+    private enum Backdrop: Equatable { case keep, play(MediaRef), stop }
+    /// The playlist the last slide came from and the background it had then.
+    @ObservationIgnored private var backdropSeen: (playlist: UUID, media: MediaRef?)?
+
+    /// What a slide going live does with its playlist's background (Playlist.backdrop). It comes in with a new item,
+    /// when it was just changed, after a slide of the same presentation that has its own, and after an announcement's
+    /// picture. In between, what the operator plays or clears by hand stays. Called before the cue is live.
+    private func backdrop(for cue: Cue, _ p: Presentation, _ order: [PlaySlide]) -> Backdrop {
+        let before = backdropSeen
+        guard let pl = cue.playlistID.flatMap({ store.playlist($0) }) else { backdropSeen = nil; return .keep }
+        backdropSeen = (pl.id, pl.background)
+        guard !Playlist.hasOwn(cue.index, of: order) else { return .keep }
+        guard let m = pl.background else {
+            // Just taken off: it leaves the screens with the next slide.
+            if let before, before.playlist == pl.id, let old = before.media, old.showsSame(as: media) { return .stop }
+            return .keep
+        }
+        guard !MediaCheck.isMissing(m) else { return .keep }
+        let newItem = slide.map { $0.presentationID != cue.presentationID || $0.playlistID != cue.playlistID || $0.itemIndex != cue.itemIndex } ?? true
+        let changed = before?.playlist != pl.id || !m.showsSame(as: before?.media)
+        let overOwn = media.map { on in order.contains { $0.slide.media?.showsSame(as: on) == true } } ?? false
+        let afterCard = announcement != nil && announcementMedia?.showsSame(as: media) == true
+        return newItem || changed || overOwn || afterCard ? .play(m) : .keep
     }
 
     private func focusCue() -> Cue? {

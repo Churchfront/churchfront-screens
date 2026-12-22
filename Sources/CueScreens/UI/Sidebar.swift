@@ -498,7 +498,12 @@ struct Sidebar: View {
             ServiceHeader(current: currentPlaylist,
                           pick: { v in if ui.allows(.switchPlaylist) { ui.playlistID = v; ui.itemIndex = nil } })
                 .showGate(.switchPlaylist, compact: true)
-                .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 14)   // room to breathe
+                .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, currentPlaylist == nil ? 14 : 10)   // room to breathe
+            if let pl = currentPlaylist {
+                PlaylistBackgroundBar(playlist: pl)
+                    .showGate(.editPlaylist, compact: true)
+                    .padding(.horizontal, 14).padding(.bottom, 12)
+            }
             if ui.playlistBinOpen {
                 PlaylistBin(current: currentPlaylist?.id,
                             pick: { v in if ui.allows(.switchPlaylist) { ui.playlistID = v; ui.itemIndex = nil } },

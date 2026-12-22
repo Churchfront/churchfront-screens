@@ -106,10 +106,11 @@ enum BundleSelfTest {
         partial.arrangements = [tagged]
         store.update(partial)
 
-        let sunday = Playlist(name: "Sunday Test", items: [PlaylistItem(kind: .header("Worship")),
+        var sunday = Playlist(name: "Sunday Test", items: [PlaylistItem(kind: .header("Worship")),
                                                             PlaylistItem(kind: .presentation(hymn.id), arrangementID: full.id),
                                                             PlaylistItem(kind: .presentation(partial.id), arrangementID: tagged.id),
                                                             PlaylistItem(kind: .presentation(fresh.id))])
+        sunday.background = MediaRef(path: picture.path, kind: .image, loop: false)
         store.editShow { $0.playlists += [sunday, kidsPlaylist] }
 
         let file = dir.appendingPathComponent("service.cuescreens")
@@ -131,6 +132,7 @@ enum BundleSelfTest {
             check("text path not bundled", !media.contains(notesFile))
             check("attached picture bundled", media.contains("attached.png"))
             check("theme picture bundled", media.contains("theme-bg.png"))
+            check("playlist background pointed into the file", payload.playlists.first { $0.name == "Sunday Test" }?.background?.path == "cuescreens-bundle:Media/theme-bg.png")
             let f = payload.presentations.first { $0.name == "Fresh Song" }
             let s0 = f?.groups[0].slides[0]
             check("slide text kept exactly", s0?.elements.first?.text == "See \(notesPath.path)")
