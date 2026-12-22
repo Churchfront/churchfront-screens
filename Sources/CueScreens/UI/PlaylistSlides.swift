@@ -102,6 +102,9 @@ struct PlaylistSlides: View {
                 .foregroundStyle(item.color?.textOn ?? Signal.inkMuted)
                 .padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
                 .background(item.color?.color ?? Signal.surfaceHeader)
+                .takesPictures("Make slides under \(name)", gate: { ui.allows(.editLibrary) && ui.allows(.editPlaylist) }) { items in
+                    Task { await PictureDrop.make(items, at: item.id, in: pl.id) }
+                }
         case .placeholder:
             EmptyView()
         case .media(let m):

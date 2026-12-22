@@ -87,6 +87,9 @@ struct FolderTreeRows: View {
     @Binding var selection: String?
     @Binding var expanded: Set<String>
     var onUnlink: (() -> Void)? = nil
+    /// Files dropped on a row, to copy into that folder.
+    var onDrop: ((String, [DroppedItem]) -> Void)? = nil
+    @State private var targeted = false
     var library = MediaLibrary.shared
 
     var body: some View {
@@ -107,13 +110,19 @@ struct FolderTreeRows: View {
                 BrowserRow(icon: open ? "folder.fill" : "folder", title: title, selected: selection == path)
                     .onTapGesture { selection = path; library.refresh(path) }
             }
+            .background(RoundedRectangle(cornerRadius: Signal.rSM).fill(targeted ? Signal.accentSoft : .clear))
+            .onDrop(of: onDrop == nil ? [] : DroppedItem.types, isTargeted: $targeted) { providers in
+                guard let onDrop, !providers.isEmpty else { return false }
+                DroppedItem.read(providers) { onDrop(path, $0) }
+                return true
+            }
             .contextMenu {
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
                 Button("Reload") { library.refresh(path) }
                 if let onUnlink { Divider(); Button("Remove from the sidebar", action: onUnlink) }
             }
             ForEach(sub, id: \.self) { p in
-                FolderTreeRows(path: p, title: (p as NSString).lastPathComponent, depth: depth + 1, selection: $selection, expanded: $expanded)
+                FolderTreeRows(path: p, title: (p as NSString).lastPathComponent, depth: depth + 1, selection: $selection, expanded: $expanded, onDrop: onDrop)
             }
         }
     }
@@ -135,6 +144,22 @@ func askForName(_ title: String, _ text: String, _ value: String) -> String? {
     return v.isEmpty ? nil : v
 }
 
+/// A folder among what's in another one, taking dropped files.
+private struct FolderTarget: ViewModifier {
+    var path: String
+    @Binding var over: Bool
+    var take: ([DroppedItem]) -> Void
+    init(path: String, over: Binding<Bool>, take: @escaping ([DroppedItem]) -> Void) { self.path = path; _over = over; self.take = take }
+    func body(content: Content) -> some View {
+        content
+            .background(RoundedRectangle(cornerRadius: 4).fill(over ? Signal.accentSoft : .clear).padding(-3))
+            .onDrop(of: DroppedItem.types, isTargeted: $over) { providers in
+                DroppedItem.read(providers, then: take)
+                return !providers.isEmpty
+            }
+    }
+}
+
 /// Media: where it is on the left, what's there on the right.
 struct MediaPane: View {
     enum Source: Hashable { case bin, inputs, collection(UUID), folder(String) }
@@ -150,6 +175,10 @@ struct MediaPane: View {
     @State private var search = ""
     @State private var expanded: Set<String> = []
     @State private var targeted = false
+    @State private var targetedPlace: String?          // the collection or folder tile files hover over
+    @State private var selecting = false
+    @State private var picked: Set<UUID> = []
+    @State private var pickedLast: UUID?
     @State private var editing: UUID?
     @State private var pickingWindow = false
     @State private var viewOptions = false
@@ -162,6 +191,7 @@ struct MediaPane: View {
         return .bin
     }
     private func select(_ s: Source) {
+        if s != source { stopSelecting() }
         switch s {
         case .bin: sourceKey = "bin"
         case .inputs: sourceKey = "inputs"
@@ -184,7 +214,18 @@ struct MediaPane: View {
                 content
             }
             .background(targeted ? Signal.accentSoft.opacity(0.3) : .clear)
-            .dropDestination(for: URL.self) { urls, _ in add(urls) } isTargeted: { targeted = $0 }
+            .onDrop(of: DroppedItem.types, isTargeted: $targeted) { providers in
+                DroppedItem.read(providers) { items in
+                    // Into the folder or collection showing, else the bin. What is dragged from here is here already.
+                    if case .folder(let p) = source { copy(items, into: p) }
+                    else {
+                        let (media, files) = DroppedItem.split(items)
+                        if case .collection(let id) = source, !media.isEmpty { addTo(id, media) }
+                        if !files.isEmpty { add(files) }
+                    }
+                }
+                return !providers.isEmpty
+            }
         }
         .sheet(item: Binding(get: { editing.map(EditID.init) }, set: { editing = $0?.id })) { e in
             if let i = store.show.media.firstIndex(where: { $0.id == e.id }) {
@@ -224,7 +265,11 @@ struct MediaPane: View {
                 ForEach(store.show.mediaCollections) { c in
                     BrowserRow(icon: "square.stack", title: c.name, selected: source == .collection(c.id), count: c.items.count)
                         .onTapGesture { select(.collection(c.id)) }
-                        .dropDestination(for: URL.self) { urls, _ in addTo(c.id, urls) }
+                        .background(RoundedRectangle(cornerRadius: Signal.rSM).fill(targetedPlace == c.id.uuidString ? Signal.accentSoft : .clear))
+                        .onDrop(of: DroppedItem.types, isTargeted: over(c.id.uuidString)) { providers in
+                            DroppedItem.read(providers) { collect($0, in: c.id) }
+                            return !providers.isEmpty
+                        }
                         .contextMenu {
                             Button("Rename…") { rename(c.id) }
                             Button("Delete collection", role: .destructive) {
@@ -240,7 +285,7 @@ struct MediaPane: View {
                 ForEach(store.show.mediaFolders) { f in
                     FolderTreeRows(path: f.path, title: f.name, depth: 0, selection: folderSelection, expanded: $expanded, onUnlink: {
                         store.editShow { $0.mediaFolders.removeAll { $0.id == f.id } }
-                    })
+                    }, onDrop: { path, items in copy(items, into: path) })
                 }
             }
             .padding(.horizontal, 6).padding(.bottom, 10)
@@ -254,6 +299,16 @@ struct MediaPane: View {
         HStack(spacing: 10) {
             breadcrumb.layoutPriority(1)
             Spacer(minLength: 8)
+            if selecting {
+                Text("\(shownPicks.count) selected").font(Signal.sans(12)).foregroundStyle(Signal.inkMuted)
+                Button("All") { picked = Set(items.map(\.id)) }.buttonStyle(.plain).font(Signal.sans(12, .semibold)).foregroundStyle(Signal.accent)
+                    .help("Select everything here")
+                Button("Done") { stopSelecting() }.buttonStyle(.plain).font(Signal.sans(12, .semibold)).foregroundStyle(Signal.accent)
+                    .help("Stop selecting; a click plays again")
+            } else if source != .inputs {
+                Button { selecting = true } label: { Image(systemName: "checkmark.circle").font(.system(size: 12)).foregroundStyle(Signal.inkMuted) }
+                    .buttonStyle(.plain).help("Select several to drag together (or Command-click them)")
+            }
             if let a = live.audio {
                 Label(a.name, systemImage: "speaker.wave.2.fill").font(Signal.sans(11)).foregroundStyle(Signal.accent).lineLimit(1)
                     .frame(maxWidth: 160)
@@ -416,9 +471,10 @@ struct MediaPane: View {
             Text(m.name).font(Signal.sans(11)).lineLimit(1).frame(width: tileWidth, alignment: .leading)
                 .foregroundStyle(isLive(m) ? Signal.ink : Signal.inkMuted)
         }
+        .overlay(alignment: .topTrailing) { if selecting { tick(m).padding(6) } }
         .contentShape(Rectangle())
-        .onTapGesture { live.perform(.playMedia(m)) }
-        .slideCommand(SlideCommand(title: m.name, media: m))
+        .onTapGesture { click(m) }
+        .draggable(dragged(m)) { dragChip(m) }
         .contextMenu { menu(m) }
         .help(m.path)
     }
@@ -432,6 +488,7 @@ struct MediaPane: View {
             .frame(width: tileWidth, height: tileWidth * 9 / 16)
             Text((d as NSString).lastPathComponent).font(Signal.sans(11, .semibold)).lineLimit(1).frame(width: tileWidth, alignment: .leading)
         }
+        .modifier(FolderTarget(path: d, over: over(d)) { copy($0, into: d) })
         .contentShape(Rectangle())
         .onTapGesture { open(d) }
         .help("Open \((d as NSString).lastPathComponent)")
@@ -450,6 +507,7 @@ struct MediaPane: View {
             Spacer()
         }
         .padding(.horizontal, 12).frame(height: 32)
+        .modifier(FolderTarget(path: d, over: over(d)) { copy($0, into: d) })
         .contentShape(Rectangle())
         .onTapGesture { open(d) }
         .help("Open \((d as NSString).lastPathComponent)")
@@ -457,6 +515,7 @@ struct MediaPane: View {
 
     private func listRow(_ m: MediaRef) -> some View {
         HStack(spacing: 10) {
+            if selecting { tick(m) }
             ZStack {
                 Color.black
                 if let img = picture(m) { Image(nsImage: img).resizable().aspectRatio(contentMode: .fill) }
@@ -477,10 +536,59 @@ struct MediaPane: View {
         .padding(.horizontal, 12).frame(height: 36)
         .background(isLive(m) ? Signal.accentSoft.opacity(0.5) : .clear)
         .contentShape(Rectangle())
-        .onTapGesture { live.perform(.playMedia(m)) }
-        .slideCommand(SlideCommand(title: m.name, media: m))
+        .onTapGesture { click(m) }
+        .draggable(dragged(m)) { dragChip(m) }
         .contextMenu { menu(m) }
-        .help("Click to play. Drag onto a slide to play it with that slide.")
+        .help("Click to play. Drag onto a slide to play it with that slide. Command-click to select several.")
+    }
+
+    // MARK: Selecting several
+
+    /// The picked items showing now, in the order shown: what a drag or the menu takes.
+    private var shownPicks: [MediaRef] { items.filter { picked.contains($0.id) } }
+
+    private func stopSelecting() { selecting = false; picked = []; pickedLast = nil }
+
+    /// A click plays, unless several are being selected: Command or Shift starts that, as in Finder.
+    private func click(_ m: MediaRef) {
+        let keys = NSEvent.modifierFlags
+        guard selecting || keys.contains(.command) || keys.contains(.shift), source != .inputs else { live.perform(.playMedia(m)); return }
+        selecting = true
+        picked = Self.pick(m.id, from: items.map(\.id), picked: picked, last: pickedLast, range: keys.contains(.shift))
+        pickedLast = m.id
+    }
+
+    /// The selection after a click: that one added or taken out, or everything from the last one clicked to this one.
+    static func pick(_ id: UUID, from shown: [UUID], picked: Set<UUID>, last: UUID?, range: Bool) -> Set<UUID> {
+        if range, let last, let a = shown.firstIndex(of: last), let b = shown.firstIndex(of: id) {
+            return picked.union(shown[min(a, b)...max(a, b)])
+        }
+        return picked.symmetricDifference([id])
+    }
+
+    private func tick(_ m: MediaRef) -> some View {
+        let on = picked.contains(m.id)
+        return Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 16, weight: .semibold))
+            .symbolRenderingMode(.palette).foregroundStyle(on ? AnyShapeStyle(.black) : AnyShapeStyle(.white.opacity(0.8)), Signal.accent)
+            .shadow(color: .black.opacity(0.6), radius: 2)
+    }
+
+    /// Dragging a selected item drags them all; any other goes alone.
+    private func together(_ m: MediaRef) -> [MediaRef] { picked.contains(m.id) && selecting ? shownPicks : [m] }
+
+    private func dragged(_ m: MediaRef) -> SlideCommand {
+        let all = together(m)
+        SlideCommand.dragging = all.count
+        return SlideCommand(title: all.count > 1 ? "\(all.count) items" : m.name, media: all.first ?? m, more: Array(all.dropFirst()))
+    }
+
+    private func dragChip(_ m: MediaRef) -> some View {
+        let n = together(m).count
+        return CommandChip(title: n > 1 ? "\(n) items" : m.name, icon: n > 1 ? "photo.stack" : CommandChip.icon(for: SlideCommand(title: m.name, media: m)))
+    }
+
+    private func over(_ place: String) -> Binding<Bool> {
+        Binding(get: { targetedPlace == place }, set: { targetedPlace = $0 ? place : (targetedPlace == place ? nil : targetedPlace) })
     }
 
     private func picture(_ m: MediaRef) -> NSImage? {
@@ -519,12 +627,19 @@ struct MediaPane: View {
             }
             Button(m.muted ? "Unmute" : "Mute") { edit(bin(m)) { $0.muted.toggle() } }
         }
+        let all = together(m), pictures = all.filter { $0.kind == .image }
+        if !pictures.isEmpty, let id = UIState.shared.presentationID, let p = store.presentation(id) {
+            Button(pictures.count == 1 ? "Add to \(p.name) as a slide" : "Add \(pictures.count) pictures to \(p.name) as slides") {
+                guard UIState.shared.allows(.editSlides) else { return }
+                Task { await PictureDrop.add(pictures.map { .command(SlideCommand(title: $0.name, media: $0)) }, to: id) }
+            }
+        }
         Menu("Add to collection") {
             ForEach(store.show.mediaCollections) { c in
-                Button(c.name) { addTo(c.id, [m]) }.disabled(c.items.contains(m.id))
+                Button(c.name) { addTo(c.id, all) }.disabled(all.allSatisfy { c.items.contains($0.id) })
             }
             if !store.show.mediaCollections.isEmpty { Divider() }
-            Button("New collection…") { if let id = newCollection() { addTo(id, [m]) } }
+            Button("New collection…") { if let id = newCollection() { addTo(id, all) } }
         }
         if case .collection(let id) = source {
             Button("Remove from this collection") {
@@ -580,10 +695,26 @@ struct MediaPane: View {
         }
     }
 
-    @discardableResult private func addTo(_ id: UUID, _ urls: [URL]) -> Bool {
-        let refs = urls.compactMap { MediaLibrary.ref($0.path) }
-        addTo(id, refs)
-        return !refs.isEmpty
+    private func collect(_ items: [DroppedItem], in id: UUID) {
+        let (media, files) = DroppedItem.split(items)
+        addTo(id, media + files.compactMap { MediaLibrary.ref($0.path) })
+    }
+
+    /// Copies what was dropped into a folder on this Mac and shows it there.
+    private func copy(_ items: [DroppedItem], into path: String) {
+        let (media, files) = DroppedItem.split(items)
+        let sources = media.filter { [.image, .video, .audio].contains($0.kind) }.map(\.url) + files
+        guard !sources.isEmpty else { return }
+        Task { @MainActor in
+            let r = await Task.detached { FolderDrop.copy(sources, into: URL(fileURLWithPath: path)) }.value
+            library.refresh(path)
+            if !r.copies.isEmpty {
+                expanded.insert((path as NSString).deletingLastPathComponent)
+                select(.folder(path))
+                live.log("Copied \(r.copies.count) to \((path as NSString).lastPathComponent)")
+            }
+            if !r.failed.isEmpty { PictureDrop.failed(r.failed.joined(separator: "\n")) }
+        }
     }
 
     @discardableResult private func add(_ urls: [URL]) -> Bool {

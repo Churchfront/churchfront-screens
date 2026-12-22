@@ -39,6 +39,7 @@ enum BugfixSelfTest {
             playheads(check)
             await stillFrames(check)
             editModeChanges(check)
+            await pictureDrops(check)
             await securityGuards(check)
             await compatibility(check)
             r["failed"] = r.filter { ($0.value as? Bool) == false }.map(\.key).sorted()
@@ -51,6 +52,98 @@ enum BugfixSelfTest {
     }
 
     private static func slide(_ s: String) -> Slide { .text(s) }
+
+    // Pictures dropped together become slides, one each, and files dropped on a folder in Media are copied there.
+    private static func pictureDrops(_ check: (String, Bool) -> Void) async {
+        let store = Store.shared, fm = FileManager.default
+        let tmp = fm.temporaryDirectory.appendingPathComponent("cuescreens-pictures-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: tmp) }
+        let deep = tmp.appendingPathComponent("Series/Week 1")
+        try? fm.createDirectory(at: deep, withIntermediateDirectories: true)
+        func picture(_ name: String, _ w: Int = 160, _ h: Int = 90) -> URL {
+            let u = tmp.appendingPathComponent(name)
+            let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4,
+                                       hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+            try? rep?.representation(using: .png, properties: [:])?.write(to: u)
+            return u
+        }
+        let files = (1...13).map { picture("Page \($0).png") }
+        let names = files.map { $0.deletingPathExtension().lastPathComponent }
+        // Out of order, as a drag from Finder can be.
+        let dragged = (Array(files[5...]) + Array(files[..<5])).map(DroppedItem.file)
+
+        let first = slide("Opening"), last = slide("Closing")
+        let p = Presentation(name: "Picture drop check", kind: .message, groups: [SlideGroup(name: "Slides", color: .white, slides: [first, last])])
+        store.update(p)
+        func slides() -> [Slide] { store.presentation(p.id)?.groups.flatMap(\.slides) ?? [] }
+        func pictures(_ s: Slide) -> [String] { s.elements.compactMap(\.media?.path) }
+
+        SlideMoveDrop.take(dragged, slide: first.id, in: p.id)
+        for _ in 0..<100 where slides().count == 2 { try? await Task.sleep(nanoseconds: 50_000_000) }
+        check("pictures.severalMakeSlides", slides().count == 15)
+        check("pictures.afterTheSlide", slides().first?.id == first.id && slides().last?.id == last.id && slides().first?.media == nil)
+        check("pictures.nameOrder", slides().dropFirst().dropLast().map(\.label) == names)
+        check("pictures.copiedIntoLibrary", slides().dropFirst().dropLast().allSatisfy { s in
+            pictures(s).count == 1 && pictures(s)[0].hasPrefix(store.mediaDir.path) && fm.fileExists(atPath: pictures(s)[0]) })
+
+        SlideMoveDrop.take([.file(files[0])], slide: first.id, in: p.id)
+        check("pictures.oneIsABackground", slides().count == 15 && slides().first?.media?.path == files[0].path)
+
+        // From the media browser: in the order shown, left where they are.
+        let refs = files.prefix(3).compactMap { MediaLibrary.ref($0.path) }
+        let several = SlideCommand(title: "3 items", media: refs[0], more: Array(refs.dropFirst()))
+        let ids = await PictureDrop.add([.command(several)], to: p.id)
+        check("pictures.fromBrowserAtEnd", ids.count == 3 && slides().suffix(3).map(\.id) == ids
+              && slides().suffix(3).flatMap(pictures) == files.prefix(3).map(\.path))
+        check("pictures.ownIDs", Set(slides().flatMap(\.elements).compactMap(\.media?.id)).count == 16)
+
+        let tall = ImageImport.slide(MediaRef(path: picture("Tall.png", 90, 160).path, kind: .image)).elements.first?.box
+        check("pictures.wholePictureFits", tall.map { $0.h == canvasSize.height && $0.w < canvasSize.width && $0.x > 0 } ?? false)
+
+        let empty = Presentation(name: "Picture drop empty", kind: .message, groups: [])
+        store.update(empty)
+        _ = await PictureDrop.add([.file(tmp)], to: empty.id)          // a folder of them
+        check("pictures.folderIntoEmpty", store.presentation(empty.id)?.ordered().count == 14)
+
+        // On a header, at the end of its section; on a placeholder, in its place.
+        let head = PlaylistItem(kind: .header("Message")), slot = PlaylistItem(kind: .placeholder("Notices"))
+        let pl = Playlist(name: "Picture drop service", items: [head, PlaylistItem(kind: .presentation(p.id)), PlaylistItem(kind: .header("Response")), slot])
+        store.editShow { $0.playlists.append(pl) }
+        let under = await PictureDrop.make(dragged, at: head.id, in: pl.id)
+        let filled = await PictureDrop.make(dragged, at: slot.id, in: pl.id)
+        let kinds = store.playlist(pl.id)?.items.map(\.kind) ?? []
+        check("pictures.underHeader", under != nil && kinds.count == 5 && kinds[2] == .presentation(under!)
+              && store.presentation(under!)?.name == "Message" && store.presentation(under!)?.ordered().count == 13)
+        check("pictures.fillPlaceholder", filled != nil && kinds.last == .presentation(filled!))
+
+        // What a drag carries comes back whole and in order.
+        let sent = SlideCommand(title: "3 items", media: refs[0], more: Array(refs.dropFirst()))
+        let inside = NSItemProvider(); inside.register(sent)
+        let read = await withCheckedContinuation { c in
+            DroppedItem.read([inside] + files.prefix(2).compactMap { NSItemProvider(contentsOf: $0) }) { c.resume(returning: $0) }
+        }
+        let split = DroppedItem.split(read)
+        check("pictures.dragReads", split.media.map(\.path) == refs.map(\.path) && split.files.map(\.lastPathComponent) == ["Page 1.png", "Page 2.png"])
+
+        // Into a folder inside a folder: copied, nothing replaced, the originals kept.
+        let one = FolderDrop.copy([files[0], files[1]], into: deep), two = FolderDrop.copy([files[0]], into: deep)
+        check("folderDrop.nested", one.copies.count == 2 && one.failed.isEmpty && fm.fileExists(atPath: files[0].path))
+        check("folderDrop.keepsBoth", two.copies.map(\.lastPathComponent) == ["Page 1 2.png"])
+        check("folderDrop.alreadyThere", FolderDrop.copy([deep.appendingPathComponent("Page 1.png")], into: deep).copies.isEmpty)
+        check("folderDrop.notInsideItself", FolderDrop.copy([tmp.appendingPathComponent("Series")], into: deep).failed.count == 1)
+        let text = tmp.appendingPathComponent("Notes.txt")
+        try? Data("x".utf8).write(to: text)
+        check("folderDrop.saysWhatIsLeftOut", FolderDrop.copy([text], into: deep).failed.count == 1)
+
+        // Command-click adds or takes out one; Shift-click takes everything between.
+        let shown = refs.map(\.id) + [UUID(), UUID()]
+        let a = MediaPane.pick(shown[1], from: shown, picked: [], last: nil, range: false)
+        check("mediaPick.one", a == [shown[1]] && MediaPane.pick(shown[1], from: shown, picked: a, last: shown[1], range: false).isEmpty)
+        check("mediaPick.range", MediaPane.pick(shown[4], from: shown, picked: a, last: shown[1], range: true) == Set(shown[1...4]))
+
+        store.editShow { s in s.playlists.removeAll { $0.id == pl.id }; s.media.removeAll { $0.path.hasPrefix(tmp.path) } }
+        for id in [p.id, empty.id, under, filled].compactMap({ $0 }) { store.delete(id) }
+    }
 
     // Bug 1: the live cue stays on its slide when the presentation changes.
     private static func cuesFollowEdits(_ check: (String, Bool) -> Void) async {

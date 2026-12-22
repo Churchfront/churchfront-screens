@@ -603,12 +603,15 @@ struct Sidebar: View {
         case .header(let name):
             // A colored band; right-click to change the color.
             HeaderBand(name: Binding(get: { name }, set: { v in editItem(item.id) { $0.kind = .header(v) } }), color: item.color)
+                .takesPictures("Make slides", gate: canMake, presentation: append) { items in Task { await PictureDrop.make(items, at: item.id, in: pl.id) } }
         case .placeholder(let name):
             PlaceholderRow(name: Binding(get: { name }, set: { v in editItem(item.id) { $0.kind = .placeholder(v) } })) { ids in
                 // A presentation dropped on a placeholder takes its place.
                 guard let id = ids.first else { return false }
                 editItem(item.id) { $0.kind = .presentation(id) }
                 return true
+            } pictures: { items in
+                if canMake() { Task { await PictureDrop.make(items, at: item.id, in: pl.id) } }
             }
         case .presentation(let pid):
             let on = isLive(pl, i)
@@ -629,6 +632,7 @@ struct Sidebar: View {
                 }
             }
             .padding(.vertical, 2)
+            .takesPictures("Add slides", gate: { ui.allows(.editSlides) }, presentation: append) { items in Task { await PictureDrop.add(items, to: pid) } }
         case .media(let m):
             HStack(spacing: 9) {
                 Image(systemName: m.kind == .audio ? "speaker.wave.2" : "film").font(.system(size: 12)).foregroundStyle(Signal.inkSubtle).frame(width: 16)
@@ -636,6 +640,12 @@ struct Sidebar: View {
             }
         }
     }
+
+    /// A presentation from the Library dropped on a row goes at the end, as on the list around it.
+    private func append(_ id: UUID) { editPlaylist { $0.items.append(PlaylistItem(kind: .presentation(id))) } }
+
+    /// Pictures dropped on a header or placeholder make a presentation and put it in the playlist.
+    private func canMake() -> Bool { ui.allows(.editLibrary) && ui.allows(.editPlaylist) }
 
     private func isLive(_ pl: Playlist, _ i: Int) -> Bool { live.slide?.playlistID == pl.id && live.slide?.itemIndex == i }
 
@@ -754,10 +764,11 @@ enum HeaderColors {
 }
 
 /// A placeholder in a playlist: a dashed slot with a name you can change.
-/// Drop a presentation from the Library on it to fill it.
+/// Drop a presentation from the Library on it to fill it, or pictures to make one.
 struct PlaceholderRow: View {
     @Binding var name: String
     var fill: ([UUID]) -> Bool
+    var pictures: ([DroppedItem]) -> Void = { _ in }
     @State private var targeted = false
 
     var body: some View {
@@ -770,10 +781,17 @@ struct PlaceholderRow: View {
         .background(RoundedRectangle(cornerRadius: Signal.rSM).fill(targeted ? Signal.accentSoft : .clear))
         .overlay(RoundedRectangle(cornerRadius: Signal.rSM)
             .strokeBorder(targeted ? Signal.accent : Signal.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
-        .dropDestination(for: String.self) { strings, _ in
-            fill(strings.compactMap(UUID.init(uuidString:)).filter { Store.shared.presentation($0) != nil })
-        } isTargeted: { targeted = $0 }
-        .help("A slot to fill later. Drop a presentation here from the Library.")
+        .onDrop(of: DroppedItem.types + [.utf8PlainText], isTargeted: $targeted) { providers in
+            // A file from Finder can also come as text, so files and media are looked for first.
+            if providers.contains(where: { p in DroppedItem.types.contains { p.hasItemConformingToTypeIdentifier($0.identifier) } }) {
+                DroppedItem.read(providers, then: pictures)
+                return true
+            }
+            guard let p = providers.first else { return false }
+            DroppedItem.presentation(p) { _ = fill([$0]) }
+            return true
+        }
+        .help("A slot to fill later. Drop a presentation here from the Library, or pictures to make slides of them.")
     }
 }
 

@@ -66,7 +66,7 @@ struct SlideReorder: ViewModifier {
     var draggable: Bool = true
     /// Half the grid's spacing between cells, so the line sits in the middle of the gap.
     var gap: CGFloat = 7
-    @State private var commandOver = false
+    @State private var over: SlideMoveDrop.Over?
     private var drag: SlideDragState { SlideDragState.shared }
 
     func body(content: Content) -> some View {
@@ -74,7 +74,7 @@ struct SlideReorder: ViewModifier {
         content
             .opacity(enabled && drag.isMoving(spot, sections: sections) ? 0.35 : 1)
             .overlay {
-                if commandOver {
+                if over == .onto {
                     RoundedRectangle(cornerRadius: 4).fill(Signal.accent.opacity(0.25))
                         .overlay(Image(systemName: "plus.circle.fill").font(.system(size: 26)).foregroundStyle(.white))
                         .allowsHitTesting(false)
@@ -83,9 +83,13 @@ struct SlideReorder: ViewModifier {
             .overlay(alignment: mark == .after ? .trailing : .leading) {
                 if mark != .none { InsertLine().offset(x: mark == .after ? gap : -gap).allowsHitTesting(false) }
             }
+            .overlay(alignment: .trailing) {
+                // Several pictures become slides after this one.
+                if over == .after { InsertLine().offset(x: gap).allowsHitTesting(false) }
+            }
             .modifier(DragSource(enabled: enabled && draggable, spot: spot))
             .onDrop(of: [.cueScreensSlide, .cueScreensCommand, .fileURL],
-                    delegate: SlideMoveDrop(spot: spot, slideID: slideID, arrangement: arrangement, commandOver: $commandOver))
+                    delegate: SlideMoveDrop(spot: spot, slideID: slideID, arrangement: arrangement, over: $over))
     }
 }
 
@@ -130,7 +134,9 @@ struct SlideMoveDrop: DropDelegate {
     var spot: SlideDragState.Spot
     var slideID: UUID
     var arrangement: UUID?
-    @Binding var commandOver: Bool
+    /// What a command, media or files hovering here would do: go on this slide, or become slides after it.
+    enum Over { case onto, after }
+    @Binding var over: Over?
     private var drag: SlideDragState { SlideDragState.shared }
 
     private func isSlide(_ info: DropInfo) -> Bool { info.hasItemsConforming(to: [.cueScreensSlide]) }
@@ -140,8 +146,13 @@ struct SlideMoveDrop: DropDelegate {
         return info.hasItemsConforming(to: [.cueScreensCommand, .fileURL])
     }
 
+    private func several(_ info: DropInfo) -> Bool {
+        let n = info.itemProviders(for: DroppedItem.types).count
+        return n > 1 || (info.hasItemsConforming(to: [.cueScreensCommand]) && SlideCommand.dragging > 1)
+    }
+
     func dropEntered(info: DropInfo) {
-        if isSlide(info) { drag.target = spot } else { commandOver = true }
+        if isSlide(info) { drag.target = spot } else { over = several(info) ? .after : .onto }
     }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
@@ -154,24 +165,40 @@ struct SlideMoveDrop: DropDelegate {
 
     func dropExited(info: DropInfo) {
         if drag.target == spot { drag.target = nil }
-        commandOver = false
+        over = nil
     }
 
     func performDrop(info: DropInfo) -> Bool {
-        commandOver = false
+        over = nil
         if isSlide(info) { return moveSlides() }
         // A command, media or a file from Finder, as `takesCommands` does.
         guard UIState.shared.allows(.editSlides) else { return false }
-        let providers = info.itemProviders(for: [.cueScreensCommand, .fileURL])
+        let providers = info.itemProviders(for: DroppedItem.types)
         guard !providers.isEmpty else { return false }
         let (sid, pid) = (slideID, spot.presentationID)
-        for provider in providers {
-            _ = provider.loadTransferable(type: SlideCommand.self) { result in
-                guard case .success(let c) = result else { return }
-                Task { @MainActor in _ = Store.shared.drop([c], onSlide: sid, in: pid) }
+        DroppedItem.read(providers) { Self.take($0, slide: sid, in: pid) }
+        return true
+    }
+
+    /// One picture goes behind the slide's words, as a background. Several (or a folder of them) can't, so they become
+    /// slides after it. Everything else goes on the slide.
+    static func take(_ items: [DroppedItem], slide: UUID, in presentationID: UUID) {
+        let (media, files) = DroppedItem.split(items)
+        let folder = files.contains { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+        let pictures = media.filter { $0.kind == .image }.count + files.filter(ImageImport.isImage).count
+        let asSlides = folder || pictures > 1
+        var on: [SlideCommand] = []
+        for i in items {
+            switch i {
+            case .command(let c):
+                for m in c.allMedia where !(asSlides && m.kind == .image) { on.append(SlideCommand(title: m.name, media: m)) }
+                if !c.actions.isEmpty { on.append(SlideCommand(title: c.title, actions: c.actions)) }
+            case .file(let u):
+                if !(asSlides && ImageImport.isImage(u)), let c = SlideCommand(file: u) { on.append(c) }
             }
         }
-        return true
+        if !on.isEmpty { Store.shared.drop(on, onSlide: slide, in: presentationID) }
+        if asSlides { Task { await PictureDrop.add(items, to: presentationID, after: slide) } }
     }
 
     private func moveSlides() -> Bool {

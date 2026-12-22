@@ -60,18 +60,28 @@ enum ImageImport {
     /// Copies the pictures into the library and makes the deck.
     static func presentation(named name: String, images: [URL], media: URL) throws -> Presentation {
         guard !images.isEmpty else { throw ImportError.unreadable(name) }
+        return deck(name, try copies(of: images, named: name, media: media))
+    }
+
+    /// Copies the pictures into a folder of their own in the library's Media folder.
+    static func copies(of images: [URL], named name: String, media: URL) throws -> [URL] {
         let dir = try folder(name, in: media)
-        var copies: [URL] = []
-        for src in images {
-            var dest = dir.appendingPathComponent(src.lastPathComponent)
-            var n = 2
-            while FileManager.default.fileExists(atPath: dest.path) {
-                dest = dir.appendingPathComponent("\(src.deletingPathExtension().lastPathComponent) \(n).\(src.pathExtension)"); n += 1
-            }
+        return try images.map { src in
+            let dest = free(src.lastPathComponent, in: dir)
             try FileManager.default.copyItem(at: src, to: dest)
-            copies.append(dest)
+            return dest
         }
-        return deck(name, copies)
+    }
+
+    /// Where a file of this name can go in a folder: "Slide.png", then "Slide 2.png" while taken.
+    static func free(_ name: String, in dir: URL) -> URL {
+        let bare = (name as NSString).deletingPathExtension, ext = (name as NSString).pathExtension
+        var dest = dir.appendingPathComponent(name)
+        var n = 2
+        while FileManager.default.fileExists(atPath: dest.path) {
+            dest = dir.appendingPathComponent("\(bare) \(n)" + (ext.isEmpty ? "" : ".\(ext)")); n += 1
+        }
+        return dest
     }
 
     /// Each page of a PDF drawn to a PNG in the library, then the deck.
@@ -110,22 +120,30 @@ enum ImageImport {
 
     /// One slide per picture, each fitted to the canvas and centred.
     static func deck(_ name: String, _ pictures: [URL]) -> Presentation {
-        var group = SlideGroup(name: "Slides", color: SlideGroup.defaultColor(for: "Slides"))
-        for u in pictures {
-            var aspect = canvasSize.width / canvasSize.height
-            if let size = pixelSize(u), size.height > 0 { aspect = size.width / size.height }
-            var w = canvasSize.width, h = w / aspect
-            if h > canvasSize.height { h = canvasSize.height; w = h * aspect }
-            let box = Box(x: (canvasSize.width - w) / 2, y: (canvasSize.height - h) / 2, w: w, h: h)
-            var el = SlideElement(kind: .media, box: box, media: MediaRef(path: u.path, kind: .image, loop: false))
-            el.name = u.deletingPathExtension().lastPathComponent
-            var slide = Slide(elements: [el])
-            slide.label = u.deletingPathExtension().lastPathComponent
-            group.slides.append(slide)
-        }
-        var p = Presentation(name: name, kind: .other, groups: [group])
+        deck(name, pictures.map { slide(MediaRef(path: $0.path, kind: .image, loop: false)) })
+    }
+
+    static func deck(_ name: String, _ slides: [Slide]) -> Presentation {
+        var p = Presentation(name: name, kind: .other,
+                             groups: [SlideGroup(name: "Slides", color: SlideGroup.defaultColor(for: "Slides"), slides: slides)])
         p.themeID = nil
         return p
+    }
+
+    /// A slide holding one picture, whole, as large as the canvas allows.
+    static func slide(_ m: MediaRef) -> Slide {
+        var aspect = canvasSize.width / canvasSize.height
+        if let size = pixelSize(m.url), size.height > 0 { aspect = size.width / size.height }
+        var w = canvasSize.width, h = w / aspect
+        if h > canvasSize.height { h = canvasSize.height; w = h * aspect }
+        let box = Box(x: (canvasSize.width - w) / 2, y: (canvasSize.height - h) / 2, w: w, h: h)
+        var picture = m
+        picture.id = UUID()
+        var el = SlideElement(kind: .media, box: box, media: picture)
+        el.name = m.url.deletingPathExtension().lastPathComponent
+        var slide = Slide(elements: [el])
+        slide.label = el.name
+        return slide
     }
 
     static func pixelSize(_ url: URL) -> CGSize? {
