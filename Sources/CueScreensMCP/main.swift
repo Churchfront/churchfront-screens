@@ -1,6 +1,6 @@
-// cuescreens-mcp: the Claude connector for Churchfront Screens (named "churchfront-screens" in Claude).
+// cuescreens-mcp: the connector for Churchfront Screens (named "churchfront-screens"), for Claude and other AI apps.
 //
-// The Claude app starts this over stdio (MCP, newline-delimited JSON-RPC 2.0).
+// The Claude app, or another app that supports MCP, starts this over stdio (MCP, newline-delimited JSON-RPC 2.0).
 // It forwards every tool call to the running CueScreens through the
 // local bridge described in ~/Library/Application Support/CueScreens/bridge.json,
 // starting the app first if it is not open.
@@ -170,6 +170,9 @@ enum Catalog {
 
 let unavailable = "Churchfront Screens is not running and could not be opened on this Mac. Open Churchfront Screens, then try again."
 
+/// What the AI app calls itself, passed on so the app's questions name who is asking.
+var client = ""
+
 // MARK: The loop
 
 while let line = readLine(strippingNewline: true) {
@@ -180,12 +183,14 @@ while let line = readLine(strippingNewline: true) {
 
     switch method {
     case "initialize":
+        let info = params["clientInfo"] as? [String: Any]
+        client = info?["title"] as? String ?? info?["name"] as? String ?? ""
         let asked = params["protocolVersion"] as? String ?? supportedVersions[1]
         let version = supportedVersions.contains(asked) ? asked : supportedVersions[1]
         var result: [String: Any] = [
             "protocolVersion": version,
             "capabilities": ["tools": ["listChanged": false]],
-            "serverInfo": ["name": "churchfront-screens", "version": "0.2.2"],
+            "serverInfo": ["name": "churchfront-screens", "version": "0.2.3"],
         ]
         if let ins = Catalog.current()?["instructions"] as? String {
             result["instructions"] = ins
@@ -202,7 +207,7 @@ while let line = readLine(strippingNewline: true) {
             reply(id, ["content": [["type": "text", "text": unavailable]], "isError": true]); continue
         }
         do {
-            let r = try b.request(["op": "call", "name": name, "input": args])
+            let r = try b.request(["op": "call", "name": name, "input": args, "client": client])
             reply(id, ["content": [["type": "text", "text": r["text"] as? String ?? ""]], "isError": r["isError"] as? Bool ?? false])
         } catch {
             reply(id, ["content": [["type": "text", "text": "Churchfront Screens did not answer: \(error.localizedDescription)"]], "isError": true])

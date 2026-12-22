@@ -41,6 +41,7 @@ enum BugfixSelfTest {
             editModeChanges(check)
             await securityGuards(check)
             await compatibility(check)
+            await agentChecks(check)
             r["failed"] = r.filter { ($0.value as? Bool) == false }.map(\.key).sorted()
             Store.shared.saveNow()
             if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]) {
@@ -1008,6 +1009,61 @@ enum BugfixSelfTest {
 
         store.delete(song.id)
         store.editShow { s in s.control = keep; s.macros = keepMacros; s.macroCollections = keepCollections; s.playlists = keepPlaylists }
+    }
+
+    /// Connecting AI apps other than the Claude app.
+    static func agentChecks(_ check: (String, Bool) -> Void) async {
+        let fm = FileManager.default
+        let work = fm.temporaryDirectory.appendingPathComponent("agents \(UUID().uuidString)")
+        defer { try? fm.removeItem(at: work) }
+        /// A stand-in .mcpb.
+        func package(_ version: String, _ body: String) -> URL {
+            let src = work.appendingPathComponent("src-\(body)"), zip = work.appendingPathComponent("\(body).mcpb")
+            try? fm.createDirectory(at: src.appendingPathComponent("server"), withIntermediateDirectories: true)
+            try? Data(body.utf8).write(to: src.appendingPathComponent("server/cuescreens-mcp"))
+            try? Data(#"{"tools":"\#(body)"}"#.utf8).write(to: src.appendingPathComponent("server/catalog.json"))
+            try? Data(#"{"version":"\#(version)"}"#.utf8).write(to: src.appendingPathComponent("manifest.json"))
+            let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/ditto"); p.arguments = ["-c", "-k", src.path, zip.path]
+            try? p.run(); p.waitUntilExit()
+            return zip
+        }
+        let to = work.appendingPathComponent("Application Support/connector"), program = AgentConnector.program(in: to)
+        func installed() -> String? { try? String(contentsOf: program, encoding: .utf8) }
+        func catalog() -> String? { try? String(contentsOf: to.appendingPathComponent("catalog.json"), encoding: .utf8) }
+        try? AgentConnector.install(from: package("0.2.9", "one"), to: to)
+        check("agents.installed", installed() == "one" && fm.isExecutableFile(atPath: program.path))
+        try? AgentConnector.install(from: package("0.2.10", "two"), to: to)
+        check("agents.updated", installed() == "two" && fm.isExecutableFile(atPath: program.path))
+        try? AgentConnector.install(from: package("0.2.9", "three"), to: to)
+        check("agents.newerStays", installed() == "two" && catalog() == #"{"tools":"two"}"#)
+
+        let path = "/Users/pat/Library/CueScreens/cuescreens-mcp"
+        check("agents.noSpaceInPath", !AgentConnector.program.path.dropFirst(NSHomeDirectory().count).contains(" "))
+        check("agents.chatGPT", AgentConnector.Client.chatGPT.setup(program: path) == path)
+        let json = AgentConnector.Client.gemini.setup(program: path).flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) } as? [String: [String: [String: String]]]
+        check("agents.gemini", json == ["mcpServers": ["churchfront-screens": ["command": path]]])
+        check("agents.manualSettings", AgentConnector.Manual.settings.text(program: path) == AgentConnector.Client.gemini.setup(program: path))
+        check("agents.manualCommand", AgentConnector.Manual.command.text(program: "/Users/pat o'neil/x") == #"claude mcp add --scope user churchfront-screens -- '/Users/pat o'\''neil/x'"#)
+        let link = AgentConnector.cursorLink(program: path).flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
+        func query(_ n: String) -> String? { link?.queryItems?.first { $0.name == n }?.value }
+        let config = query("config").flatMap { Data(base64Encoded: $0) }.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: String]
+        check("agents.cursor", link?.scheme == "cursor" && link?.host == "anysphere.cursor-deeplink" && link?.path == "/mcp/install"
+              && query("name") == "churchfront-screens" && config == ["type": "stdio", "command": path])
+
+        check("agents.names", AgentCaller.display(nil) == "Claude" && AgentCaller.display("claude-ai") == "Claude"
+              && AgentCaller.display("claude-code") == "Claude Code" && AgentCaller.display("cursor-vscode") == "Cursor"
+              && AgentCaller.display("") == "An AI app" && AgentCaller.display("codex-mcp-client") == "ChatGPT"
+              && AgentCaller.display("antigravity-client") == "Antigravity" && AgentCaller.display("Some App") == "Some App"
+              && AgentCaller.display("a\nb" + String(repeating: "x", count: 90)).count == 40)
+        var asked = ""
+        _ = await AgentCaller.$name.withValue("Cursor") {
+            await AssistantTools.run("read_document", ["path": "/etc/hosts"]) { q in asked = q; return false }
+        }
+        check("agents.questionNamesTheApp", asked.hasPrefix("Let Cursor read "))
+        let store = Store.shared
+        _ = await AgentCaller.$name.withValue("Cursor") { await AssistantTools.run("create_playlist", ["name": "Agent Test", "items": [[String: Any]]()]) { _ in true } }
+        check("agents.changeNamesTheApp", store.connectorUndo.last?.name == "Cursor: create_playlist")
+        store.editShow { $0.playlists.removeAll { $0.name == "Agent Test" } }
     }
 
 }

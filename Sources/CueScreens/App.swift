@@ -396,6 +396,7 @@ enum AppLaunch {
               env["CUESCREENS_FULLSCREENTEST"] == nil else { return }
         ControlServicesHook.start()
         MCPBridge.shared.start()
+        AgentConnector.refresh()
     }
 }
 
@@ -437,7 +438,7 @@ struct HelpView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Churchfront Screens Help").font(Signal.sans(20, .bold))
-            Text("Ask Claude to do it for you: add Churchfront Screens to the Claude app (Settings, Connections, Add to Claude), then ask it to build a Sunday, fix a slide or change a look.")
+            Text("Ask Claude to do it for you: add Churchfront Screens to the Claude app (Settings, Connections, Add to Claude), or to another AI app that supports MCP, then ask it to build a Sunday, fix a slide or change a look.")
                 .font(Signal.sans(13)).fixedSize(horizontal: false, vertical: true)
             Text("Keys").font(Signal.sans(13, .semibold)).foregroundStyle(Signal.inkMuted)
             Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 6) {

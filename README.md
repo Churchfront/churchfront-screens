@@ -52,14 +52,16 @@ CUESCREENS_LIBRARY=/tmp/screens-test "$(swift build --show-bin-path)/CueScreens"
 
 Run the regression self-tests with `Tools/dev/run_selftests.sh`. See [CONTRIBUTING.md](CONTRIBUTING.md) for more.
 
-## Connecting Claude
+## Connecting Claude and other AI apps
 
-The connector (`cuescreens-mcp`) is a small local server that forwards Claude's requests to the running app on the
+The connector (`cuescreens-mcp`) is a small local server that forwards an AI app's requests to the running app on the
 same Mac. It never talks to other computers.
 
 - **Claude desktop:** `Tools/make_mcpb.sh` builds `Connector/CueScreens.mcpb`. Open it to install the extension.
-- **Claude Code or another MCP client:** build it with `swift build -c release --product cuescreens-mcp` and add the
-  binary as a stdio server named `churchfront-screens`.
+- **Cursor / Grok, ChatGPT, or Gemini's Antigravity:** in the app, Settings, Connections, Other AI apps.
+- **Claude Code or another MCP client:** copy the setup from Set it up yourself (MCP) on the same page. Or build it
+  with `swift build -c release --product cuescreens-mcp` and add the binary as a stdio server named
+  `churchfront-screens`.
 
 Deleting, starting a stream, and anything that would make a macro or slide send to a new device or web address ask
 the operator in the app first.

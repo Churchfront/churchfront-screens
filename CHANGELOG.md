@@ -5,6 +5,12 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+### Added
+- Settings, Connections, Other AI apps: connect Cursor / Grok, the ChatGPT app or Google's Antigravity (the Gemini app
+  itself can't start a program on the Mac), or copy the MCP setup for Claude Code or any other app. The connector they
+  start is kept in ~/Library/CueScreens and updated with the app.
+- Questions, the log and the Changes list name the AI app that asked, instead of always Claude.
+
 ### Fixed
 - Claude no longer opens the app by starting up or beginning a new chat. The connector (0.2.2) lists its tools from
   the open app, the copy saved last time, or a copy packaged with it; only using a tool opens the app.
