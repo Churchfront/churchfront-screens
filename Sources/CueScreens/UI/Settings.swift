@@ -486,10 +486,10 @@ struct TextStyleEditor: View {
             HStack {
                 Picker("Across", selection: $style.hAlign) {
                     Text("Left").tag(HAlign.leading); Text("Center").tag(HAlign.center); Text("Right").tag(HAlign.trailing)
-                }.pickerStyle(.segmented).frame(width: 220)
+                }.pickerStyle(.segmented).fixedSize()   // a fixed width left the label no room, so it broke letter by letter
                 Picker("Down", selection: $style.vAlign) {
                     Text("Top").tag(VAlign.top); Text("Middle").tag(VAlign.middle); Text("Bottom").tag(VAlign.bottom)
-                }.pickerStyle(.segmented).frame(width: 220)
+                }.pickerStyle(.segmented).fixedSize()
             }
             HStack {
                 Toggle("All caps", isOn: $style.uppercase)

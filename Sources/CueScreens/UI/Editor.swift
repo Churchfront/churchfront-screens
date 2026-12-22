@@ -788,7 +788,8 @@ struct BoxEditor: View {
     private func field(_ l: String, _ v: Binding<Double>) -> some View {
         HStack(spacing: 3) {
             Text(l).foregroundStyle(Brand.dim)
-            TextField("", value: v, format: .number.precision(.fractionLength(0))).frame(width: 58)
+            // No grouping: in many locales 1920 would read "1.920", which looks like a decimal.
+            TextField("", value: v, format: .number.precision(.fractionLength(0)).grouping(.never)).frame(width: 58)
         }
     }
 }
