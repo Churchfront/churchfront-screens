@@ -278,6 +278,10 @@
       "description" : "Make a service order (playlist) from headers (with an optional color), placeholders, presentations and media.",
       "inputSchema" : {
         "properties" : {
+          "background" : {
+            "description" : "A picture, video or #RRGGBB shown behind its slides that have no media of their own: a file path, or a name from the media bin",
+            "type" : "string"
+          },
           "date" : {
             "description" : "YYYY-MM-DD",
             "type" : "string"
@@ -384,9 +388,13 @@
       "name" : "edit_playlist"
     },
     {
-      "description" : "Replace a playlist's name or items. Items that stay keep their place on screen; for one change during a service use edit_playlist.",
+      "description" : "Replace a playlist's name, items or background. Items that stay keep their place on screen; for one change during a service use edit_playlist.",
       "inputSchema" : {
         "properties" : {
+          "background" : {
+            "description" : "A picture, video or #RRGGBB shown behind its slides that have no media of their own: a file path, or a name from the media bin; \"\" takes it off",
+            "type" : "string"
+          },
           "items" : {
             "items" : {
               "properties" : {

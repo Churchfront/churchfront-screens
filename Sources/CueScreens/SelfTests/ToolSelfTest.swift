@@ -630,6 +630,12 @@ enum ToolSelfTest {
         if let p = store.presentations.first(where: { $0.name.hasPrefix("Sample Song") }) {
             await capture(SlideGrid(presentationID: p.id), CGSize(width: 1000, height: 520), "slide-grid")
         }
+        if let pl = store.show.playlists.first(where: { $0.background != nil }), let p = pl.items.first.flatMap({ i -> UUID? in if case .presentation(let id) = i.kind { return id }; return nil }) {
+            var plain = pl; plain.background = nil
+            await capture(HStack(spacing: 20) { PlaylistBackgroundRow(playlist: pl).frame(width: 300); PlaylistBackgroundRow(playlist: plain).frame(width: 300) }.padding(12),
+                          CGSize(width: 650, height: 70), "playlist-background")
+            await capture(ScrollView { SlideGrid(presentationID: p, playlistID: pl.id, item: 0) }, CGSize(width: 1000, height: 460), "playlist-background-slides")
+        }
         await capture(ScrollView { MacrosTool().padding(12) }, CGSize(width: 380, height: 900), "commands")
         if let p = store.presentations.first(where: { $0.name == "Countdown" }) {
             await capture(SlideGrid(presentationID: p.id), CGSize(width: 700, height: 300), "countdown-grid")

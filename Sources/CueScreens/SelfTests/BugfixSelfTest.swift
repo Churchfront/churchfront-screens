@@ -35,6 +35,7 @@ enum BugfixSelfTest {
             canvasHold(check)
             vocalFollower(check)
             renameInPlace(check)
+            await playlistBackground(check)
             await softLoops(check)
             playheads(check)
             await stillFrames(check)
@@ -678,6 +679,68 @@ enum BugfixSelfTest {
         }
         store.editShow { $0.macros.removeAll { $0.id == m.id } }
         store.delete(p.id)
+    }
+
+    /// A playlist's background plays behind the slides that have none, and leaves everything else as it was.
+    private static func playlistBackground(_ check: (String, Bool) -> Void) async {
+        let store = Store.shared, live = Live.shared
+        func color(_ hex: String) -> MediaRef { MediaRef(path: hex, kind: .color, loop: false) }
+        func song(_ name: String, _ media: [MediaRef?], kind: PresentationKind = .song) -> Presentation {
+            let slides = media.enumerated().map { n, m in var s = Slide.text("line \(n)"); s.media = m; return s }
+            return Presentation(name: "Backdrop \(name)", kind: kind, groups: [SlideGroup(name: "V", color: .white, slides: slides)])
+        }
+        let back = color("#102030"), own = color("#405060"), hand = color("#708090")
+        let bare = song("Bare", [nil, nil, nil]), dressed = song("Dressed", [own, nil]), late = song("Late", [nil, own, nil])
+        let notice = song("Notice", [nil], kind: .announcement)
+        for p in [bare, dressed, late, notice] { store.update(p) }
+        let pl = Playlist(name: "Backdrop Test", items: [bare, dressed, bare, late, notice].map { PlaylistItem(kind: .presentation($0.id)) }, background: back)
+        store.editShow { $0.playlists.append(pl) }
+        func go(_ item: Int, _ slide: Int) { live.perform(.triggerPlaylistItem(playlist: pl.id, item: item, slide: slide)) }
+        func on(_ m: MediaRef) -> Bool { live.media?.showsSame(as: m) == true }
+        live.perform(.clearAll)
+        go(0, 0); check("backdrop.plays", on(back))
+        let first = live.media
+        go(0, 1); check("backdrop.runsOn", live.media == first)
+        go(1, 0); check("backdrop.ownWins", on(own))
+        go(1, 1); check("backdrop.ownRunsOn", on(own))
+        go(2, 0); check("backdrop.nextSong", on(back))
+        go(3, 0); let before = on(back); go(3, 1); let at = on(own); go(3, 2)
+        check("backdrop.untilOwn", before && at && on(own))
+        go(3, 0); check("backdrop.backAgain", on(back))
+        // What the operator plays or clears stays for the rest of the song, and the next one starts afresh.
+        go(0, 0); live.perform(.playMedia(hand)); go(0, 1); let kept = on(hand)
+        go(2, 0); check("backdrop.byHand", kept && on(back))
+        live.perform(.clear(.media)); go(2, 1); let clear = live.media == nil
+        go(0, 0); check("backdrop.cleared", clear && on(back))
+        live.perform(.clearAll); go(4, 0); check("backdrop.notAnnouncements", live.media == nil)
+        live.perform(.clearAll); live.perform(.triggerSlide(presentation: bare.id, index: 0))
+        let outside = Live.Cue(presentationID: bare.id, index: 0)
+        live.perform(.clearAll); live.trigger(outside); check("backdrop.onlyInPlaylist", live.media == nil)
+        // A slide that clears the media itself keeps it clear.
+        var clearing = song("Clearing", [nil, nil]); clearing.groups[0].slides[0].actions = [.clear(.media)]
+        check("backdrop.slideClears", PlaylistBackground.count(clearing, clearing.ordered(), in: pl) == 0
+              && PlaylistBackground.count(late, late.ordered(), in: pl) == 1 && PlaylistBackground.count(notice, notice.ordered(), in: pl) == 0)
+        live.perform(.clearAll)
+        store.editShow { s in if let i = s.playlists.firstIndex(where: { $0.id == pl.id }) { s.playlists[i].background = nil } }
+        go(1, 0); go(2, 0); check("backdrop.noneAsBefore", on(own))
+        live.perform(.clearAll)
+
+        let saved = try? JSONDecoder().decode(Playlist.self, from: JSONEncoder().encode(pl))
+        check("backdrop.reopen", saved == pl)
+        PlaylistBackground.set(MediaRef(path: "/tmp/loop.mov", kind: .video, loop: false), for: pl.id)
+        let set = store.playlist(pl.id)?.background
+        let sound = PlaylistBackground.set(MediaRef(path: "/tmp/a.mp3", kind: .audio), for: pl.id)
+        check("backdrop.set", set?.path == "/tmp/loop.mov" && set?.loop == true && !sound && store.playlist(pl.id)?.background == set)
+        check("backdrop.fileTracked", MediaCheck.allFiles()["/tmp/loop.mov"] != nil)
+        let c = await AssistantTools.run("update_playlist", ["playlist": pl.name, "background": "#102030"], confirm: { _ in true })
+        let listed = (AssistantTools.showSummary()["playlists"] as? [[String: Any]])?.first { ($0["id"] as? String) == pl.id.uuidString }?["background"] as? String
+        let renamed = await AssistantTools.run("update_playlist", ["playlist": pl.name, "name": "Backdrop Test 2"], confirm: { _ in true })
+        let stays = store.playlist(pl.id)?.background?.path == "#102030"
+        let off = await AssistantTools.run("update_playlist", ["playlist": pl.id.uuidString, "background": ""], confirm: { _ in true })
+        check("backdrop.tool", !c.isError && listed == "#102030" && !renamed.isError && stays && !off.isError && store.playlist(pl.id)?.background == nil)
+        let bad = await AssistantTools.run("update_playlist", ["playlist": pl.id.uuidString, "background": "/no/such/file.jpg"], confirm: { _ in true })
+        check("backdrop.toolUnknown", bad.isError && store.playlist(pl.id)?.background == nil)
+        store.editShow { $0.playlists.removeAll { $0.id == pl.id } }
     }
 
     private static func renameInPlace(_ check: (String, Bool) -> Void) {

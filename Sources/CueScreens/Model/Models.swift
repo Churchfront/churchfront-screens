@@ -600,6 +600,7 @@ struct Playlist: Codable, Hashable, Identifiable {
     var date: Date? = nil
     var items: [PlaylistItem] = []
     var directorSetlistID: UUID? = nil   // kept in step with this Churchfront Director setlist (ServiceSync)
+    var background: MediaRef? = nil      // behind the slides that have no media of their own (PlaylistBackground)
 }
 
 // MARK: - Layers, screens and looks

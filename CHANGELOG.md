@@ -5,6 +5,12 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+### Added
+- A playlist can have a background: a picture, video or color behind its slides that have none of their own, so a song
+  without a background no longer keeps the one before it. Choose it or drop it under the playlist's name, or right-click
+  it in Media. A background a song brings still wins, and what is played or cleared by hand stays for that song.
+  `create_playlist` and `update_playlist` take `background`.
+
 ### Fixed
 - Claude no longer opens the app by starting up or beginning a new chat. The connector (0.2.2) lists its tools from
   the open app, the copy saved last time, or a copy packaged with it; only using a tool opens the app.

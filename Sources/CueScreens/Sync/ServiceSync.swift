@@ -35,6 +35,7 @@ enum ServiceSync {
         // A service named "Template" is the base when there is one (A6: the latest before can be unrelated).
         if let t = Store.shared.show.playlists.first(where: { $0.name.caseInsensitiveCompare("Template") == .orderedSame }) {
             let block = Set(worshipBlock(t).map(\.id))
+            pl.background = t.background
             pl.items = t.items.filter { !block.contains($0.id) }.map { var it = $0; it.id = UUID(); return it }
             if !hasWorship(t) { pl.items.append(PlaylistItem(kind: .header(header), color: RGBA(hex: "#2F5D9C"))) }
             return pl
@@ -43,6 +44,7 @@ enum ServiceSync {
         let before = services.filter { $0.date! < (date ?? Date()) }
         guard let base = (before.isEmpty ? services : before).max(by: { $0.date! < $1.date! }) else { return pl }
         let block = Set(worshipBlock(base).map(\.id))
+        pl.background = base.background
         pl.items = base.items.filter { !block.contains($0.id) }.map { var it = $0; it.id = UUID(); return it }
         return pl
     }

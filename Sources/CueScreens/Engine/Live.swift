@@ -332,6 +332,7 @@ final class Live {
         let o = p.ordered()
         guard o.indices.contains(cue.index) else { return }
         let ps = o[cue.index]
+        let backdrop = PlaylistBackground.toPlay(for: cue, p, o, live: self)
         mediaTransitionNow = ps.slide.mediaTransition ?? p.mediaTransition ?? store.show.mediaTransition
         logo = false
         if p.kind == .announcement {
@@ -366,11 +367,21 @@ final class Live {
             if let pl = cue.playlistID { focusPlaylistID = pl; focusItemIndex = cue.itemIndex }
             scheduleAdvance(ps.slide, announcements: false)
         }
-        if let m = ps.slide.media { playMedia(m, transition: mediaTransitionNow) }
+        if let m = ps.slide.media {
+            playMedia(m, transition: mediaTransitionNow)
+            if m.kind != .audio { slideMedia = m }
+        } else if let backdrop {
+            playMedia(backdrop, transition: p.mediaTransition ?? store.show.mediaTransition)
+            slideMedia = backdrop
+        }
         if let a = ps.slide.audio, !a.showsSame(as: AudioDeck.shared.playing) { playMedia(a) }
         if !ps.slide.actions.isEmpty { run(ps.slide.actions) }
         PlaybackSync.shared.slideWentLive(cue)
     }
+
+    /// The last picture or video a slide (or its playlist) put on the media layer. When something else is there, or
+    /// nothing, someone chose that.
+    @ObservationIgnored private(set) var slideMedia: MediaRef? = nil
 
     private func focusCue() -> Cue? {
         guard let pid = focusPresentationID else { return nil }

@@ -507,6 +507,9 @@ struct Sidebar: View {
                             delete: { pl in if ui.allows(.editLibrary) { deleting = pl } })
                     .transition(.opacity)
             }
+            if let pl = currentPlaylist {
+                PlaylistBackgroundRow(playlist: pl).padding(.horizontal, 14).padding(.bottom, 10).padding(.top, ui.playlistBinOpen ? 8 : 0)
+            }
             Hairline()
 
             if let pl = currentPlaylist {
@@ -946,6 +949,7 @@ enum LibraryPicks {
     /// with its name unless it starts with a header of its own. Returns its id.
     @discardableResult static func combine(_ pls: [Playlist]) -> UUID {
         var c = Playlist(name: LibraryBundle.unique("Combined", taken: Set(store.show.playlists.map { $0.name.lowercased() })), date: Date())
+        c.background = pls.lazy.compactMap(\.background).first
         for pl in pls {
             if pl.items.first?.isHeader != true { c.items.append(PlaylistItem(kind: .header(pl.name))) }
             c.items += pl.items.map { var i = $0; i.id = UUID(); return i }
