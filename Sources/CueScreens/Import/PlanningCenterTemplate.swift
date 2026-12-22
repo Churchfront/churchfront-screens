@@ -159,7 +159,7 @@ extension PlanningCenter {
             out.append("\(type.name) has no usual service to find yet (\(u.plans) plans with items read).")
         }
         let coming = try await plans(type.id)
-        if let plan = planID.flatMap({ p in coming.first { $0.id == p } }) ?? coming.first {
+        if let plan = planID?.isEmpty == false ? try await findPlan(type, planID) : coming.first {
             out.append("The plan to import, \(plan.dates) (id \(plan.id)):")
             out += try await planLines(type.id, plan.id).map { "- \($0.title) (\($0.kind))" }
         }

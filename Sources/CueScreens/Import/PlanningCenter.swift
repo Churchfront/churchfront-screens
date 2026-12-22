@@ -95,6 +95,19 @@ enum PlanningCenter {
         }
     }
 
+    /// A plan by id, among the coming ones and those held lately, or the next one when no id is given. An id that
+    /// isn't there is refused: importing another Sunday in its place would go unnoticed.
+    static func findPlan(_ type: ServiceType, _ id: String?) async throws -> Plan {
+        let coming = try await plans(type.id)
+        guard let id, !id.isEmpty else {
+            guard let next = coming.first else { throw Problem(message: "\(type.name) has no upcoming plans.") }
+            return next
+        }
+        if let p = coming.first(where: { $0.id == id }) { return p }
+        if let p = try await plans(type.id, past: true).first(where: { $0.id == id }) { return p }
+        throw Problem(message: "\(type.name) has no plan with the id \(id) among its coming and recent plans. The plans action lists them.")
+    }
+
     /// A service type by id or name, the first when none is given.
     static func serviceType(_ v: String?) async throws -> ServiceType {
         let all = try await serviceTypes()
@@ -140,10 +153,7 @@ enum PlanningCenter {
         let songsOnly = titles != nil ? false : songsOnly ?? Store.shared.show.planningCenterSongsOnly
         let base = songsOnly ? try PlaylistTemplates.find(template) : nil
         let type = try await PlanningCenter.serviceType(serviceType)
-        let plans = try await PlanningCenter.plans(type.id)
-        guard let plan = planID.flatMap({ p in plans.first { $0.id == p } }) ?? plans.first else {
-            throw Problem(message: "\(type.name) has no upcoming plans.")
-        }
+        let plan = try await findPlan(type, planID)
         let (items, included) = try await planRows(type.id, plan.id)
         if let titles {
             let there = items.map { attrs($0)["title"] as? String ?? "" }
@@ -282,7 +292,7 @@ enum PlanningCenterTools {
             whether to keep it as a template. save_template keeps it as a template playlist, once they say yes. \
             Until there is a default template, import without songs_only, items or template imports nothing and \
             returns the same findings to ask about first. status says whether it's connected; service_types lists them; plans lists a \
-            service type's upcoming plans; import makes the plan (the next one unless plan is given) into a playlist, \
+            service type's coming plans and the last ones held; import makes the plan (the next one unless plan is given) into a playlist, \
             songs matched to the library or built from Planning Center's lyrics and chord charts, each with its key and \
             arrangement. By default (the operator's setting) only the songs come over, under the header the \
             default template keeps for them, and the rest of the service comes from the template; songs_only false brings the whole \
@@ -309,8 +319,12 @@ enum PlanningCenterTools {
             return Outcome(text: t.map { "\($0.name) (id \($0.id))" }.joined(separator: "\n"))
         case "plans":
             let type = try await PlanningCenter.serviceType(input["service_type"] as? String)
-            let plans = try await PlanningCenter.plans(type.id)
-            return Outcome(text: "\(type.name):\n" + plans.map { "\($0.dates) \($0.title.isEmpty ? "" : "· \($0.title) ")(id \($0.id))" }.joined(separator: "\n"))
+            func list(_ plans: [PlanningCenter.Plan]) -> String {
+                plans.map { "\($0.dates) \($0.title.isEmpty ? "" : "· \($0.title) ")(id \($0.id))" }.joined(separator: "\n")
+            }
+            let coming = try await PlanningCenter.plans(type.id), held = try await PlanningCenter.plans(type.id, past: true)
+            return Outcome(text: "\(type.name):\n" + (coming.isEmpty ? "No coming plans." : list(coming))
+                + (held.isEmpty ? "" : "\nAlready held, latest first:\n" + list(held)))
         case "find_template":
             return Outcome(text: try await PlanningCenter.proposal(serviceType: input["service_type"] as? String, plan: input["plan"] as? String), summary: "Read the Planning Center plans")
         case "save_template":

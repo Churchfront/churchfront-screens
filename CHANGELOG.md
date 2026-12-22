@@ -26,6 +26,8 @@ All notable changes to Churchfront Screens are recorded here. The format follows
   `template`.
 - Importing a Planning Center plan again updates its playlist in place (same playlist, same folder) instead of
   replacing it: with songs only, just the songs change and what the operator added around it stays.
+- A Planning Center plan already held can be imported too. A plan id that isn't found is refused; it used to import the
+  next plan instead.
 - A new service from a Churchfront Director setlist starts from the default template when one is chosen, before a
   playlist named "Template" or last week's service. Its songs go under the template's songs header.
 

@@ -854,6 +854,14 @@ enum BugfixSelfTest {
         _ = await pco(["action": "import", "items": ["Prayer Team Moment"]])
         let some = imported()?.items.map(\.kind) ?? []
         check("usual.import.picked", some.count == 2 && some.last == .header("Prayer Team Moment"))
+        // A plan already held can be listed and brought in; one that isn't there never brings in another.
+        let listed = await pco(["action": "plans"])
+        let held = await pco(["action": "import", "plan": "8001", "songs_only": true])
+        let past = store.show.playlists.first { $0.planningCenterPlanID == "8001" }
+        check("usual.import.held", listed.text.contains("(id 8001)") && !held.isError && past?.items.contains { $0.kind == .placeholder("Song 1A") } == true)
+        let plans = store.show.playlists
+        let gone = await pco(["action": "import", "plan": "no-such-plan", "songs_only": true])
+        check("usual.import.unknownPlan", gone.isError && store.show.playlists == plans)
         let wrong = await pco(["action": "import", "items": ["No Such Item"]])
         check("usual.import.unknownRefused", wrong.isError && imported()?.items.count == 2)
     }
