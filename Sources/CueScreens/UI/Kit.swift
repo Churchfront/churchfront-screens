@@ -13,7 +13,7 @@ struct ModeSwitch: View {
                 let on = ui.mode == m
                 Button { ui.mode = m } label: {
                     Text(m.rawValue.uppercased())
-                        .font(Signal.sans(10.5, .bold)).tracking(10.5 * 0.08)
+                        .font(Signal.sans(10.5, .bold)).tracking(10.5 * 0.08).centeredOnCaps(10.5)
                         .lineLimit(1).fixedSize()
                         .foregroundStyle(on ? Signal.accent : Signal.inkSubtle)
                         .padding(.horizontal, 10).frame(height: 24)
