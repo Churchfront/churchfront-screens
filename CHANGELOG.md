@@ -5,6 +5,10 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+### Added
+- "Modify flow", a button next to a song's arrangement in the slide grid, opens the arrangement builder in one
+  click, without opening the settings row first.
+
 ### Fixed
 - Claude no longer opens the app by starting up or beginning a new chat. The connector (0.2.2) lists its tools from
   the open app, the copy saved last time, or a copy packaged with it; only using a tool opens the app.

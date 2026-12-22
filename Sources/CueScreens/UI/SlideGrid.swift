@@ -496,6 +496,21 @@ struct SlideGrid: View {
                     Text(sum).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).lineLimit(1)
                         .padding(.top, 13)
                 }
+                if !open, hasArrangements(p) {
+                    // Straight to the arrangement builder, without opening the settings first.
+                    Button { arranging = true } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "list.bullet.rectangle").font(.system(size: 11))
+                            Text("Modify flow").font(Signal.sans(12, .medium))
+                        }
+                        .foregroundStyle(Signal.ink)
+                        .padding(.horizontal, 12).frame(height: Signal.controlSM)      // as tall as Edit
+                        .background(RoundedRectangle(cornerRadius: Signal.rSM).fill(Signal.surfaceRaised.opacity(0.6)))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).fixedSize()
+                    .help("Arrangement: change the order the sections are sung")
+                }
                 Spacer(minLength: 8)
                 Button {
                     withAnimation(.easeOut(duration: 0.15)) {
@@ -538,7 +553,11 @@ struct SlideGrid: View {
             }
         }
         .font(Brand.font(12))
+        // On the header, so it opens from the small button and from the settings row alike.
+        .sheet(isPresented: $arranging) { ArrangementSheet(presentationID: p.id) }
     }
+
+    private func hasArrangements(_ p: Presentation) -> Bool { p.kind == .song || !p.arrangements.isEmpty }
 
     /// One quiet line of what the folded settings are: arrangement and key.
     private func summary(_ p: Presentation) -> String? {
@@ -581,10 +600,9 @@ struct SlideGrid: View {
                 .buttonStyle(.plain).help("Timing: see every slide on the track and nudge some or all earlier or later")
                 .sheet(isPresented: $timing) { TimingEditor(presentationID: p.id) }
         }
-        if p.kind == .song || !p.arrangements.isEmpty {
+        if hasArrangements(p) {
             Button { arranging = true } label: { Image(systemName: "list.bullet.rectangle") }
                 .buttonStyle(.plain).help("Arrangements: the order the sections are sung")
-                .sheet(isPresented: $arranging) { ArrangementSheet(presentationID: p.id) }
         }
         if !p.arrangements.isEmpty {
             Picker("", selection: Binding(get: { p.arrangementID }, set: { v in
