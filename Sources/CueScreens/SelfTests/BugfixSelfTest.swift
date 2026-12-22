@@ -717,6 +717,16 @@ enum BugfixSelfTest {
         _ = await AssistantTools.run("read_document", ["path": "~/.ssh/notes.txt"]) { _ in readAsked = true; return false }
         check("sec.hiddenFileAsked", readAsked)
         check("sec.documentsFree", DocumentText.isUsualPlace("~/Documents/Sermon.docx") && !DocumentText.isUsualPlace("~/Library/Keychains/x.txt"))
+        // The connector's packaged tool list matches the app's. CUESCREENS_WRITE_CATALOG=1 rewrites it.
+        let catalogFile = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../../Connector/catalog.json").standardizedFileURL
+        let catalog: [String: Any] = ["tools": MCPBridge.mcpTools(), "instructions": Connector.instructions]
+        if ProcessInfo.processInfo.environment["CUESCREENS_WRITE_CATALOG"] != nil,
+           let d = try? JSONSerialization.data(withJSONObject: catalog, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]) {
+            try? d.write(to: catalogFile, options: .atomic)
+        }
+        let packaged = (try? Data(contentsOf: catalogFile)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? NSDictionary }
+        check("connector.catalogCurrent", packaged?.isEqual(to: catalog) == true)
         let keep = store.show.control
         store.editShow { $0.control.allowRemoteControl = false; $0.control.allowedHosts = [] }
         // The real call (a setting named control), with a harmless port change alongside, so the check proves the

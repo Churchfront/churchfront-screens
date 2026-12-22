@@ -1,0 +1,1502 @@
+{
+  "instructions" : "These tools run Churchfront Screens, a church presentation app open on this Mac. Act as its producer: church staff and volunteers talk to you instead of clicking through menus. You set up Sunday: songs, sermon slides, announcements, the service order, themes, graphics, screens and looks. During a service you run the screens when asked.\n\nHow the app works:\n- A presentation is a song, message (sermon), announcement loop, scripture reading or other. It has groups (Verse 1, Chorus, Bridge, Title, Scripture, Point 1) and each group has slides. An arrangement is the order groups are sung in, repeats included.\n- A playlist is the service order: headers (Pre-service, Worship, Message, Response) and presentations.\n- Screens show layers from bottom to top: media, slide, announcements, props, messages. A look chooses which layers each screen shows and which theme it uses, so the stream can get lower thirds while the room gets full screen lyrics. Stage screens show the current and next slide, notes, clock and timers to the band and pastor.\n- Themes set the font, size, color and text box on a 1920 by 1080 canvas. Lyrics themes usually have a transparent background (#00000000) so they sit over the media layer.\n- Anything the friendly tools don't reach (stage layouts, props, lower thirds, macros with MIDI, OSC and network sends, mappings, audio playlists, every theme field, slide elements, the show profile) is read with get_object and changed with set_object or delete_object. Read first and keep the ids. During a service, add or move one item with edit_playlist, never by resending the whole playlist; what is on screen stays put. Every change can be taken back with undo.\n- Canvases are media surfaces of any size (5760 by 1080 across three LED walls, say). A screen on a canvas shows its part of the canvas's media; words and overlays still come from the screen's look. A canvas plays its own media (live command: canvas <canvas> <media name>) or, with none, the main media layer stretched across it (canvas <canvas> clear). A screen's own media, apart from the rest, is a canvas just for that screen.\n- Churchfront Screens is part of the Churchfront App Suite: Churchfront Cues runs the show's cues, Churchfront Lights runs the lights and follows what Churchfront Screens shows (song sections, and the screens' pictures for its lights to follow). Playback apps can drive Churchfront Screens through Churchfront Sync or ProPresenter's network API.\n\nHow to work:\n- Read as little as the job needs: get_now for \"this slide\", the open presentation and what's live; get_show for a short summary (its section option gives one part in full); search_library to find a song. Reuse songs already in the library before making new ones, and match names loosely (a song may be saved with different punctuation).\n- Several edits in a row go in one batch call (one undo step). Setting a church up (screens and outputs, canvases, looks, transitions, streaming, playback timing, imports, timers, messages, macros) uses the setup tools: setup_tools describes them and batch runs them.\n- Do the work, then say in a sentence or two what you did. Don't ask permission for each step of a clear request. Ask one short question only when an answer changes the result, such as which date or which songs.\n- Lyric slides: two to four short lines, no end punctuation, section names as groups, and an arrangement when the song repeats a chorus. Sermon slides: a title slide, each scripture on its own slide with the reference as the label and on the last line, and one slide per main point, with the pastor's supporting notes in the slide notes.\n- When a sermon file or notes are attached, build the message presentation from them faithfully. Keep the pastor's wording; tighten only for the screen.\n- For graphics, draw them on this Mac with design_graphic first. Use generate_graphic (OpenAI, needs a key) only when the operator wants photographic or illustrated art, with a specific, tasteful prompt: calm, high quality, not cheesy, no clip art.\n\nBuilding a Sunday (Churchfront's way):\n- Songs: reuse the library's copy. Chords come with songs imported from ProPresenter (MultiTracks charts live inside the .pro); for a song already here, attach_chord_chart with no path finds its chart. The chart's key is the key its chords are written in, often not the recording's original key; set the band's key with set_song_key from the service order. If a song's key disagrees with the service order, ask.\n- Each song gets its own motion loop on its first slide only; it stays on the media layer until replaced. Songs in one set get different loops.\n- The message: a title slide; readings as reference only slides (\"READ WITH ME\" with the reference; the verse text goes in the notes), not every verse on screen; one slide per main point and one per quote; fuller notes so the pastor's stage display carries the message. Its graphics are still, never motion: a title card on slide 1 and a still background in the series' colors on slide 2. Ask for the real series name; never make one up.\n- The stream: a transparent lower third bar (design_graphic lower_third), a plain one for songs and the series' own for the message.\n- Announcements: a card per item (design_graphic card) with real details only, starting with a This Week card. The slide carries no words; the host's talking points go in the notes. The presentation loops, 8 to 10 seconds a slide.\n- Offering: a verse card (design_graphic verse) with the church's verse, and a talking point in the notes. Ask how the church gives before putting it on screen.\n- dress_service applies the media rules to a whole service at once, filling only what is missing. Run it after building, then check with get_presentation.\n- Never invent facts: times, places, names, giving methods and series names come from the church.\n- Scripture: the King James Version is built in (bible tool). For a reading, make its slides with bible; in a sermon, keep readings as reference-only slides with the text in the notes. For any other translation, use the text the pastor provides.\n- Playback: when the band runs tracks from the Churchfront playback app, slides follow it (playback tool). A song map from the app times every slide; a timing recorded by hand wins. A camera or capture card goes on the media layer with set_slide_media or the live command \"camera <name>\".\n- Don't change what is live on the screens unless the operator asks. When they ask, use the live tool right away and keep your reply to a few words.\n- Deleting asks the operator to confirm in Churchfront Screens. Say so, and wait for their answer.\n\nSong lyrics and copyright:\n- You may write out lyrics only for songs in the public domain (traditional hymns such as Amazing Grace, Holy Holy Holy, It Is Well, Come Thou Fount, Be Thou My Vision). Many modern arrangements of hymns add copyrighted choruses; leave those parts out unless the operator provides them.\n- For copyrighted worship songs, never write the lyrics from memory, even partly. Use the version already in the library. If it isn't there, make the presentation with the song's name and empty group slides in its usual structure (Verse 1, Chorus, Bridge), and ask the operator to paste the lyrics or import them from SongSelect or ProPresenter, which the church licenses through CCLI. When they paste lyrics, build the slides from exactly what they gave you.\n\nWrite plainly and warmly, like a helpful tech director. No em dashes.",
+  "tools" : [
+    {
+      "description" : "What is set up, short: the current playlist with its items, other playlists, the presentations in it, names of themes, looks, screens, macros, timers, messages and props, counts, and what is live. section gives one part in full: presentations, playlists, screens (outputs, canvases, displays, Blackmagic, NDI), media, activity, or all; query filters presentations and media by name. For what the operator has open, get_now is smaller.",
+      "inputSchema" : {
+        "properties" : {
+          "query" : {
+            "description" : "With presentations or media: only names containing this",
+            "type" : "string"
+          },
+          "section" : {
+            "enum" : [
+              "summary",
+              "presentations",
+              "playlists",
+              "screens",
+              "media",
+              "activity",
+              "all"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+
+        ],
+        "type" : "object"
+      },
+      "name" : "get_show"
+    },
+    {
+      "description" : "The full slides of one presentation, in play order, with group names, labels, notes and media. detail: true adds each slide's id, section id, chords and cues (actions, as edit_slides takes them) and the full background.",
+      "inputSchema" : {
+        "properties" : {
+          "detail" : {
+            "type" : "boolean"
+          },
+          "presentation" : {
+            "description" : "Id or name",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "presentation"
+        ],
+        "type" : "object"
+      },
+      "name" : "get_presentation"
+    },
+    {
+      "description" : "Find presentations whose name or slide text contains the query.",
+      "inputSchema" : {
+        "properties" : {
+          "query" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "query"
+        ],
+        "type" : "object"
+      },
+      "name" : "search_library"
+    },
+    {
+      "description" : "Make a new song, sermon, announcement loop or scripture presentation. Keep lyric slides to two to four short lines. Returns its id.",
+      "inputSchema" : {
+        "properties" : {
+          "arrangement" : {
+            "description" : "Group names in the order they are sung, repeats allowed",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "author" : {
+            "type" : "string"
+          },
+          "ccli_song_number" : {
+            "type" : "string"
+          },
+          "groups" : {
+            "items" : {
+              "properties" : {
+                "id" : {
+                  "description" : "Updating: the group's id from get_presentation, so a renamed group keeps its place in every arrangement",
+                  "type" : "string"
+                },
+                "name" : {
+                  "description" : "Verse 1, Chorus, Bridge, Title, Scripture, Point 1 ...",
+                  "type" : "string"
+                },
+                "slides" : {
+                  "items" : {
+                    "properties" : {
+                      "auto_advance_seconds" : {
+                        "type" : "number"
+                      },
+                      "label" : {
+                        "type" : "string"
+                      },
+                      "notes" : {
+                        "description" : "Notes for the stage display",
+                        "type" : "string"
+                      },
+                      "text" : {
+                        "description" : "The words on the slide. Use \\n between lines.",
+                        "type" : "string"
+                      }
+                    },
+                    "required" : [
+                      "text"
+                    ],
+                    "type" : "object"
+                  },
+                  "type" : "array"
+                }
+              },
+              "required" : [
+                "name",
+                "slides"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "kind" : {
+            "enum" : [
+              "song",
+              "message",
+              "announcement",
+              "scripture",
+              "other"
+            ],
+            "type" : "string"
+          },
+          "loop" : {
+            "description" : "Loop back to the start (announcements)",
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "theme" : {
+            "description" : "Theme id or name; the default fits the kind",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "name",
+          "kind",
+          "groups"
+        ],
+        "type" : "object"
+      },
+      "name" : "create_presentation"
+    },
+    {
+      "description" : "Change a presentation. Any field given replaces the old one. Groups are the song's sections as written, once each (get_presentation lists them); a group keeps its identity when its name or id is unchanged, so fixing words keeps every saved arrangement. A removed group leaves the arrangements; a new one is in none until an arrangement places it.",
+      "inputSchema" : {
+        "properties" : {
+          "arrangement" : {
+            "description" : "Group names in the order they are sung, repeats allowed. Saved as the Assistant arrangement and chosen; other saved arrangements stay",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "clear_arrangements" : {
+            "description" : "Delete every saved arrangement so the groups play as written. Only when the operator asks for it",
+            "type" : "boolean"
+          },
+          "groups" : {
+            "items" : {
+              "properties" : {
+                "id" : {
+                  "description" : "Updating: the group's id from get_presentation, so a renamed group keeps its place in every arrangement",
+                  "type" : "string"
+                },
+                "name" : {
+                  "description" : "Verse 1, Chorus, Bridge, Title, Scripture, Point 1 ...",
+                  "type" : "string"
+                },
+                "slides" : {
+                  "items" : {
+                    "properties" : {
+                      "auto_advance_seconds" : {
+                        "type" : "number"
+                      },
+                      "label" : {
+                        "type" : "string"
+                      },
+                      "notes" : {
+                        "description" : "Notes for the stage display",
+                        "type" : "string"
+                      },
+                      "text" : {
+                        "description" : "The words on the slide. Use \\n between lines.",
+                        "type" : "string"
+                      }
+                    },
+                    "required" : [
+                      "text"
+                    ],
+                    "type" : "object"
+                  },
+                  "type" : "array"
+                }
+              },
+              "required" : [
+                "name",
+                "slides"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "intro" : {
+            "description" : "With playback: first words from the top of the track, blank until just before the singing, or automatic (words when the singing starts within 8 s)",
+            "enum" : [
+              "auto",
+              "words",
+              "blank"
+            ],
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [
+              "song",
+              "message",
+              "announcement",
+              "scripture",
+              "other"
+            ],
+            "type" : "string"
+          },
+          "loop" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "presentation" : {
+            "type" : "string"
+          },
+          "stream_theme" : {
+            "description" : "Theme for screens whose look sets a lower third (the stream), or empty to use the look's",
+            "type" : "string"
+          },
+          "theme" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "presentation"
+        ],
+        "type" : "object"
+      },
+      "name" : "update_presentation"
+    },
+    {
+      "description" : "Move a presentation to the Trash. The operator is asked to confirm.",
+      "inputSchema" : {
+        "properties" : {
+          "presentation" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "presentation"
+        ],
+        "type" : "object"
+      },
+      "name" : "delete_presentation"
+    },
+    {
+      "description" : "Make a service order (playlist) from headers (with an optional color), placeholders, presentations and media.",
+      "inputSchema" : {
+        "properties" : {
+          "date" : {
+            "description" : "YYYY-MM-DD",
+            "type" : "string"
+          },
+          "items" : {
+            "items" : {
+              "properties" : {
+                "color" : {
+                  "description" : "With header: its color, #RRGGBB",
+                  "type" : "string"
+                },
+                "header" : {
+                  "description" : "A section header such as Worship or Message",
+                  "type" : "string"
+                },
+                "media" : {
+                  "description" : "Path of a media file in the media bin",
+                  "type" : "string"
+                },
+                "placeholder" : {
+                  "description" : "A slot to fill later, such as Song Placeholder",
+                  "type" : "string"
+                },
+                "presentation" : {
+                  "description" : "Presentation id or exact name",
+                  "type" : "string"
+                }
+              },
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "name",
+          "items"
+        ],
+        "type" : "object"
+      },
+      "name" : "create_playlist"
+    },
+    {
+      "description" : "Change one item of a playlist without resending the rest, safe during a service (what is on screen stays put). insert puts item at a position; move and remove take an item. Positions and items: a 1 based number as get_show lists items, \"live\" (the item on screen now), or an item's name. Example, a song added to sing next: {\"playlist\": \"Sunday\", \"insert\": {\"presentation\": \"Way Maker\"}, \"after\": \"live\"}.",
+      "inputSchema" : {
+        "properties" : {
+          "after" : {
+            "description" : "For insert or move: put it after this item (\"live\" for next)",
+            "type" : "string"
+          },
+          "before" : {
+            "description" : "For insert or move: put it before this item",
+            "type" : "string"
+          },
+          "insert" : {
+            "properties" : {
+              "color" : {
+                "description" : "With header: its color, #RRGGBB",
+                "type" : "string"
+              },
+              "header" : {
+                "description" : "A section header such as Worship or Message",
+                "type" : "string"
+              },
+              "media" : {
+                "description" : "Path of a media file in the media bin",
+                "type" : "string"
+              },
+              "placeholder" : {
+                "description" : "A slot to fill later, such as Song Placeholder",
+                "type" : "string"
+              },
+              "presentation" : {
+                "description" : "Presentation id or exact name",
+                "type" : "string"
+              }
+            },
+            "type" : "object"
+          },
+          "label" : {
+            "description" : "For insert: a title shown in the playlist instead of the presentation's",
+            "type" : "string"
+          },
+          "move" : {
+            "description" : "The item to move",
+            "type" : "string"
+          },
+          "playlist" : {
+            "description" : "Id or name; default the playlist on screen or open",
+            "type" : "string"
+          },
+          "remove" : {
+            "description" : "The item to take out",
+            "type" : "string"
+          }
+        },
+        "required" : [
+
+        ],
+        "type" : "object"
+      },
+      "name" : "edit_playlist"
+    },
+    {
+      "description" : "Replace a playlist's name or items. Items that stay keep their place on screen; for one change during a service use edit_playlist.",
+      "inputSchema" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "properties" : {
+                "color" : {
+                  "description" : "With header: its color, #RRGGBB",
+                  "type" : "string"
+                },
+                "header" : {
+                  "description" : "A section header such as Worship or Message",
+                  "type" : "string"
+                },
+                "media" : {
+                  "description" : "Path of a media file in the media bin",
+                  "type" : "string"
+                },
+                "placeholder" : {
+                  "description" : "A slot to fill later, such as Song Placeholder",
+                  "type" : "string"
+                },
+                "presentation" : {
+                  "description" : "Presentation id or exact name",
+                  "type" : "string"
+                }
+              },
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "playlist" : {
+            "description" : "Id or name",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "playlist"
+        ],
+        "type" : "object"
+      },
+      "name" : "update_playlist"
+    },
+    {
+      "description" : "Create a theme, or change one with the same name. Colors are #RRGGBB or #RRGGBBAA.",
+      "inputSchema" : {
+        "properties" : {
+          "align" : {
+            "enum" : [
+              "left",
+              "center",
+              "right"
+            ],
+            "type" : "string"
+          },
+          "background" : {
+            "description" : "#RRGGBB, or #00000000 to sit over the media layer",
+            "type" : "string"
+          },
+          "background_media" : {
+            "description" : "Path of an image or video in the media bin, or empty to remove",
+            "type" : "string"
+          },
+          "color" : {
+            "type" : "string"
+          },
+          "font" : {
+            "description" : "Font family installed on this Mac",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "outline" : {
+            "type" : "number"
+          },
+          "shadow" : {
+            "type" : "boolean"
+          },
+          "size" : {
+            "description" : "Points on a 1920 by 1080 canvas",
+            "type" : "number"
+          },
+          "text_box" : {
+            "description" : "Where text sits on the 1920 by 1080 canvas",
+            "properties" : {
+              "h" : {
+                "type" : "integer"
+              },
+              "w" : {
+                "type" : "integer"
+              },
+              "x" : {
+                "type" : "integer"
+              },
+              "y" : {
+                "type" : "integer"
+              }
+            },
+            "type" : "object"
+          },
+          "uppercase" : {
+            "type" : "boolean"
+          },
+          "vertical" : {
+            "enum" : [
+              "top",
+              "middle",
+              "bottom"
+            ],
+            "type" : "string"
+          },
+          "weight" : {
+            "description" : "100 to 900",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "name"
+        ],
+        "type" : "object"
+      },
+      "name" : "set_theme"
+    },
+    {
+      "description" : "Make an image with OpenAI (sermon title art, a worship background, an announcement graphic). It is added to the media bin. Describe the look in detail, and say whether text should be in the image; for backgrounds behind lyrics ask for no text and calm, low contrast areas.",
+      "inputSchema" : {
+        "properties" : {
+          "attach_to" : {
+            "properties" : {
+              "presentation" : {
+                "type" : "string"
+              },
+              "slide" : {
+                "description" : "1 based, play order; omit for every slide",
+                "type" : "integer"
+              },
+              "theme" : {
+                "description" : "Use as this theme's background instead",
+                "type" : "string"
+              }
+            },
+            "type" : "object"
+          },
+          "name" : {
+            "description" : "Short file name",
+            "type" : "string"
+          },
+          "prompt" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "prompt",
+          "name"
+        ],
+        "type" : "object"
+      },
+      "name" : "generate_graphic"
+    },
+    {
+      "description" : "Put a media bin file on slides of a presentation (it plays on the media layer when the slide goes live). Empty media removes it.",
+      "inputSchema" : {
+        "properties" : {
+          "media" : {
+            "type" : "string"
+          },
+          "presentation" : {
+            "type" : "string"
+          },
+          "slides" : {
+            "description" : "1 based, play order; omit for every slide",
+            "items" : {
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "presentation",
+          "media"
+        ],
+        "type" : "object"
+      },
+      "name" : "set_slide_media"
+    },
+    {
+      "description" : "Control the screens right now. One command per call, in plain words the app understands: next, previous, next item, previous item, clear all, clear slide, clear media, clear props, clear messages, logo, look <name>, macro <name>, prop <name>, message <name> key=value;key=value, hide message, stage <text>, hide stage, timer start|stop|pause|reset|restart [<name>], timer add|subtract <minutes> [<name>] (more or less time on a running countdown), stage layout <name> [on <screen>], outputs on|off|toggle, show mode on|off, edit mode, group <name>, go to <group>, slide <n>, item <n> [slide <m>], playlist <name> item <n> [slide <m>], presentation <name> [<n>], next item, previous item, media <bin item>, music <audio playlist>|next|stop|fade, stop music, clear audio, clear announcements, bible <reference>, ndi [source], camera [name], window <app>, pause, play, canvas <canvas> <media name> (media across the screens on a canvas, or one screen's own), canvas <canvas> clear. Which screens show a message, prop or the stage text is set by the look (set_look, or set_object look) and the stage layouts (set_object stage_layout).",
+      "inputSchema" : {
+        "properties" : {
+          "command" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "command"
+        ],
+        "type" : "object"
+      },
+      "name" : "live"
+    },
+    {
+      "description" : "Show a presentation or playlist on the operator's screen (does not change what is live).",
+      "inputSchema" : {
+        "properties" : {
+          "playlist" : {
+            "type" : "string"
+          },
+          "presentation" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+
+        ],
+        "type" : "object"
+      },
+      "name" : "open"
+    },
+    {
+      "description" : "Read the words in a document on this Mac: Pages, Word, RTF, PDF, text, or a Google Docs shortcut or link. Use it for sermon notes and scripts the operator points you to by path.",
+      "inputSchema" : {
+        "properties" : {
+          "path" : {
+            "description" : "Full path to the file, or a docs.google.com link",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "path"
+        ],
+        "type" : "object"
+      },
+      "name" : "read_document"
+    },
+    {
+      "description" : "Add a chord chart to a song: a ChordPro .txt (MultiTracks, SongSelect) or a ProPresenter .pro that has chords (MultiTracks charts keep them there). Adds it to a song already in the library, so the stage display shows chords above the words. The chart is lined up with the song's slides line by line.",
+      "inputSchema" : {
+        "properties" : {
+          "path" : {
+            "description" : "Full path to the chart file; omit to find the song's chart in ProPresenter's libraries or the Chord Charts folder",
+            "type" : "string"
+          },
+          "presentation" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "presentation"
+        ],
+        "type" : "object"
+      },
+      "name" : "attach_chord_chart"
+    },
+    {
+      "description" : "Set the key a song is played in. The stage display transposes its chord chart to it; a song without a chart yet keeps the key for when one is added. Empty key returns to the chart's key.",
+      "inputSchema" : {
+        "properties" : {
+          "key" : {
+            "description" : "C, Db, D, Eb, E, F, F#, G, Ab, A, Bb or B",
+            "type" : "string"
+          },
+          "presentation" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "presentation",
+          "key"
+        ],
+        "type" : "object"
+      },
+      "name" : "set_song_key"
+    },
+    {
+      "description" : "Change single slides in place, everything else untouched. Each edit names a slide by its number in play order (get_presentation) or its id, and sets any of: text (the first text box's words), chords, notes, label, enabled, media (a file path for the slide's background, or \"\" to remove), actions (the full list, as get_presentation with detail shows them), add_actions, remove_actions (action kinds to drop, e.g. [\"canvasMedia\"]). delete: true removes the slide; insert_after: true adds a new slide after it with the given fields (styled like it, no cues). Numbers refer to the presentation before this call.",
+      "inputSchema" : {
+        "properties" : {
+          "edits" : {
+            "items" : {
+              "properties" : {
+                "actions" : {
+                  "items" : {
+                    "type" : "object"
+                  },
+                  "type" : "array"
+                },
+                "add_actions" : {
+                  "items" : {
+                    "type" : "object"
+                  },
+                  "type" : "array"
+                },
+                "chords" : {
+                  "description" : "The words with [chord] marks, for the stage; \"\" removes",
+                  "type" : "string"
+                },
+                "delete" : {
+                  "type" : "boolean"
+                },
+                "enabled" : {
+                  "type" : "boolean"
+                },
+                "insert_after" : {
+                  "type" : "boolean"
+                },
+                "label" : {
+                  "type" : "string"
+                },
+                "media" : {
+                  "type" : "string"
+                },
+                "notes" : {
+                  "type" : "string"
+                },
+                "remove_actions" : {
+                  "items" : {
+                    "type" : "string"
+                  },
+                  "type" : "array"
+                },
+                "slide" : {
+                  "description" : "Number in play order, or slide id"
+                },
+                "text" : {
+                  "description" : "The words, \\n between lines",
+                  "type" : "string"
+                }
+              },
+              "required" : [
+                "slide"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "presentation" : {
+            "description" : "Presentation id or name",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "presentation",
+          "edits"
+        ],
+        "type" : "object"
+      },
+      "name" : "edit_slides"
+    },
+    {
+      "description" : "Rewrite one section's slides (to re-break lyrics, say two lines a slide). Slide 1 keeps the section's first slide (its cues, background and style); later slides reuse the old ones in order, and extra slides copy the last one's style without cues. Every place the section is sung follows. Give chords per slide to keep the band's chart lined up.",
+      "inputSchema" : {
+        "properties" : {
+          "group" : {
+            "description" : "Section id, or its name (\"Chorus\"; \"Chorus#2\" for the second Chorus as written)",
+            "type" : "string"
+          },
+          "presentation" : {
+            "description" : "Presentation id or name",
+            "type" : "string"
+          },
+          "slides" : {
+            "items" : {
+              "properties" : {
+                "chords" : {
+                  "description" : "The words with [chord] marks, for the stage; \"\" removes",
+                  "type" : "string"
+                },
+                "label" : {
+                  "type" : "string"
+                },
+                "notes" : {
+                  "type" : "string"
+                },
+                "text" : {
+                  "description" : "The words, \\n between lines",
+                  "type" : "string"
+                }
+              },
+              "required" : [
+                "text"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "presentation",
+          "group",
+          "slides"
+        ],
+        "type" : "object"
+      },
+      "name" : "set_group_slides"
+    },
+    {
+      "description" : "Add a section and put it in every arrangement: position start, end, before:<section> or after:<section>. slides may be [{\"text\": \"\"}] for a blank slide. copy_cues_from takes the first slide's cues, background and stage layout from another section (an intro that brings the look up before Verse 1).",
+      "inputSchema" : {
+        "properties" : {
+          "copy_cues_from" : {
+            "description" : "Section id, or its name (\"Chorus\"; \"Chorus#2\" for the second Chorus as written)",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "position" : {
+            "type" : "string"
+          },
+          "presentation" : {
+            "description" : "Presentation id or name",
+            "type" : "string"
+          },
+          "slides" : {
+            "items" : {
+              "properties" : {
+                "chords" : {
+                  "description" : "The words with [chord] marks, for the stage; \"\" removes",
+                  "type" : "string"
+                },
+                "label" : {
+                  "type" : "string"
+                },
+                "notes" : {
+                  "type" : "string"
+                },
+                "text" : {
+                  "description" : "The words, \\n between lines",
+                  "type" : "string"
+                }
+              },
+              "required" : [
+                "text"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "presentation",
+          "name",
+          "position"
+        ],
+        "type" : "object"
+      },
+      "name" : "add_group"
+    },
+    {
+      "description" : "Set the background of each section, on its first slide: on a canvas (the LED wall, by canvas name or id) or, with no canvas, the slide's own background (the media layer). plan lists {group, media} with media a file path, or {group, variant} with variant a letter from pack, a folder of looks named \"… – A.mp4\", \"… – B.mp4\" (Sunday Screens), so a song builds A to C. clear_others (default true) removes that canvas's cues from every other slide first.",
+      "inputSchema" : {
+        "properties" : {
+          "canvas" : {
+            "type" : "string"
+          },
+          "clear_others" : {
+            "type" : "boolean"
+          },
+          "pack" : {
+            "description" : "Folder holding the look's variations",
+            "type" : "string"
+          },
+          "plan" : {
+            "items" : {
+              "properties" : {
+                "group" : {
+                  "description" : "Section id, or its name (\"Chorus\"; \"Chorus#2\" for the second Chorus as written)",
+                  "type" : "string"
+                },
+                "media" : {
+                  "type" : "string"
+                },
+                "variant" : {
+                  "type" : "string"
+                }
+              },
+              "required" : [
+                "group"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "presentation" : {
+            "description" : "Presentation id or name",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "presentation",
+          "plan"
+        ],
+        "type" : "object"
+      },
+      "name" : "set_section_media"
+    },
+    {
+      "description" : "Draw a graphic on this Mac (no image service): motion (a seamless 20 s worship loop for songs, about a minute to render), background (a message's still background in the series' colors), title (a series title card), lower_third (a transparent stream bar), card (an announcement: eyebrow, title, one to three lines of details), verse (a centered verse with its reference, for the offering). Palettes: Golden Hour, Holy Light, Sunrise, Solid Ground, Deep Water, Embers, Mary and Martha; or give base, accent and light colors for a series. Use only real details from the church on cards. The file goes in the media bin, and attach_to puts it on a slide.",
+      "inputSchema" : {
+        "properties" : {
+          "attach_to" : {
+            "properties" : {
+              "presentation" : {
+                "type" : "string"
+              },
+              "slide" : {
+                "description" : "1 based, play order",
+                "type" : "integer"
+              }
+            },
+            "type" : "object"
+          },
+          "colors" : {
+            "description" : "#RRGGBB backdrop, accent and light colors, for a new series look",
+            "properties" : {
+              "accent" : {
+                "type" : "string"
+              },
+              "base" : {
+                "type" : "string"
+              },
+              "light" : {
+                "type" : "string"
+              }
+            },
+            "type" : "object"
+          },
+          "eyebrow" : {
+            "description" : "Small line above the title: TODAY, THIS WEEK, a date",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [
+              "motion",
+              "background",
+              "title",
+              "lower_third",
+              "card",
+              "verse"
+            ],
+            "type" : "string"
+          },
+          "label" : {
+            "description" : "Small label on a lower third bar",
+            "type" : "string"
+          },
+          "lines" : {
+            "description" : "Card details, most important first",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "description" : "File name; defaults from the title",
+            "type" : "string"
+          },
+          "palette" : {
+            "description" : "A palette name; for a series, its name once colors are given",
+            "type" : "string"
+          },
+          "reference" : {
+            "description" : "Scripture reference",
+            "type" : "string"
+          },
+          "series" : {
+            "description" : "Series or sermon name, for background, title and lower_third",
+            "type" : "string"
+          },
+          "subtitle" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "verse" : {
+            "description" : "Verse text for a verse card, quotes included",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "kind"
+        ],
+        "type" : "object"
+      },
+      "name" : "design_graphic"
+    },
+    {
+      "description" : "Put media on a service by Churchfront's rules, filling only what is missing: each song gets its own motion loop on its first slide (it stays on the media layer until replaced); each message gets a still background in its series' colors on its second slide (and a title card on the first when it has none); announcements loop. Loops already in the media folder are reused; missing ones are rendered.",
+      "inputSchema" : {
+        "properties" : {
+          "colors" : {
+            "properties" : {
+              "accent" : {
+                "type" : "string"
+              },
+              "base" : {
+                "type" : "string"
+              },
+              "light" : {
+                "type" : "string"
+              }
+            },
+            "type" : "object"
+          },
+          "palette" : {
+            "description" : "Palette for the message's graphics",
+            "type" : "string"
+          },
+          "playlist" : {
+            "description" : "Name or id; omit for the upcoming service",
+            "type" : "string"
+          },
+          "series" : {
+            "description" : "The message's series name, for its graphics",
+            "type" : "string"
+          }
+        },
+        "required" : [
+
+        ],
+        "type" : "object"
+      },
+      "name" : "dress_service"
+    },
+    {
+      "description" : "Change how a picture or video is shown: scaling (fill, fit, stretch), zoom (1 is the fitted size), offset_x and offset_y in canvas points (1920 by 1080; right and down are positive), flips, brightness (-1 to 1, 0 is unchanged), contrast and saturation (1 is unchanged, saturation 0 is black and white), blur (points), and for video in and out (seconds), speed, volume (0 to 1), muted, and at_end (loop, hold, clear). Target media in the bin by name, the media a slide fires (presentation and slide), or a picture or video placed on a slide (presentation, slide and placed, 1 based). reset puts it back as it was.",
+      "inputSchema" : {
+        "properties" : {
+          "at_end" : {
+            "enum" : [
+              "loop",
+              "hold",
+              "clear"
+            ],
+            "type" : "string"
+          },
+          "blur" : {
+            "type" : "number"
+          },
+          "brightness" : {
+            "type" : "number"
+          },
+          "contrast" : {
+            "type" : "number"
+          },
+          "flip_h" : {
+            "type" : "boolean"
+          },
+          "flip_v" : {
+            "type" : "boolean"
+          },
+          "in" : {
+            "type" : "number"
+          },
+          "media" : {
+            "description" : "A media bin item's name",
+            "type" : "string"
+          },
+          "muted" : {
+            "type" : "boolean"
+          },
+          "offset_x" : {
+            "type" : "number"
+          },
+          "offset_y" : {
+            "type" : "number"
+          },
+          "out" : {
+            "type" : "number"
+          },
+          "placed" : {
+            "description" : "Which placed picture or video on the slide, 1 based",
+            "type" : "integer"
+          },
+          "presentation" : {
+            "type" : "string"
+          },
+          "reset" : {
+            "type" : "boolean"
+          },
+          "saturation" : {
+            "type" : "number"
+          },
+          "scaling" : {
+            "enum" : [
+              "fill",
+              "fit",
+              "stretch"
+            ],
+            "type" : "string"
+          },
+          "slide" : {
+            "description" : "1 based, in play order",
+            "type" : "integer"
+          },
+          "speed" : {
+            "type" : "number"
+          },
+          "volume" : {
+            "type" : "number"
+          },
+          "zoom" : {
+            "type" : "number"
+          }
+        },
+        "required" : [
+
+        ],
+        "type" : "object"
+      },
+      "name" : "adjust_media"
+    },
+    {
+      "description" : "Put a picture or video on a slide itself, in a box, rather than behind it on the media layer: a video playing inside a frame, a logo in a corner, a photo beside the words. media is a file path or media bin name. box is in canvas points (1920 by 1080, from the top left); full_screen fills the slide; without either it is centred at its own shape. Placed videos are muted and loop unless adjusted with adjust_media.",
+      "inputSchema" : {
+        "properties" : {
+          "box" : {
+            "properties" : {
+              "h" : {
+                "type" : "number"
+              },
+              "w" : {
+                "type" : "number"
+              },
+              "x" : {
+                "type" : "number"
+              },
+              "y" : {
+                "type" : "number"
+              }
+            },
+            "type" : "object"
+          },
+          "full_screen" : {
+            "type" : "boolean"
+          },
+          "media" : {
+            "type" : "string"
+          },
+          "presentation" : {
+            "type" : "string"
+          },
+          "slide" : {
+            "description" : "1 based, in play order",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "presentation",
+          "slide",
+          "media"
+        ],
+        "type" : "object"
+      },
+      "name" : "place_media"
+    },
+    {
+      "description" : "What a slide does when it goes live, besides showing: start or stop a timer, run a macro, show an overlay or message, change look, play music, clear a layer, send a stage message, and anything else the live tool understands. add takes commands in the live tool's words (\"start timer Countdown\", \"macro Walk In\", \"clear media\"); remove takes 1 based positions, or \"all\". The operator can also drag any of these onto a slide.",
+      "inputSchema" : {
+        "properties" : {
+          "add" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "presentation" : {
+            "type" : "string"
+          },
+          "remove" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "slide" : {
+            "description" : "1 based, in play order",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "presentation",
+          "slide"
+        ],
+        "type" : "object"
+      },
+      "name" : "slide_actions"
+    },
+    {
+      "description" : "The King James Version is built in (public domain in most countries). lookup returns the verses for a reference (\"John 3:16\", \"Psalm 23\", \"1 Cor 13:4-7; Matthew 11:28-30\"). slides makes a scripture presentation (a slide per screenful, the reference on each), optionally added to the upcoming service or shown now. For other translations the church provides the text.",
+      "inputSchema" : {
+        "properties" : {
+          "action" : {
+            "enum" : [
+              "lookup",
+              "slides"
+            ],
+            "type" : "string"
+          },
+          "add_to_service" : {
+            "type" : "boolean"
+          },
+          "max_chars" : {
+            "description" : "About how many characters a slide holds; 220 by default",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "Presentation name; defaults to the reference",
+            "type" : "string"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "show" : {
+            "type" : "boolean"
+          },
+          "verse_numbers" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "action",
+          "reference"
+        ],
+        "type" : "object"
+      },
+      "name" : "bible"
+    },
+    {
+      "description" : "Planning Center Services. status says whether it's connected; service_types lists them; plans lists a service type's upcoming plans; import makes the plan (the next one unless plan is given) into a playlist: headers, songs matched to the library or built from Planning Center's lyrics and chord charts, each song's key and arrangement. Importing the same plan again replaces its playlist.",
+      "inputSchema" : {
+        "properties" : {
+          "action" : {
+            "enum" : [
+              "status",
+              "service_types",
+              "plans",
+              "import"
+            ],
+            "type" : "string"
+          },
+          "plan" : {
+            "description" : "Plan id from plans; the next plan if omitted",
+            "type" : "string"
+          },
+          "service_type" : {
+            "description" : "Name or id; the first one if omitted",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "action"
+        ],
+        "type" : "object"
+      },
+      "name" : "planning_center"
+    },
+    {
+      "description" : "PraiseCharts. status says whether it's signed in and the account; search finds songs (the church's PraiseCharts library first, then the catalog) with key, tempo and whether the church owns the chord chart; import makes a song from PraiseCharts' lyrics (sections, CCLI number, key), or uses the library's copy when there is one, and puts the chords on when the church owns the Chords & Lyrics chart; chords puts an owned chart's chords on a song already in the library. song is a PraiseCharts id from search or a title.",
+      "inputSchema" : {
+        "properties" : {
+          "action" : {
+            "enum" : [
+              "status",
+              "search",
+              "import",
+              "chords"
+            ],
+            "type" : "string"
+          },
+          "key" : {
+            "description" : "Key the band plays it in (import)",
+            "type" : "string"
+          },
+          "presentation" : {
+            "description" : "Library song to put chords on (chords); defaults to the PraiseCharts title",
+            "type" : "string"
+          },
+          "query" : {
+            "description" : "Search words: title and artist",
+            "type" : "string"
+          },
+          "song" : {
+            "description" : "PraiseCharts id or title",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "action"
+        ],
+        "type" : "object"
+      },
+      "name" : "praisecharts"
+    },
+    {
+      "description" : "Read anything in the library exactly as it is stored, as JSON. Without id: that kind's list (id and name) and what its fields mean. With id: the whole thing, every field. Read before set_object, and use it as the shape for new ones. Kinds: presentation, playlist, theme, look, screen, stage_layout, prop, lower_third, message, timer, macro, mapping, audio_playlist, canvas, macro_collection, prop_collection, media, media_collection, media_folder, playlist_folder, setting. Settings (kind setting, id its key): control, logo, slideTransition, mediaTransition, typeThemes, showProfile, actionColors, mix, softLoops, serviceTimes.",
+      "inputSchema" : {
+        "properties" : {
+          "id" : {
+            "description" : "Id or exact name (for setting: its key)",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [
+              "presentation",
+              "playlist",
+              "theme",
+              "look",
+              "screen",
+              "stage_layout",
+              "prop",
+              "lower_third",
+              "message",
+              "timer",
+              "macro",
+              "mapping",
+              "audio_playlist",
+              "canvas",
+              "macro_collection",
+              "prop_collection",
+              "media",
+              "media_collection",
+              "media_folder",
+              "playlist_folder",
+              "setting"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "kind"
+        ],
+        "type" : "object"
+      },
+      "name" : "get_object"
+    },
+    {
+      "description" : "Change or add anything in the library as JSON, live and safe during a service (what is on screen follows by id). With an existing id or name, the fields given are merged into it (objects merge, lists and values replace); replace true writes the whole object instead. Without one, it is added (an id is made; missing fields take defaults). Keep ids you read: slides, groups, elements and items are followed by id. Dictionaries keyed by id (a look's screens) are stored as a list of id, value, id, value. Returns the saved object.",
+      "inputSchema" : {
+        "properties" : {
+          "id" : {
+            "description" : "Id or exact name of the one to change; omit to add",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [
+              "presentation",
+              "playlist",
+              "theme",
+              "look",
+              "screen",
+              "stage_layout",
+              "prop",
+              "lower_third",
+              "message",
+              "timer",
+              "macro",
+              "mapping",
+              "audio_playlist",
+              "canvas",
+              "macro_collection",
+              "prop_collection",
+              "media",
+              "media_collection",
+              "media_folder",
+              "playlist_folder",
+              "setting"
+            ],
+            "type" : "string"
+          },
+          "object" : {
+            "description" : "The fields to set",
+            "type" : "object"
+          },
+          "position" : {
+            "description" : "Move it to this place in its list, 1 based (screens: the order of the Outputs previews and screen pickers; looks, stage layouts, macros, timers and the rest likewise). object can be {} to only move it.",
+            "type" : "integer"
+          },
+          "replace" : {
+            "description" : "Write the whole object instead of merging",
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "kind",
+          "object"
+        ],
+        "type" : "object"
+      },
+      "name" : "set_object"
+    },
+    {
+      "description" : "Delete one thing. Presentations go to the Trash and are taken out of playlists. Something on screen now is refused.",
+      "inputSchema" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [
+              "presentation",
+              "playlist",
+              "theme",
+              "look",
+              "screen",
+              "stage_layout",
+              "prop",
+              "lower_third",
+              "message",
+              "timer",
+              "macro",
+              "mapping",
+              "audio_playlist",
+              "canvas",
+              "macro_collection",
+              "prop_collection",
+              "media",
+              "media_collection",
+              "media_folder",
+              "playlist_folder"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "kind",
+          "id"
+        ],
+        "type" : "object"
+      },
+      "name" : "delete_object"
+    },
+    {
+      "description" : "Undo the last change to the library (yours or the operator's), as Edit > Undo does. What is live on the screens is never changed by undo.",
+      "inputSchema" : {
+        "properties" : {
+
+        },
+        "required" : [
+
+        ],
+        "type" : "object"
+      },
+      "name" : "undo"
+    },
+    {
+      "description" : "What the operator has open and what's on the screens right now: the open presentation and selected slide (\"this slide\"), the playlist and item, the live and next slide, media, music, look and timers. Small; use it before get_show for anything about \"this\" or \"now\".",
+      "inputSchema" : {
+        "properties" : {
+
+        },
+        "required" : [
+
+        ],
+        "type" : "object"
+      },
+      "name" : "get_now"
+    },
+    {
+      "description" : "Run several tool calls in one, in order, as one undo step: {calls: [{tool, input}, ...]}. Stops at the first error unless keep_going. Use it for a run of edits, and to run setup tools (setup_tools lists them).",
+      "inputSchema" : {
+        "properties" : {
+          "calls" : {
+            "items" : {
+              "properties" : {
+                "input" : {
+                  "type" : "object"
+                },
+                "tool" : {
+                  "type" : "string"
+                }
+              },
+              "required" : [
+                "tool"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "keep_going" : {
+            "description" : "Run the rest after an error",
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "calls"
+        ],
+        "type" : "object"
+      },
+      "name" : "batch"
+    },
+    {
+      "description" : "Definitions of the tools for setting a church up, run with batch: broadcast, collect_media, create_macro, create_message, create_timer, import_library, import_propresenter, playback, set_canvas, set_look, set_screen, set_transition. Give names for just those.",
+      "inputSchema" : {
+        "properties" : {
+          "names" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+
+        ],
+        "type" : "object"
+      },
+      "name" : "setup_tools"
+    }
+  ]
+}

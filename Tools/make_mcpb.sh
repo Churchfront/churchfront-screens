@@ -14,6 +14,8 @@ fi
 STAGE=$(mktemp -d)
 mkdir -p "$STAGE/server"
 cp "$BIN" "$STAGE/server/cuescreens-mcp"
+# The tool list for a Mac where the app hasn't answered yet, so listing tools never opens the app.
+cp Connector/catalog.json "$STAGE/server/catalog.json"
 # Tools/build_release.sh sets MCPB_IDENTITY to the Developer ID, so the
 # server inside the app passes notarization; ad hoc otherwise.
 if [[ -n ${MCPB_IDENTITY:-} ]]; then
