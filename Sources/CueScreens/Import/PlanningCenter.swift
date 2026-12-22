@@ -141,14 +141,15 @@ enum PlanningCenter {
 
     /// The plan (by id, or the next one) as a playlist.
     ///
-    /// Songs only (the default, Settings): the plan's songs go in the Worship section of the template (by id or
+    /// Songs only (the default, Settings): the plan's songs go in the songs' section of the template (by id or
     /// name, the default template when nil, none for "none"), and the rest of the service comes from the template.
+    /// A song the plan has later, after the message say, goes there (PlaylistTemplates.place).
     /// Otherwise the whole plan is the playlist: headers, songs, and the other items as the library's copy or a
     /// header.
     ///
     /// A playlist already made from this plan is updated in place, so pulling again after the worship leader edits
-    /// the plan keeps one copy. With songs only, just its Worship section changes: what the operator added
-    /// around it stays.
+    /// the plan keeps one copy. With songs only, just the songs change: what the operator added around them
+    /// stays.
     static func importPlan(serviceType: String?, plan planID: String?, songsOnly: Bool? = nil, template: String? = nil, items titles: [String]? = nil) async throws -> Result {
         let songsOnly = titles != nil ? false : songsOnly ?? Store.shared.show.planningCenterSongsOnly
         let base = songsOnly ? try PlaylistTemplates.find(template) : nil
@@ -164,6 +165,7 @@ enum PlanningCenter {
         let store = Store.shared
         let name = type.name + " · " + (plan.dates.isEmpty ? plan.title : plan.dates)
         var planItems: [PlaylistItem] = []
+        var planLines: [PlaylistTemplates.PlanLine] = []      // songs only: every line, to place the songs by
         var lines: [String] = []
         for item in items {
             let a = attrs(item)
@@ -180,13 +182,14 @@ enum PlanningCenter {
                     var it = PlaylistItem(kind: .presentation(p.id))
                     it.arrangementID = p.arrangementID
                     planItems.append(it)
+                    planLines.append(.init(title: songName, kind: .song, item: it))
                 } else if songsOnly {
                     // Its place in the set shows, so the gap is seen before the service.
-                    planItems.append(PlaylistItem(kind: .placeholder(songName)))
+                    planLines.append(.init(title: songName, kind: .song, item: PlaylistItem(kind: .placeholder(songName))))
                 }
                 lines.append("\(songName): \(how)")
-            case _ where songsOnly:
-                continue
+            case let kind where songsOnly:
+                planLines.append(.init(title: title, kind: kind == "header" ? .header : .item, item: libraryItem(title)))
             case _ where titles.map { !picked(title, in: $0) } ?? false:
                 continue
             case "header":
@@ -208,16 +211,22 @@ enum PlanningCenter {
         if !songsOnly {
             pl.items = planItems
             pl.songsSection = nil
+            pl.planningCenterItems = nil
         } else if let existing, !startOver, let section = PlaylistTemplates.songsSection(of: existing) {
-            pl.items = PlaylistTemplates.fillWorship(existing.items, with: planItems, section: section)
+            let p = PlaylistTemplates.place(planLines, in: existing.items, section: section, earlier: Set(existing.planningCenterItems ?? []))
+            pl.items = p.items
+            pl.planningCenterItems = p.placed
             pl.songsSection = section
-            lines.append("Updated the songs under \(section); the rest of the playlist is as it was.")
+            lines += ["Updated the songs under \(section); the rest of the playlist is as it was."] + p.notes
         } else {
             let section = base.flatMap(PlaylistTemplates.songsSection)
-            pl.items = PlaylistTemplates.fillWorship(base.map(PlaylistTemplates.items) ?? [], with: planItems, section: section)
+            let p = PlaylistTemplates.place(planLines, in: base.map(PlaylistTemplates.items) ?? [], section: section)
+            pl.items = p.items
+            pl.planningCenterItems = p.placed
             pl.songsSection = section
             lines.append(base.map { "Started from the template \($0.name); the songs are under \(section ?? PlaylistTemplates.worship)." }
                          ?? "No template: the playlist holds the songs only.")
+            lines += p.notes
         }
         let made = pl
         store.editShow { s in
@@ -295,9 +304,10 @@ enum PlanningCenterTools {
             service type's coming plans and the last ones held; import makes the plan (the next one unless plan is given) into a playlist, \
             songs matched to the library or built from Planning Center's lyrics and chord charts, each with its key and \
             arrangement. By default (the operator's setting) only the songs come over, under the header the \
-            default template keeps for them, and the rest of the service comes from the template; songs_only false brings the whole \
+            default template keeps for them, and the rest of the service comes from the template. A song the plan has later, after \
+            the message say, goes under that line when the template has it, and a line between two songs comes with them; songs_only false brings the whole \
             plan (headers and other items) instead, without a template. Importing the same plan again updates its \
-            playlist: with songs only, just the songs under that header.
+            playlist: with songs only, just the songs.
             """,
         "input_schema": ["type": "object", "properties": [
             "action": ["type": "string", "enum": ["status", "service_types", "plans", "find_template", "save_template", "import"]],

@@ -761,7 +761,8 @@ enum BugfixSelfTest {
 
         // Everything a playlist holds, and the template settings, come back when the library is opened again.
         let full = Playlist(name: "Choice Saved", date: Date(timeIntervalSinceReferenceDate: 800_000_000), items: [header("Welcome")],
-                            directorSetlistID: UUID(), isTemplate: true, songsSection: "Welcome", planningCenterPlanID: "choice-plan")
+                            directorSetlistID: UUID(), isTemplate: true, songsSection: "Welcome", planningCenterPlanID: "choice-plan",
+                            planningCenterItems: [UUID()])
         let unset = Mirror(reflecting: full).children.filter { "\($0.value)" == "nil" }.compactMap(\.label)
         check("choice.reopen.playlist", unset.isEmpty && (try? JSONDecoder().decode(Playlist.self, from: JSONEncoder().encode(full))) == full)
         var library = store.show
@@ -836,6 +837,55 @@ enum BugfixSelfTest {
         let moved = PlaylistTemplates.fillWorship([PlaylistItem(kind: .header(songs)), PlaylistItem(kind: .header("Prédication")), song], with: [song], section: songs)
         check("usual.section.noRepeats", moved.map(\.kind) == [.header(songs), song.kind, .header("Prédication")])
 
+        // Songs go where the plan has them: the set under the songs' header, one after the message under Message.
+        typealias L = PlaylistTemplates.PlanLine
+        func h(_ t: String) -> PlaylistItem { PlaylistItem(kind: .header(t)) }
+        func slot(_ t: String) -> PlaylistItem { PlaylistItem(kind: .placeholder(t)) }
+        func hl(_ t: String) -> L { L(title: t, kind: .header, item: h(t)) }
+        func il(_ t: String) -> L { L(title: t, kind: .item, item: h(t)) }
+        func sl(_ t: String) -> L { L(title: t, kind: .song, item: slot(t)) }
+        func names(_ i: [PlaylistItem]) -> [String] { i.map { ($0.isHeader ? "# " : "") + PlaylistTemplates.title($0) } }
+        let service = [h("Countdown"), h("Singing"), h("Welcome"), h("Message"), h("Closing")]
+        let week = [il("Countdown"), hl("Singing"), sl("One"), sl("Two"), il("Prayer by a guest"), sl("Three"), hl("Welcome"), il("1. Hello"),
+                    hl("Teaching"), il("Message"), sl("Late"), hl("Giving"), il("Cards")]
+        let want = ["# Countdown", "# Singing", "One", "Two", "# Prayer by a guest", "Three", "# Welcome", "# Message", "Late", "# Closing"]
+        let first = PlaylistTemplates.place(week, in: service, section: "Singing")
+        check("place.asInPlan", names(first.items) == want && first.placed.count == 5 && first.notes == ["Late is under Message, as in the plan."])
+        // Again, after the operator added slides around the late song: nothing doubles or moves.
+        var edited = first.items
+        edited.insert(slot("Sermon"), at: edited.firstIndex { $0.kind == .placeholder("Late") }!)
+        edited.insert(slot("Offering"), at: edited.firstIndex { $0.kind == .placeholder("Late") }! + 1)
+        let again = PlaylistTemplates.place(week, in: edited, section: "Singing", earlier: Set(first.placed))
+        check("place.again", names(again.items) == names(edited) && Set(service.map(\.id)).isSubset(of: again.items.map(\.id)))
+        // The plan drops the late song and the prayer: both go, what the operator added stays.
+        let fewer = PlaylistTemplates.place(week.filter { !["Late", "Prayer by a guest"].contains($0.title) }, in: again.items, section: "Singing", earlier: Set(again.placed))
+        check("place.dropped", names(fewer.items) == ["# Countdown", "# Singing", "One", "Two", "Three", "# Welcome", "# Message", "Sermon", "Offering", "# Closing"])
+        // A header from the plan that the operator put something under stays with it.
+        var added = first.items
+        added.insert(slot("Guest's slides"), at: added.firstIndex { PlaylistTemplates.isHeader($0, "Prayer by a guest") }! + 1)
+        let kept = PlaylistTemplates.place(week, in: added, section: "Singing", earlier: Set(first.placed))
+        check("place.keepsAdded", names(kept.items) == ["# Countdown", "# Singing", "One", "Two", "# Prayer by a guest", "Guest's slides", "Three",
+                                                         "# Welcome", "# Message", "Late", "# Closing"])
+        // An older import with the line left below the songs, as before this: it goes back between them.
+        let old = [h("Countdown"), h("Singing"), slot("One"), slot("Two"), slot("Three"), slot("Late"), h("Prayer by a guest"), h("Welcome"), h("Message"), h("Closing")]
+        check("place.older", names(PlaylistTemplates.place(week, in: old, section: "Singing").items) == want)
+        // The songs' header chosen here wins over the plan's, and a late song with no line to follow joins the set.
+        let chosen = PlaylistTemplates.place(week, in: [h("Countdown"), h("Singing"), h("Closing")], section: "Countdown")
+        check("place.chosenHeader", names(chosen.items) == ["# Countdown", "One", "Two", "# Prayer by a guest", "Three", "Late", "# Singing", "# Closing"]
+              && chosen.notes.count == 1 && chosen.notes[0].contains("Teaching"))
+        // A plan without headers, and a song before the set.
+        let plain = PlaylistTemplates.place([il("Countdown"), sl("One"), sl("Two"), il("Message"), sl("Late")], in: service, section: "Singing")
+        check("place.noHeaders", names(plain.items) == ["# Countdown", "# Singing", "One", "Two", "# Welcome", "# Message", "Late", "# Closing"])
+        let early = PlaylistTemplates.place([hl("Countdown"), sl("Early"), hl("Singing"), sl("One"), sl("Two")], in: service, section: "Singing")
+        check("place.before", names(early.items) == ["# Countdown", "Early", "# Singing", "One", "Two", "# Welcome", "# Message", "# Closing"])
+        let empty = PlaylistTemplates.place([il("Message")], in: service, section: "Singing")
+        check("place.noSongs", empty.items == service && empty.placed.isEmpty)
+        // A template made from that service leaves the week's lines out.
+        var weekly = Playlist(name: "Place Test", items: first.items, songsSection: "Singing")
+        weekly.planningCenterItems = first.placed
+        let d = PlaylistTemplates.draft(weekly)
+        check("place.template", names(weekly.items.filter { d.keep.contains($0.id) }) == names(service))
+
         guard ProcessInfo.processInfo.environment["CUESCREENS_PCO_BASE"] != nil else { return }
         func pco(_ i: [String: Any]) async -> AssistantTools.Outcome { await AssistantTools.run("planning_center", i, confirm: { _ in true }) }
         func imported() -> Playlist? { store.show.playlists.first { $0.planningCenterPlanID == "9001" } }
@@ -869,6 +919,11 @@ enum BugfixSelfTest {
         let held = await pco(["action": "import", "plan": "8001", "songs_only": true])
         let past = store.show.playlists.first { $0.planningCenterPlanID == "8001" }
         check("usual.import.held", listed.text.contains("(id 8001)") && !held.isError && past?.items.contains { $0.kind == .placeholder("Song 1A") } == true)
+        let heldNames = past.map { names($0.items) } ?? []
+        check("usual.import.placed", zip(heldNames, heldNames.dropFirst()).contains { $0 == "Song 1A" && $1 == "# Prière d'un invité" }
+              && zip(heldNames, heldNames.dropFirst()).contains { $0 == "# Prédication" && $1 == "Song 1C" })
+        _ = await pco(["action": "import", "plan": "8001", "songs_only": true])
+        check("usual.import.placedAgain", store.show.playlists.first { $0.planningCenterPlanID == "8001" }.map { names($0.items) } == heldNames)
         let plans = store.show.playlists
         let gone = await pco(["action": "import", "plan": "no-such-plan", "songs_only": true])
         check("usual.import.unknownPlan", gone.isError && store.show.playlists == plans)

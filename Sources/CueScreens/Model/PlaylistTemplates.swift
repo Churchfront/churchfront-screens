@@ -60,6 +60,7 @@ enum PlaylistTemplates {
         pl.isTemplate = true
         pl.date = nil
         pl.planningCenterPlanID = nil
+        pl.planningCenterItems = nil
         pl.directorSetlistID = nil
     }
 
@@ -160,6 +161,8 @@ enum PlaylistTemplates {
         var d = Draft(source: pl, isNew: isNew, name: name, keep: Set(pl.items.map(\.id)), songsUnder: nil,
                       makeDefault: makeDefault || store.show.defaultPlaylistTemplateID == pl.id)
         if let under { if isNew { d.setSongsUnder(under) } else { d.songsUnder = under } }
+        // What an import placed (the songs, and a line between two of them) is that week's.
+        if isNew { d.keep.subtract(Set(pl.planningCenterItems ?? []).subtracting([under].compactMap { $0 })) }
         return d
     }
 
@@ -225,5 +228,100 @@ enum PlaylistTemplates {
         let placed = Set(songs.map(\.kind))
         func others(_ part: ArraySlice<PlaylistItem>) -> [PlaylistItem] { part.filter { !placed.contains($0.kind) } }
         return others(items[..<h]) + [items[h]] + songs + others(items[end...])
+    }
+
+    // MARK: Placing a plan's songs
+
+    /// One line of a Planning Center plan, in the plan's order.
+    struct PlanLine {
+        enum Kind { case header, item, song }
+        var title: String
+        var kind: Kind
+        /// What it is in a playlist: a song's slides, or a header for another line.
+        var item: PlaylistItem
+    }
+
+    struct Placed {
+        var items: [PlaylistItem]
+        /// The items that came from the plan.
+        var placed: [UUID] = []
+        /// Where a song that isn't in the songs' section went, for the operator.
+        var notes: [String] = []
+    }
+
+    /// `items` with the plan's songs where the plan has them. The plan's main set (its section named like the songs'
+    /// section, else the one with the most songs) goes in the songs' section, in place of what that held. A song
+    /// after the set follows the last line of the plan that is in the playlist too, so one sung after the message
+    /// goes under Message; with no such line it joins the set. A line between two songs that stay together comes
+    /// with them. Everything else in the playlist stays.
+    ///
+    /// `earlier` is what the last import of this plan placed. It is taken out first, except a header the operator
+    /// has put something under.
+    static func place(_ plan: [PlanLine], in items: [PlaylistItem], section: String?, earlier: Set<UUID> = []) -> Placed {
+        let songs = Set(plan.filter { $0.kind == .song }.map(\.item.kind))
+        var out: [PlaylistItem] = [], followed: [PlaylistItemKind: UUID] = [:]
+        for (n, i) in items.enumerated() {
+            let fromPlan = earlier.contains(i.id) || songs.contains(i.kind)
+            let empty = !i.isHeader || items[(n + 1)...].prefix { !$0.isHeader }.allSatisfy { earlier.contains($0.id) || songs.contains($0.kind) }
+            if fromPlan && empty { followed[i.kind] = out.last?.id } else { out.append(i) }
+        }
+        func sectionEnd(_ h: Int) -> Int { out[(h + 1)...].firstIndex(where: \.isHeader) ?? out.count }
+        if !out.contains(where: { isHeader($0, section ?? worship) }) { out.append(PlaylistItem(kind: .header(worship), color: worshipColor)) }
+        let h = out.firstIndex { isHeader($0, section ?? worship) } ?? out.count - 1
+        let set = out[h].id
+        out.removeSubrange((h + 1)..<sectionEnd(h))
+
+        // The plan's main set: where it starts, and its header when it has one.
+        var parts: [(start: Int, title: String?, songs: Int)] = [(0, nil, 0)]
+        for (n, l) in plan.enumerated() {
+            if l.kind == .header { parts.append((n, l.title, 0)) } else if l.kind == .song { parts[parts.count - 1].songs += 1 }
+        }
+        let named = parts.first { p in p.songs > 0 && p.title.map { PlanningCenter.titleKey($0) == PlanningCenter.titleKey(title(out[h])) } == true }
+        let most = parts.map(\.songs).max() ?? 0
+        let main = (named ?? parts.first { $0.songs == most })!
+
+        // The playlist's own line for a line of the plan: after the songs' section for what follows the set, before it otherwise.
+        func line(_ title: String, afterSet: Bool) -> UUID? {
+            let key = PlanningCenter.titleKey(title)
+            guard !key.isEmpty else { return nil }
+            func same(_ i: PlaylistItem) -> Bool { !isSong(i) && PlanningCenter.titleKey(Self.title(i)) == key }
+            return afterSet ? out[(h + 1)...].first(where: same)?.id : out[..<h].last(where: same)?.id
+        }
+        var under = set, inRun = false, between: [PlanLine] = [], unknown: String?
+        var going: [(under: UUID, item: PlaylistItem)] = [], notes: [String] = []
+        for (n, l) in plan.enumerated() {
+            if n == main.start { under = set; inRun = false; between = []; unknown = nil }
+            if n == main.start, l.kind == .header { continue }
+            if l.kind == .song {
+                if inRun { going += between.map { (under, $0.item) } }
+                going.append((under, l.item))
+                if under != set, let at = out.first(where: { $0.id == under }) { notes.append("\(l.title) is under \(title(at)), as in the plan.") }
+                else if let unknown { notes.append("\(l.title) comes under \(unknown) in the plan, which this playlist doesn't have, so it is with the other songs.") }
+                inRun = true; between = []
+            } else if let at = line(l.title, afterSet: n >= main.start) {
+                under = at; inRun = false; between = []
+            } else if l.kind == .header {
+                inRun = false; between = []
+                if under == set { unknown = l.title }
+            } else if !l.title.isEmpty {
+                between.append(l)
+            }
+        }
+
+        var last: [UUID: UUID] = [:]
+        for g in going {
+            guard let a = out.firstIndex(where: { $0.id == g.under }) else { continue }
+            var at = a + 1
+            if let l = last[g.under].flatMap({ id in out.firstIndex { $0.id == id } }) {
+                at = l + 1
+            } else if g.under != set, out[a].isHeader {
+                at = sectionEnd(a)
+                // It keeps its place among what the operator has there.
+                if let f = followed[g.item.kind].flatMap({ id in out.firstIndex { $0.id == id } }), (a..<at).contains(f) { at = f + 1 }
+            }
+            out.insert(g.item, at: at)
+            last[g.under] = g.item.id
+        }
+        return Placed(items: out, placed: going.map(\.item.id), notes: notes)
     }
 }

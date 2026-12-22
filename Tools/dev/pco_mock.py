@@ -49,6 +49,8 @@ INCLUDED = [
 def past(n, extra=None):
     lines = [("Countdown", "header"), ("CÉLÉBRATION & PRIÈRE", "header"), (f"Song {n}A", "song"), (f"Song {n}B", "song"),
              (f"{n}. Bienvenue", "item"), ("Prédication", "header"), ("Final", "item")]
+    if n == 1:      # one Sunday with a prayer between two songs, and a song after the message
+        lines.insert(3, ("Prière d'un invité", "item")); lines.insert(-1, ("Song 1C", "song"))
     if extra: lines.insert(5, (extra, "item"))
     return [item(n * 100 + i, i, t, k) for i, (t, k) in enumerate(lines)]
 PAST = {"8001": past(1), "8002": past(2, "Baptême"), "8003": past(3, "Baptême"), "8004": past(4, "Invité spécial")}

@@ -603,6 +603,7 @@ struct Playlist: Codable, Hashable, Identifiable {
     var isTemplate: Bool? = nil          // a service a new one starts from (PlaylistTemplates)
     var songsSection: String? = nil      // the header its songs go under, when it isn't "Worship" (PlaylistTemplates)
     var planningCenterPlanID: String? = nil  // the Planning Center plan it was imported from, so a new import updates it
+    var planningCenterItems: [UUID]? = nil   // what that import placed, so the next one moves it instead of adding it again
 }
 
 // MARK: - Layers, screens and looks

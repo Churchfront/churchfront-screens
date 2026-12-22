@@ -52,7 +52,7 @@ enum ServiceSync {
         let services = Store.shared.show.playlists.filter { $0.date != nil && hasWorship($0) }
         let before = services.filter { $0.date! < (date ?? Date()) }
         guard let base = (before.isEmpty ? services : before).max(by: { $0.date! < $1.date! }) else { return pl }
-        let block = Set(worshipBlock(base).map(\.id))
+        let block = Set(worshipBlock(base).map(\.id) + (base.planningCenterItems ?? []))
         pl.songsSection = base.songsSection
         pl.items = base.items.filter { !block.contains($0.id) }.map { var it = $0; it.id = UUID(); return it }
         return pl

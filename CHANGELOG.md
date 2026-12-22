@@ -20,6 +20,8 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 - Songs go under the header the church uses for them, whatever it is called, not only "Worship".
 
 ### Changed
+- Imported songs keep the plan's order: one sung after the message goes under Message when the playlist has that
+  line, and a prayer or reading between two songs comes with them.
 - Planning Center imports only the plan's songs by default, under the header the default template keeps for
   them, with the rest of the service from the template. A song that can't be made shows as a placeholder. Settings, General,
   Planning Center, "Import only the songs" brings back the whole plan; the assistant's import takes `songs_only` and

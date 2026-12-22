@@ -950,7 +950,7 @@ struct PlanningCenterSettings: View {
             Toggle("Import only the songs", isOn: Binding(get: { store.show.planningCenterSongsOnly },
                                                           set: { v in store.editShow { $0.planningCenterSongsOnly = v } }))
             Text(store.show.planningCenterSongsOnly
-                 ? "The plan's songs go under the header chosen in the default template below; the rest of the service comes from the template. Importing again changes only the songs."
+                 ? "The plan's songs go under the header chosen in the default template below, and one sung later, after the message say, goes where the plan has it; the rest of the service comes from the template. Importing again changes only the songs."
                  : "The whole plan comes over: its headers, songs and other items. The template isn't used.")
                 .font(Signal.sans(12)).foregroundStyle(.secondary)
         }
