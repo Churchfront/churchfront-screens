@@ -124,7 +124,8 @@ extension Playlist {
                   date: c.lenient(Date.self, "date"), items: c.decodeLossy([PlaylistItem].self, forKey: "items") ?? [],
                   directorSetlistID: c.lenient(UUID.self, "directorSetlistID"), isTemplate: c.lenient(Bool.self, "isTemplate"),
                   songsSection: c.lenient(String.self, "songsSection"), planningCenterPlanID: c.lenient(String.self, "planningCenterPlanID"),
-                  planningCenterItems: c.decodeLossy([UUID].self, forKey: "planningCenterItems"))
+                  planningCenterItems: c.decodeLossy([UUID].self, forKey: "planningCenterItems"),
+                  planningCenterState: c.lenient(String.self, "planningCenterState"))
     }
 }
 

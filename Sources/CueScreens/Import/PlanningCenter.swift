@@ -147,10 +147,12 @@ enum PlanningCenter {
     /// Otherwise the whole plan is the playlist: headers, songs, and the other items as the library's copy or a
     /// header.
     ///
-    /// A playlist already made from this plan is updated in place, so pulling again after the worship leader edits
-    /// the plan keeps one copy. With songs only, just the songs change: what the operator added around them
-    /// stays.
-    static func importPlan(serviceType: String?, plan planID: String?, songsOnly: Bool? = nil, template: String? = nil, items titles: [String]? = nil) async throws -> Result {
+    /// A playlist already made from this plan is updated in place while nobody has changed it, so pulling again
+    /// after the worship leader edits the plan keeps one copy. Once someone has, it stays as it is and the import
+    /// makes a new playlist beside it. `update` puts the plan's songs in the edited one instead: with songs only,
+    /// what the operator added around them stays.
+    static func importPlan(serviceType: String?, plan planID: String?, songsOnly: Bool? = nil, template: String? = nil, items titles: [String]? = nil,
+                           update: Bool = false) async throws -> Result {
         let songsOnly = titles != nil ? false : songsOnly ?? Store.shared.show.planningCenterSongsOnly
         let base = songsOnly ? try PlaylistTemplates.find(template) : nil
         let type = try await PlanningCenter.serviceType(serviceType)
@@ -164,6 +166,14 @@ enum PlanningCenter {
 
         let store = Store.shared
         let name = type.name + " · " + (plan.dates.isEmpty ? plan.title : plan.dates)
+        // The last one made from this plan. One of that name that isn't known to be from it counts as edited.
+        let mine = store.show.playlists.filter { !PlaylistTemplates.isTemplate($0) && $0.planningCenterPlanID == plan.id }
+        let named = store.show.playlists.last { !PlaylistTemplates.isTemplate($0) && $0.planningCenterPlanID == nil && $0.name == name }
+        let existing = update ? mine.last ?? named : mine.last { !PlaylistTemplates.isEdited($0) }
+        let wasEdited = existing.map(PlaylistTemplates.isEdited) ?? false
+        let left = existing == nil ? mine.last ?? named : nil
+        // The order a song is sung in stays as it is for every other playlist that has it.
+        let keep = Set(store.show.playlists.filter { $0.id != existing?.id }.flatMap(\.items).compactMap(\.arrangementID))
         var planItems: [PlaylistItem] = []
         var planLines: [PlaylistTemplates.PlanLine] = []      // songs only: every line, to place the songs by
         var lines: [String] = []
@@ -177,7 +187,7 @@ enum PlanningCenter {
                 let key = relID(item, "key").flatMap { included["Key/\($0)"] } ?? [:]
                 let songName = (song["title"] as? String) ?? title
                 let (p, how) = songPresentation(name: songName, song: song, arrangement: arr,
-                                                key: (key["name"] as? String) ?? (key["starting_key"] as? String) ?? (a["key_name"] as? String))
+                                                key: (key["name"] as? String) ?? (key["starting_key"] as? String) ?? (a["key_name"] as? String), keep: keep)
                 if let p {
                     var it = PlaylistItem(kind: .presentation(p.id))
                     it.arrangementID = p.arrangementID
@@ -200,14 +210,13 @@ enum PlanningCenter {
             }
         }
 
-        let existing = store.show.playlists.first { $0.planningCenterPlanID == plan.id && !PlaylistTemplates.isTemplate($0) }
-            ?? store.show.playlists.first { $0.name == name && !PlaylistTemplates.isTemplate($0) }
         var pl = existing ?? Playlist(name: name)
-        pl.name = name
+        // An edited one keeps the name it was given.
+        if !wasEdited { pl.name = PlaylistTemplates.freeName(name, besides: existing?.id) }
         pl.date = plan.date
         pl.planningCenterPlanID = plan.id
-        // An explicitly named template starts the service over; otherwise a service already here keeps its shape.
-        let startOver = songsOnly && template?.isEmpty == false && base != nil && existing?.planningCenterPlanID == nil
+        // An explicitly named template starts an unchanged service over; otherwise a service already here keeps its shape.
+        let startOver = songsOnly && template?.isEmpty == false && base != nil && !wasEdited
         if !songsOnly {
             pl.items = planItems
             pl.songsSection = nil
@@ -228,6 +237,9 @@ enum PlanningCenter {
                          ?? "No template: the playlist holds the songs only.")
             lines += p.notes
         }
+        // One that was edited still is: the next import leaves it alone too.
+        pl.planningCenterState = wasEdited ? nil : PlaylistTemplates.state(pl)
+        if let left { lines.append("\(left.name) was changed since it was imported, so it stays as it is and this is a new playlist. To put the plan's songs in that one instead, import with update true.") }
         let made = pl
         store.editShow { s in
             if let i = s.playlists.firstIndex(where: { $0.id == made.id }) { s.playlists[i] = made } else { s.playlists.append(made) }
@@ -238,7 +250,7 @@ enum PlanningCenter {
 
     /// The library's copy of a song, or one built from Planning Center's
     /// lyrics. Either way the plan's key and the arrangement's order apply.
-    private static func songPresentation(name: String, song: [String: Any], arrangement: [String: Any], key: String?) -> (Presentation?, String) {
+    private static func songPresentation(name: String, song: [String: Any], arrangement: [String: Any], key: String?, keep: Set<UUID>) -> (Presentation?, String) {
         let store = Store.shared
         let want = ChordCharts.loose(name)
         var notes: [String] = []
@@ -276,11 +288,20 @@ enum PlanningCenter {
             }
             if ids.count >= max(1, seq.count / 2) {
                 let arrName = (arrangement["name"] as? String) ?? "Planning Center"
-                p.arrangements.removeAll { $0.name == arrName }
-                let a = Arrangement(name: arrName, groupIDs: ids)
-                p.arrangements.append(a)
+                // One sung in another playlist is never changed: a different order comes beside it, "Name 2".
+                let mine = p.arrangements.filter { $0.name == arrName || $0.name.range(of: "^\(NSRegularExpression.escapedPattern(for: arrName)) \\d+$", options: .regularExpression) != nil }
+                let a: Arrangement
+                if let same = mine.first(where: { $0.groupIDs == ids }) {
+                    a = same
+                } else if let i = p.arrangements.firstIndex(where: { $0.name == arrName && !keep.contains($0.id) }) {
+                    p.arrangements[i].groupIDs = ids
+                    a = p.arrangements[i]
+                } else {
+                    a = Arrangement(name: LibraryBundle.unique(arrName, taken: Set(p.arrangements.map { $0.name.lowercased() })), groupIDs: ids)
+                    p.arrangements.append(a)
+                }
                 p.arrangementID = a.id
-                notes.append("arrangement \(arrName)")
+                notes.append("arrangement \(a.name)")
             }
         }
         store.update(p)
@@ -307,7 +328,8 @@ enum PlanningCenterTools {
             default template keeps for them, and the rest of the service comes from the template. A song the plan has later, after \
             the message say, goes under that line when the template has it, and a line between two songs comes with them; songs_only false brings the whole \
             plan (headers and other items) instead, without a template. Importing the same plan again updates its \
-            playlist: with songs only, just the songs.
+            playlist while nobody has changed it; once someone has, it stays as it is and the import makes a new playlist beside it. \
+            update true puts the plan's songs in the changed one instead; use it only when the operator asks for that.
             """,
         "input_schema": ["type": "object", "properties": [
             "action": ["type": "string", "enum": ["status", "service_types", "plans", "find_template", "save_template", "import"]],
@@ -318,6 +340,7 @@ enum PlanningCenterTools {
             "name": ["type": "string", "description": "For save_template: the template's name"],
             "songs_under": ["type": "string", "description": "For save_template: the header or line of the usual service the songs go under, when the operator picked another than the one found"],
             "default": ["type": "boolean", "description": "For save_template: new services start from it. Omit to make it the default only when there is none"],
+            "update": ["type": "boolean", "description": "For import: update the plan's playlist even though it was changed here. With songs only, what was added around the songs stays; the whole plan replaces everything in it. Omit to keep it and make a new one"],
             "template": ["type": "string", "description": "For import with songs only: the template playlist (id or name) the service starts from; omit for the default template, \"none\" for none"],
         ], "required": ["action"]],
     ]]
@@ -350,7 +373,7 @@ enum PlanningCenterTools {
             }
             let r = try await PlanningCenter.importPlan(serviceType: input["service_type"] as? String, plan: input["plan"] as? String,
                                                         songsOnly: input["songs_only"] as? Bool, template: input["template"] as? String,
-                                                        items: input["items"] as? [String])
+                                                        items: input["items"] as? [String], update: input["update"] as? Bool ?? false)
             return Outcome(text: "Made the playlist \(r.playlist).\n" + r.lines.joined(separator: "\n"), summary: "Planning Center: \(r.playlist)")
         default:
             return Outcome(text: PlanningCenter.signedIn ? "Planning Center is connected." : "Planning Center isn't connected. The church adds a Personal Access Token in Settings, General, Planning Center.")

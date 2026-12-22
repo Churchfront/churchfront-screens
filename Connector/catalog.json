@@ -1233,7 +1233,7 @@
       "name" : "bible"
     },
     {
-      "description" : "Planning Center Services. find_template reads the church's recent and coming plans and returns the usual service it finds in them, with what the next plan holds; show it to the operator and ask what to import and whether to keep it as a template. save_template keeps it as a template playlist, once they say yes. Until there is a default template, import without songs_only, items or template imports nothing and returns the same findings to ask about first. status says whether it's connected; service_types lists them; plans lists a service type's coming plans and the last ones held; import makes the plan (the next one unless plan is given) into a playlist, songs matched to the library or built from Planning Center's lyrics and chord charts, each with its key and arrangement. By default (the operator's setting) only the songs come over, under the header the default template keeps for them, and the rest of the service comes from the template. A song the plan has later, after the message say, goes under that line when the template has it, and a line between two songs comes with them; songs_only false brings the whole plan (headers and other items) instead, without a template. Importing the same plan again updates its playlist: with songs only, just the songs.",
+      "description" : "Planning Center Services. find_template reads the church's recent and coming plans and returns the usual service it finds in them, with what the next plan holds; show it to the operator and ask what to import and whether to keep it as a template. save_template keeps it as a template playlist, once they say yes. Until there is a default template, import without songs_only, items or template imports nothing and returns the same findings to ask about first. status says whether it's connected; service_types lists them; plans lists a service type's coming plans and the last ones held; import makes the plan (the next one unless plan is given) into a playlist, songs matched to the library or built from Planning Center's lyrics and chord charts, each with its key and arrangement. By default (the operator's setting) only the songs come over, under the header the default template keeps for them, and the rest of the service comes from the template. A song the plan has later, after the message say, goes under that line when the template has it, and a line between two songs comes with them; songs_only false brings the whole plan (headers and other items) instead, without a template. Importing the same plan again updates its playlist while nobody has changed it; once someone has, it stays as it is and the import makes a new playlist beside it. update true puts the plan's songs in the changed one instead; use it only when the operator asks for that.",
       "inputSchema" : {
         "properties" : {
           "action" : {
@@ -1281,6 +1281,10 @@
           "template" : {
             "description" : "For import with songs only: the template playlist (id or name) the service starts from; omit for the default template, \"none\" for none",
             "type" : "string"
+          },
+          "update" : {
+            "description" : "For import: update the plan's playlist even though it was changed here. With songs only, what was added around the songs stays; the whole plan replaces everything in it. Omit to keep it and make a new one",
+            "type" : "boolean"
           }
         },
         "required" : [

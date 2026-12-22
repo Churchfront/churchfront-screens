@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// Playlists kept as templates: the church's usual service (the welcome, announcements, a Worship section,
@@ -61,6 +62,7 @@ enum PlaylistTemplates {
         pl.date = nil
         pl.planningCenterPlanID = nil
         pl.planningCenterItems = nil
+        pl.planningCenterState = nil
         pl.directorSetlistID = nil
     }
 
@@ -228,6 +230,34 @@ enum PlaylistTemplates {
         let placed = Set(songs.map(\.kind))
         func others(_ part: ArraySlice<PlaylistItem>) -> [PlaylistItem] { part.filter { !placed.contains($0.kind) } }
         return others(items[..<h]) + [items[h]] + songs + others(items[end...])
+    }
+
+    // MARK: Importing a plan again
+
+    /// What an operator can change in a playlist, in short: its name, date and items, and the order each song is
+    /// sung in. Kept by an import, so the next one can tell an edited playlist from one it can update.
+    static func state(_ pl: Playlist) -> String {
+        struct Part: Encodable { var item: PlaylistItem; var sung: [UUID]? }
+        struct All: Encodable { var name: String; var date: Int?; var parts: [Part] }
+        let parts = pl.items.map { i -> Part in
+            guard case .presentation(let id) = i.kind, let a = i.arrangementID else { return Part(item: i, sung: nil) }
+            return Part(item: i, sung: store.presentation(id)?.arrangements.first { $0.id == a }?.groupIDs)
+        }
+        let e = JSONEncoder()
+        e.outputFormatting = .sortedKeys
+        let data = (try? e.encode(All(name: pl.name, date: pl.date.map { Int($0.timeIntervalSince1970) }, parts: parts))) ?? Data()
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Changed since its import, or not known to be unchanged (imported before this was kept, or made by hand).
+    static func isEdited(_ pl: Playlist) -> Bool { pl.planningCenterState != state(pl) }
+
+    /// `name`, or "name (2)" and so on when another playlist has it.
+    static func freeName(_ name: String, besides id: UUID? = nil) -> String {
+        let taken = Set(store.show.playlists.filter { $0.id != id }.map { $0.name.lowercased() })
+        var n = 2, out = name
+        while taken.contains(out.lowercased()) { out = "\(name) (\(n))"; n += 1 }
+        return out
     }
 
     // MARK: Placing a plan's songs

@@ -704,13 +704,37 @@ enum BugfixSelfTest {
                       && items.contains(.placeholder("Praise")) && built.map { items.contains(.presentation($0.id)) } == true
                       && items.suffix(2) == [.header("Message"), .placeholder("Sermon")])
                 check("tpl.pco.noOtherItems", !items.contains(.header("Announcements")) && !items.contains(.header("Response")))
-                // The operator adds to the service; a new import changes only the songs.
+                // The operator adds to the service: a new import leaves it alone and makes another; update changes only its songs.
                 store.editShow { s in if let i = s.playlists.firstIndex(where: { $0.id == pl?.id }) { s.playlists[i].items.append(PlaylistItem(kind: .placeholder("Added here"))) } }
-                _ = try await PlanningCenter.importPlan(serviceType: nil, plan: nil, songsOnly: true, template: "none")
+                let edited = store.show.playlists.first { $0.id == pl?.id }
+                let beside = try await PlanningCenter.importPlan(serviceType: nil, plan: nil, songsOnly: true)
+                let two = store.show.playlists.filter { $0.planningCenterPlanID == "9001" }
+                check("tpl.pco.editedStays", two.count == 2 && two.first == edited && beside.playlist == r.playlist + " (2)"
+                      && two.last.map { kinds($0.items) } == items && beside.lines.contains { $0.contains("stays as it is") })
+                _ = try await PlanningCenter.importPlan(serviceType: nil, plan: nil, songsOnly: true)
+                check("tpl.pco.uneditedUpdates", store.show.playlists.filter { $0.planningCenterPlanID == "9001" }.count == 2)
+                store.editShow { s in s.playlists.removeAll { $0.id == two.last?.id } }
+                // A changed flow is a change too, and the playlist that has it keeps it.
+                if var song = built.flatMap({ store.presentation($0.id) }), let fi = song.arrangements.firstIndex(where: { $0.id == song.arrangementID }) {
+                    _ = try await PlanningCenter.importPlan(serviceType: nil, plan: nil, songsOnly: true)
+                    let clean = store.show.playlists.last { $0.planningCenterPlanID == "9001" }
+                    song = store.presentation(song.id) ?? song
+                    song.arrangements[fi].groupIDs.removeLast()
+                    let flow = song.arrangements[fi]
+                    Store.withTestActing { store.update(song) }
+                    _ = try await PlanningCenter.importPlan(serviceType: nil, plan: nil, songsOnly: true)
+                    let now = store.presentation(song.id)
+                    let new = store.show.playlists.last { $0.planningCenterPlanID == "9001" }
+                    check("tpl.pco.flowKept", new?.id != clean?.id && store.show.playlists.contains { $0 == clean }
+                          && now?.arrangements.first { $0.id == flow.id } == flow && now?.arrangementID != flow.id
+                          && new?.items.contains { $0.arrangementID == now?.arrangementID } == true)
+                    store.editShow { s in s.playlists.removeAll { $0.planningCenterPlanID == "9001" && $0.id != pl?.id } }
+                } else { check("tpl.pco.flowKept", false) }
+                _ = try await PlanningCenter.importPlan(serviceType: nil, plan: nil, songsOnly: true, template: "none", update: true)
                 let again = store.show.playlists.filter { $0.planningCenterPlanID == "9001" }
                 check("tpl.pco.reimportKeeps", again.count == 1 && again.first?.id == pl?.id
                       && again.first?.items.last?.kind == .placeholder("Added here") && again.first?.items.first?.kind == .header("Welcome"))
-                _ = try await PlanningCenter.importPlan(serviceType: nil, plan: nil, songsOnly: false, template: nil)
+                _ = try await PlanningCenter.importPlan(serviceType: nil, plan: nil, songsOnly: false, template: nil, update: true)
                 let whole = store.show.playlists.first { $0.planningCenterPlanID == "9001" }.map { kinds($0.items) } ?? []
                 check("tpl.pco.wholePlan", whole.contains(.header("Announcements")) && whole.contains(.header("Response"))
                       && !whole.contains(.placeholder("Countdown")))
@@ -762,7 +786,7 @@ enum BugfixSelfTest {
         // Everything a playlist holds, and the template settings, come back when the library is opened again.
         let full = Playlist(name: "Choice Saved", date: Date(timeIntervalSinceReferenceDate: 800_000_000), items: [header("Welcome")],
                             directorSetlistID: UUID(), isTemplate: true, songsSection: "Welcome", planningCenterPlanID: "choice-plan",
-                            planningCenterItems: [UUID()])
+                            planningCenterItems: [UUID()], planningCenterState: "choice-state")
         let unset = Mirror(reflecting: full).children.filter { "\($0.value)" == "nil" }.compactMap(\.label)
         check("choice.reopen.playlist", unset.isEmpty && (try? JSONDecoder().decode(Playlist.self, from: JSONEncoder().encode(full))) == full)
         var library = store.show
