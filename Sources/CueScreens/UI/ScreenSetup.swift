@@ -217,8 +217,7 @@ struct ScreenSetupView: View {
                         let r = CGRect(x: (d.frame.minX - union.minX) * scale + offsetX,
                                        y: (union.maxY - d.frame.maxY) * scale,     // AppKit's y runs up
                                        width: d.frame.width * scale, height: d.frame.height * scale)
-                        displayTile(d)
-                            .frame(width: max(40, r.width - 6), height: max(30, r.height - 6))
+                        displayTile(d, size: CGSize(width: max(40, r.width - 6), height: max(30, r.height - 6)))
                             .position(x: r.midX, y: r.midY)
                     }
                 }
@@ -247,7 +246,7 @@ struct ScreenSetupView: View {
         store.show.screens.filter { if case .display(let s) = $0.output { return DisplayInfo.find(s)?.id == d.id }; return false }
     }
 
-    private func displayTile(_ d: DisplayInfo) -> some View {
+    private func displayTile(_ d: DisplayInfo, size: CGSize) -> some View {
         let assigned = screens(on: d)
         let isOperator = d.id == OutputWindows.operatorDisplay?.id
         return Menu {
@@ -265,18 +264,29 @@ struct ScreenSetupView: View {
                     .fill(assigned.isEmpty ? Signal.surface : Signal.surfaceRaised)
                 RoundedRectangle(cornerRadius: Signal.rSM)
                     .stroke(assigned.isEmpty ? Signal.line : Signal.success, lineWidth: assigned.isEmpty ? 1 : 2)
-                VStack(spacing: 6) {
-                    Text("\(d.number)").font(Signal.sans(28, .bold)).foregroundStyle(Signal.inkSubtle)
-                    Text(d.name).font(Signal.sans(13, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                    Text(verbatim: "\(Int(d.pixels.width)) × \(Int(d.pixels.height))").font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
-                    HStack(spacing: 4) {
-                        if isOperator { Badge(text: "Operator") }
-                        ForEach(assigned) { Badge(text: $0.name, tone: .success, dot: true) }
+                // A tile is as big as its display drawn to scale, often smaller than all its details:
+                // show what fits (everything, then the number and screens, then the number) inside it.
+                let number = Text("\(d.number)").font(Signal.sans(28, .bold)).foregroundStyle(Signal.inkSubtle)
+                let badges = HStack(spacing: 4) {
+                    if isOperator { Badge(text: "Operator") }
+                    ForEach(assigned) { Badge(text: $0.name, tone: .success, dot: true) }
+                }
+                ViewThatFits {
+                    VStack(spacing: 6) {
+                        number
+                        Text(d.name).font(Signal.sans(13, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(verbatim: "\(Int(d.pixels.width)) × \(Int(d.pixels.height))").font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
+                        badges
                     }
+                    VStack(spacing: 4) { number; badges }
+                    number
                 }
                 .padding(8)
             }
+            .frame(width: size.width, height: size.height)
+            .clipShape(RoundedRectangle(cornerRadius: Signal.rSM))
             .contentShape(Rectangle())
+            .help("\(d.name) \(d.number), \(Int(d.pixels.width)) × \(Int(d.pixels.height))")
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
