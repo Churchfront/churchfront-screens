@@ -160,6 +160,20 @@ private struct FolderTarget: ViewModifier {
     }
 }
 
+/// Marks where the media browser is in its window, so Select All can tell whether the pointer is over it.
+private struct SelectAllSpot: NSViewRepresentable {
+    var action: () -> Void
+    func makeNSView(context: Context) -> NSView { NSView() }
+    func updateNSView(_ v: NSView, context: Context) {
+        let action = action
+        EditorHooks.shared.selectAllMedia = { [weak v] window, point in
+            guard let v, v.window === window, v.bounds.contains(v.convert(point, from: nil)) else { return false }
+            action()
+            return true
+        }
+    }
+}
+
 /// Media: where it is on the left, what's there on the right.
 struct MediaPane: View {
     enum Source: Hashable { case bin, inputs, collection(UUID), folder(String) }
@@ -227,6 +241,8 @@ struct MediaPane: View {
                 return !providers.isEmpty
             }
         }
+        // Edit > Select All (Command A) means this while the pointer is over it.
+        .background(SelectAllSpot(action: selectAll))
         .sheet(item: Binding(get: { editing.map(EditID.init) }, set: { editing = $0?.id })) { e in
             if let i = store.show.media.firstIndex(where: { $0.id == e.id }) {
                 MediaEditorSheet(media: Binding(get: { store.show.media.indices.contains(i) ? store.show.media[i] : MediaRef(path: "", kind: .image) },
@@ -295,19 +311,22 @@ struct MediaPane: View {
 
     // MARK: Top bar
 
+    private func barButton(_ title: String, _ help: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(title).font(Signal.sans(12, .semibold)).foregroundStyle(Signal.accent).contentShape(Rectangle()) }
+            .buttonStyle(.plain).fixedSize().help(help)
+    }
+
     private var topBar: some View {
         HStack(spacing: 10) {
             breadcrumb.layoutPriority(1)
             Spacer(minLength: 8)
             if selecting {
                 Text("\(shownPicks.count) selected").font(Signal.sans(12)).foregroundStyle(Signal.inkMuted)
-                Button("All") { picked = Set(items.map(\.id)) }.buttonStyle(.plain).font(Signal.sans(12, .semibold)).foregroundStyle(Signal.accent)
-                    .help("Select everything here")
-                Button("Done") { stopSelecting() }.buttonStyle(.plain).font(Signal.sans(12, .semibold)).foregroundStyle(Signal.accent)
-                    .help("Stop selecting; a click plays again")
-            } else if source != .inputs {
-                Button { selecting = true } label: { Image(systemName: "checkmark.circle").font(.system(size: 12)).foregroundStyle(Signal.inkMuted) }
-                    .buttonStyle(.plain).help("Select several to drag together (or Command-click them)")
+                barButton("Select all", "Select everything here (Command A with the pointer over Media)") { selectAll() }
+                barButton("Done", "Stop selecting; a click plays again") { stopSelecting() }
+            } else if source != .inputs, !items.isEmpty {
+                barButton("Select", "Pick several to drag together (or Command-click them)") { selecting = true }
+                barButton("Select all", "Select everything here to drag together (Command A with the pointer over Media)") { selectAll() }
             }
             if let a = live.audio {
                 Label(a.name, systemImage: "speaker.wave.2.fill").font(Signal.sans(11)).foregroundStyle(Signal.accent).lineLimit(1)
@@ -546,6 +565,12 @@ struct MediaPane: View {
 
     /// The picked items showing now, in the order shown: what a drag or the menu takes.
     private var shownPicks: [MediaRef] { items.filter { picked.contains($0.id) } }
+
+    private func selectAll() {
+        guard source != .inputs, !items.isEmpty else { return }
+        selecting = true
+        picked = Set(items.map(\.id))
+    }
 
     private func stopSelecting() { selecting = false; picked = []; pickedLast = nil }
 

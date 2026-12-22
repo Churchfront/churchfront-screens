@@ -5,6 +5,7 @@ import AppKit
 import CoreImage
 import AVFoundation
 import Network
+import SwiftUI
 
 /// Regression checks: CUESCREENS_BUGFIXTEST=<report.json> (or 1, which
 /// writes bugfix-report.json in the library) on a throwaway library (CUESCREENS_LIBRARY). Writes every
@@ -140,6 +141,16 @@ enum BugfixSelfTest {
         let a = MediaPane.pick(shown[1], from: shown, picked: [], last: nil, range: false)
         check("mediaPick.one", a == [shown[1]] && MediaPane.pick(shown[1], from: shown, picked: a, last: shown[1], range: false).isEmpty)
         check("mediaPick.range", MediaPane.pick(shown[4], from: shown, picked: a, last: shown[1], range: true) == Set(shown[1...4]))
+
+        // Select All means the media browser only while the pointer is over it.
+        let w = NSWindow(contentRect: NSRect(x: 80, y: 80, width: 700, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
+        w.isReleasedWhenClosed = false
+        w.contentView = NSHostingView(rootView: MediaPane())
+        w.orderFront(nil)
+        try? await Task.sleep(nanoseconds: 500_000_000)
+        check("mediaPick.selectAllOver", EditorHooks.shared.selectAllMedia?(w, NSPoint(x: 400, y: 100)) == true)
+        check("mediaPick.selectAllElsewhere", EditorHooks.shared.selectAllMedia?(w, NSPoint(x: 400, y: 900)) == false)
+        w.close()
 
         store.editShow { s in s.playlists.removeAll { $0.id == pl.id }; s.media.removeAll { $0.path.hasPrefix(tmp.path) } }
         for id in [p.id, empty.id, under, filled].compactMap({ $0 }) { store.delete(id) }

@@ -9,7 +9,7 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 - Pictures dropped together become slides, one each in name order, fitted to the screen: on a slide they go after it,
   below the slides they go at the end, on a playlist header or placeholder they become a presentation there. One
   picture on a slide is still that slide's background.
-- Media: select several items (the check button, Command-click or Shift-click) and drag them together onto a
+- Media: select several items (Select, Select all, Command A, Command-click or Shift-click) and drag them together onto a
   presentation, a slide, a folder or a collection.
 - Media: files dropped on a folder, at any depth, are copied into it. Nothing in the folder is replaced.
 
