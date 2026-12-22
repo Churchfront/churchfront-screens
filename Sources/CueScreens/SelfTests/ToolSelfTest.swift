@@ -570,6 +570,7 @@ enum ToolSelfTest {
             w.close()
         }
         await capture(ShowTransitions().padding(20), CGSize(width: 460, height: 260), "transitions")
+        await capture(ConnectionsSettings(), CGSize(width: 900, height: 1500), "connections")
         await capture(TransitionBar(), CGSize(width: 900, height: 36), "transition-bar")
         await capture(TransitionBar(), CGSize(width: 440, height: 36), "transition-bar-narrow")
         // Type into the bar's boxes and pick Cut, as an operator would.

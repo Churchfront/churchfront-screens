@@ -20,11 +20,14 @@ final class Connector {
 
     /// The question waiting for the operator, shown as an alert over the main window.
     var confirmation: Confirmation?
+    /// The AI app that asked last, for the alert's title.
+    private(set) var asking = "Claude"
 
     /// Asks the operator before Claude does something that can't be undone (deleting, say).
     /// Brings CueScreens forward so the question is seen; a newer question answers the older no.
     func confirm(_ question: String) async -> Bool {
         if let pending = confirmation { pending.answer(false); confirmation = nil }
+        asking = AgentCaller.name
         NSApp.activate(ignoringOtherApps: true)
         NSApp.requestUserAttention(.criticalRequest)
         return await withCheckedContinuation { cont in
@@ -135,7 +138,7 @@ extension View {
 private struct ConnectorConfirmations: ViewModifier {
     @State private var connector = Connector.shared
     func body(content: Content) -> some View {
-        content.alert("Claude is asking", isPresented: Binding(get: { connector.confirmation != nil },
+        content.alert("\(connector.asking) is asking", isPresented: Binding(get: { connector.confirmation != nil },
                                                                 set: { if !$0, connector.confirmation != nil { connector.answer(false) } }),
                       presenting: connector.confirmation) { _ in
             Button("Allow") { connector.answer(true) }

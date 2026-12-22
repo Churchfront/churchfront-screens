@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "churchfront-screens",
   "display_name": "Churchfront Screens",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Build Sunday and run the screens in Churchfront Screens by talking to Claude: songs, sermon slides, the service order, looks and live control.",
   "long_description": "Churchfront Screens must be installed on this Mac. Claude reaches it through a private connection on this computer only; the connector itself sends nothing to other computers. Deleting, starting a stream, and anything that would make a macro or slide send to another device or web address ask for confirmation in Churchfront Screens first. Churchfront Screens is an independent Churchfront project, not affiliated with or endorsed by Renewed Vision; ProPresenter is a trademark of Renewed Vision, LLC.",
   "author": {

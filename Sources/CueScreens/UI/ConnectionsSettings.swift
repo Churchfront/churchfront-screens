@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 /// Settings, Connections. Claude works in CueScreens from the Claude app through the
-/// connector (there is no chat inside CueScreens any more). Two optional keys: OpenAI for
+/// connector (there is no chat inside CueScreens any more), and so can other desktop AI apps, over MCP. Two optional keys: OpenAI for
 /// generated graphics, and Claude for making slides from a song's audio.
 struct ConnectionsSettings: View {
     @State private var connectorNote: String?
@@ -25,6 +25,10 @@ struct ConnectionsSettings: View {
                 Text("Run Churchfront Screens from the Claude app on your own Claude account. Claude opens an install window; choose Install. Then ask Claude things like \"build Sunday's service\" and it works in Churchfront Screens. When Claude wants to delete something, Churchfront Screens asks you first.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: { Text("Claude") }
+
+            Section { OtherAgents() } header: { Text("Other AI apps") }
+
+            Section { ManualSetup() } header: { Text("Set it up yourself (MCP)") }
 
             Section {
                 OpenAIKeyCard()
@@ -69,6 +73,85 @@ struct ConnectionsSettings: View {
 
     private func revealConnector() {
         if let f = Connector.connectorFile { NSWorkspace.shared.activateFileViewerSelecting([f]) }
+    }
+}
+
+/// Setting up the connector in the other desktop AI apps people use: a button each.
+struct OtherAgents: View {
+    @State private var note: (client: AgentConnector.Client, ok: Bool, message: String)?
+
+    var body: some View {
+        ForEach(AgentConnector.Client.allCases) { c in
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(c.rawValue)
+                    Spacer()
+                    PillButton(title: c.button, height: Signal.controlMD) { add(c) }
+                }
+                Text(c.steps).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                if let n = note, n.client == c {
+                    Text(n.message).font(.caption).foregroundStyle(n.ok ? Signal.success : Signal.warning)
+                }
+            }
+        }
+        Text("These apps get the same tools as Claude: they can change the show and run the screens. Deleting, starting a stream and sending to a new device or web address still ask you here first. It works with the apps on this Mac, not with their websites or phone apps.")
+            .font(.caption).foregroundStyle(.secondary)
+    }
+
+    private func add(_ c: AgentConnector.Client) {
+        if let problem = Self.prepare() { note = (c, false, problem); return }
+        if let text = c.setup() {
+            Self.copy(text)
+            note = (c, true, "Copied.")
+        } else if let link = AgentConnector.cursorLink(), NSWorkspace.shared.urlForApplication(toOpen: link) != nil {
+            NSWorkspace.shared.open(link)
+            note = (c, true, "Cursor is showing the connector. Choose Install.")
+        } else {
+            note = (c, false, "Cursor isn't installed on this Mac.")
+        }
+    }
+
+    /// Every setup names the connector's path, so it has to be there before the setup is used. Returns what went wrong.
+    static func prepare() -> String? {
+        guard let package = Connector.connectorFile else { return "The connector file is missing from this copy of the app." }
+        do { try AgentConnector.install(from: package); return nil }
+        catch { return "Couldn't put the connector in place: \(error.localizedDescription)" }
+    }
+
+    static func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+}
+
+/// The MCP setup in plain view, to copy into an app that has no button of its own.
+struct ManualSetup: View {
+    @State private var note: (item: AgentConnector.Manual, ok: Bool, message: String)?
+
+    var body: some View {
+        ForEach(AgentConnector.Manual.allCases) { m in
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(m.rawValue)
+                    Spacer()
+                    PillButton(title: "Copy", height: Signal.controlMD) {
+                        if let problem = OtherAgents.prepare() { note = (m, false, problem); return }
+                        OtherAgents.copy(m.text())
+                        note = (m, true, "Copied.")
+                    }
+                }
+                Text(m.text())
+                    .font(Signal.mono(11)).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(10)
+                    .background(RoundedRectangle(cornerRadius: Signal.rSM).fill(Signal.surfaceRaised))
+                    .overlay(RoundedRectangle(cornerRadius: Signal.rSM).stroke(Signal.line))
+                if let n = note, n.item == m {
+                    Text(n.message).font(.caption).foregroundStyle(n.ok ? Signal.success : Signal.warning)
+                }
+            }
+        }
+        Text("Any app on this Mac that supports MCP can connect. If it asks for the parts instead: the type is stdio (a local command) and the command is the path in quotes above, with no arguments.")
+            .font(.caption).foregroundStyle(.secondary)
     }
 }
 

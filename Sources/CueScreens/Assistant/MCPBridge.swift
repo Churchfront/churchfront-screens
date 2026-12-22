@@ -1,14 +1,14 @@
 import Foundation
 import Network
 
-/// The private line between the Claude connector (the `cuescreens-mcp` helper,
-/// started by the Claude app) and this app. It listens on 127.0.0.1 only, on
+/// The private line between the connector (the `cuescreens-mcp` helper, started by
+/// the Claude app or another AI app) and this app. It listens on 127.0.0.1 only, on
 /// a port the system picks, and answers only callers holding the token in
 /// ~/Library/Application Support/CueScreens/bridge.json (owner only).
 ///
 /// One JSON object per line each way:
 ///   {"token": "...", "op": "list"}                         -> {"tools": [...], "instructions": "..."}
-///   {"token": "...", "op": "call", "name": "...", "input": {...}} -> {"text": "...", "isError": false}
+///   {"token": "...", "op": "call", "name": "...", "input": {...}, "client": "..."} -> {"text": "...", "isError": false}
 @MainActor
 final class MCPBridge {
     static let shared = MCPBridge()
@@ -107,9 +107,12 @@ final class MCPBridge {
             case "call":
                 let name = req["name"] as? String ?? ""
                 let input = req["input"] as? [String: Any] ?? [:]
-                if name != "get_show" { Live.shared.log("Claude: \(name)") }   // reads would bury what happened
-                let outcome = await AssistantTools.run(name, input) { q in await Connector.shared.confirm(q) }
-                if let s = outcome.summary { Live.shared.log("Claude app: \(s)") }
+                let who = AgentCaller.display(req["client"] as? String)
+                if name != "get_show" { Live.shared.log("\(who): \(name)") }   // reads would bury what happened
+                let outcome = await AgentCaller.$name.withValue(who) {
+                    await AssistantTools.run(name, input) { q in await Connector.shared.confirm(q) }
+                }
+                if let s = outcome.summary { Live.shared.log("\(who): \(s)") }
                 reply = ["text": outcome.text, "isError": outcome.isError]
             default:
                 reply = ["error": "unknown op"]

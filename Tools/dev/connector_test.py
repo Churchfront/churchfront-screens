@@ -7,7 +7,7 @@
 Runs the connector against a test bridge (CUESCREENS_BRIDGE) in a throwaway folder, so it never
 opens or talks to the operator's copy of the app:
   1. Nothing running and nothing saved: the packaged list is served, and a tool call says the app is not running.
-  2. Bridge running: the list and instructions come from it and are saved; a tool call goes through.
+  2. Bridge running: the list and instructions come from it and are saved; a tool call goes through, with the AI app's name.
   3. Bridge stopped: the saved list and instructions are served, and nothing tries to open the app.
 """
 import json, os, shutil, socket, subprocess, sys, tempfile, threading
@@ -29,6 +29,7 @@ class FakeApp:
         self.sock.bind(("127.0.0.1", 0))
         self.sock.listen()
         self.calls = []
+        self.clients = []
         with open(bridge_file, "w") as f:
             json.dump({"port": self.sock.getsockname()[1], "token": TOKEN, "pid": os.getpid()}, f)
         threading.Thread(target=self.serve, daemon=True).start()
@@ -52,6 +53,7 @@ class FakeApp:
                 out = {"tools": TOOLS, "instructions": INSTRUCTIONS}
             else:
                 self.calls.append(req["name"])
+                self.clients.append(req.get("client"))
                 out = {"text": "called " + req["name"], "isError": False}
             c.sendall((json.dumps(out) + "\n").encode())
             c.close()
@@ -62,7 +64,7 @@ class FakeApp:
 
 def run(bridge_file):
     msgs = [
-        {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}},
+        {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "clientInfo": {"name": "test-client", "version": "1"}}},
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
         {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
         {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "get_show", "arguments": {}}},
@@ -102,6 +104,7 @@ with tempfile.TemporaryDirectory() as d:
     check("2. running: instructions from the app", r[0].get("instructions") == INSTRUCTIONS)
     check("2. running: tools from the app", r[1]["tools"] == TOOLS)
     check("2. running: tool call goes through", r[2]["content"][0]["text"] == "called get_show" and app.calls == ["get_show"])
+    check("2. running: tool call names the AI app", app.clients == ["test-client"])
     saved = json.load(open(cache)) if os.path.exists(cache) else {}
     check("2. running: list saved", saved.get("tools") == TOOLS and saved.get("instructions") == INSTRUCTIONS)
     check("2. running: no token saved", TOKEN not in open(cache).read() if os.path.exists(cache) else False)

@@ -32,8 +32,9 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 # A fresh build number each build, so macOS refreshes its cached icon and info.
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(date +%Y%m%d.%H%M%S)" "$APP/Contents/Info.plist"
 [[ -f Resources/AppIcon.icns ]] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
-# The Claude connector rides inside the app for the Add to Claude button.
-[[ -f Connector/CueScreens.mcpb ]] || Tools/make_mcpb.sh
+# The connector rides inside the app for Settings, Connections (Claude and other AI apps). Built again when its source changed.
+MCPB=Connector/CueScreens.mcpb
+[[ -f $MCPB && ! Sources/CueScreensMCP/main.swift -nt $MCPB && ! Connector/manifest.json -nt $MCPB && ! Connector/catalog.json -nt $MCPB ]] || Tools/make_mcpb.sh
 cp Connector/CueScreens.mcpb "$APP/Contents/Resources/"
 # Public domain Bibles (the KJV), read by the Bible tool.
 cp -R Resources/Bibles "$APP/Contents/Resources/"

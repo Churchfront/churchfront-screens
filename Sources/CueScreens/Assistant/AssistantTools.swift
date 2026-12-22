@@ -172,7 +172,7 @@ enum AssistantTools {
                 var what: [String] = []
                 if let server, newServer { what.append("set the stream address to \(server)") }
                 if starting { what.append("start streaming this screen") }
-                guard await confirm("Let Claude \(what.joined(separator: " and "))?") else {
+                guard await confirm("Let \(AgentCaller.name) \(what.joined(separator: " and "))?") else {
                     return Outcome(text: "The operator said no. Nothing was changed.", summary: "Stream not started")
                 }
             }
@@ -180,7 +180,7 @@ enum AssistantTools {
         // A Director address typed in is trusted to drive the slides without NetAccess, so a new one needs a yes.
         if name == "playback", let addr = (input["director_address"] as? String)?.trimmingCharacters(in: .whitespaces),
            !addr.isEmpty, addr != Store.shared.show.control.directorAddress {
-            guard await confirm("Let Claude follow Churchfront Tracks at \(addr)? That computer will be able to change the slides.") else {
+            guard await confirm("Let \(AgentCaller.name) follow Churchfront Tracks at \(addr)? That computer will be able to change the slides.") else {
                 return Outcome(text: "The operator said no. Nothing was changed.", isError: true, summary: "Didn't set the Director address")
             }
         }
@@ -189,7 +189,7 @@ enum AssistantTools {
         // places (hidden folders, Library, system folders), whichever tool it goes through.
         let unusual = readPaths(name, input).filter { !DocumentText.isUsualPlace($0) }
         if !unusual.isEmpty {
-            guard await confirm("Let Claude read \(unusual.joined(separator: ", "))?") else {
+            guard await confirm("Let \(AgentCaller.name) read \(unusual.joined(separator: ", "))?") else {
                 return Outcome(text: "The operator said no.", isError: true, summary: "Didn't read it")
             }
         }
@@ -199,7 +199,7 @@ enum AssistantTools {
         guard let snapshot, !outcome.isError else { return outcome }
         let added = OutboundAudit.destinations(Store.shared).subtracting(sendsBefore).sorted()
         guard !added.isEmpty else { return outcome }
-        if await confirm("Claude's change sends to \(added.joined(separator: ", ")) when it runs. Keep it?") { return outcome }
+        if await confirm("\(AgentCaller.name)'s change sends to \(added.joined(separator: ", ")) when it runs. Keep it?") { return outcome }
         Store.shared.revertConnectorChange(to: snapshot)
         return Outcome(text: "The operator said no to sending to \(added.joined(separator: ", ")). The change was undone.", isError: true,
                        summary: "Undid a change that sent off this Mac")
@@ -228,7 +228,7 @@ enum AssistantTools {
         Store.connectorActing = true
         defer {
             Store.connectorActing = wasActing
-            if let before { store.registerConnectorUndo(before, name: "Claude: \(name)") }
+            if let before { store.registerConnectorUndo(before, name: "\(AgentCaller.name): \(name)") }
         }
         do {
             if ConnectorTools.handles(name) { return try await ConnectorTools.run(name, input, confirm: confirm) }
