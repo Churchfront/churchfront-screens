@@ -8,9 +8,12 @@
 // Claude starts this server for every new chat and asks for its tools right
 // away, so answering that must not open the app: the tool list and
 // instructions come from the running app when it is open, otherwise from the
-// copy saved last time (connector-cache.json beside bridge.json). Only a tool
-// call opens CueScreens, and the list itself opens it only once, on a Mac
-// that has never had a copy saved.
+// copy saved last time (connector-cache.json beside bridge.json), otherwise
+// from the copy packaged with this server (catalog.json beside the binary).
+// Only a tool call ever opens CueScreens.
+//
+// CUESCREENS_BRIDGE=<bridge.json> points the server at a test bridge and never
+// opens the app (Tools/dev/connector_test.py).
 import Foundation
 import AppKit
 
@@ -36,8 +39,11 @@ struct Bridge {
     var port: UInt16
     var token: String
 
+    static let testFile = ProcessInfo.processInfo.environment["CUESCREENS_BRIDGE"]
+
     static var infoFile: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        if let testFile { return URL(fileURLWithPath: testFile) }
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("CueScreens/bridge.json")
     }
 
@@ -58,6 +64,7 @@ struct Bridge {
     /// The bridge, opening CueScreens and waiting for it when needed.
     static func connect() -> Bridge? {
         if let b = existing() { return b }
+        if testFile != nil { log("test bridge: not opening the app"); return nil }
         log("opening Churchfront Screens")
         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
             let cfg = NSWorkspace.OpenConfiguration()
@@ -124,7 +131,8 @@ func live() -> Bridge? {
 }
 
 /// Instructions and tool definitions, saved each time the app answers so a
-/// new chat can list the tools while CueScreens is closed.
+/// new chat can list the tools while CueScreens is closed. Nothing here may
+/// call `live()` or `Bridge.connect()`: listing tools must never open the app.
 enum Catalog {
     static var file: URL {
         Bridge.infoFile.deletingLastPathComponent().appendingPathComponent("connector-cache.json")
@@ -141,19 +149,22 @@ enum Catalog {
         return keep
     }
 
-    static func saved() -> [String: Any]? {
-        guard let d = try? Data(contentsOf: file),
+    /// The copy packaged beside this server, for a Mac with nothing saved yet.
+    static var packaged: URL? {
+        Bundle.main.executableURL?.resolvingSymlinksInPath().deletingLastPathComponent().appendingPathComponent("catalog.json")
+    }
+
+    static func load(_ url: URL?) -> [String: Any]? {
+        guard let url, let d = try? Data(contentsOf: url),
               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
               o["tools"] is [[String: Any]] else { return nil }
         return o
     }
 
-    /// From the open app, else the saved copy, else (first run only) by opening the app.
+    /// From the open app, else the saved copy, else the packaged one.
     static func current() -> [String: Any]? {
         if let b = bridge ?? Bridge.existing(), let c = fetch(b) { bridge = b; return c }
-        if let c = saved() { return c }
-        if let b = live() { return fetch(b) }
-        return nil
+        return load(file) ?? load(packaged)
     }
 }
 
@@ -174,7 +185,7 @@ while let line = readLine(strippingNewline: true) {
         var result: [String: Any] = [
             "protocolVersion": version,
             "capabilities": ["tools": ["listChanged": false]],
-            "serverInfo": ["name": "churchfront-screens", "version": "0.2.1"],
+            "serverInfo": ["name": "churchfront-screens", "version": "0.2.2"],
         ]
         if let ins = Catalog.current()?["instructions"] as? String {
             result["instructions"] = ins
