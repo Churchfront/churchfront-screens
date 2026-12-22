@@ -122,7 +122,8 @@ extension Playlist {
         let c = try decoder.container(keyedBy: NameKey.self)
         self.init(id: c.lenient(UUID.self, "id") ?? UUID(), name: c.lenient(String.self, "name") ?? "Playlist",
                   date: c.lenient(Date.self, "date"), items: c.decodeLossy([PlaylistItem].self, forKey: "items") ?? [],
-                  directorSetlistID: c.lenient(UUID.self, "directorSetlistID"))
+                  directorSetlistID: c.lenient(UUID.self, "directorSetlistID"), isTemplate: c.lenient(Bool.self, "isTemplate"),
+                  songsSection: c.lenient(String.self, "songsSection"), planningCenterPlanID: c.lenient(String.self, "planningCenterPlanID"))
     }
 }
 

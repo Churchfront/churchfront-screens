@@ -759,6 +759,17 @@ enum BugfixSelfTest {
         let filled = PlaylistTemplates.fillWorship(made.items, with: [song(5)], section: PlaylistTemplates.songsSection(of: made))
         check("choice.importPlace", filled.map(\.kind) == Array(shape.prefix(2)) + [song(5).kind] + Array(shape.dropFirst(2)))
 
+        // Everything a playlist holds, and the template settings, come back when the library is opened again.
+        let full = Playlist(name: "Choice Saved", date: Date(timeIntervalSinceReferenceDate: 800_000_000), items: [header("Welcome")],
+                            directorSetlistID: UUID(), isTemplate: true, songsSection: "Welcome", planningCenterPlanID: "choice-plan")
+        let unset = Mirror(reflecting: full).children.filter { "\($0.value)" == "nil" }.compactMap(\.label)
+        check("choice.reopen.playlist", unset.isEmpty && (try? JSONDecoder().decode(Playlist.self, from: JSONEncoder().encode(full))) == full)
+        var library = store.show
+        library.planningCenterSongsOnly.toggle()
+        let reopened = try? JSONDecoder().decode(type(of: library), from: JSONEncoder().encode(library))
+        check("choice.reopen.library", reopened?.playlists == library.playlists && reopened?.defaultPlaylistTemplateID == made.id
+              && reopened?.planningCenterSongsOnly == library.planningCenterSongsOnly)
+
         // The header keeps the songs when it is renamed, though it holds none in the template.
         store.editShow { s in if let i = s.playlists.firstIndex(where: { $0.id == made.id }) { PlaylistTemplates.renameHeader(made.items[1].id, to: "Praise", in: &s.playlists[i]) } }
         check("choice.rename", store.playlist(made.id).flatMap(PlaylistTemplates.songsSection) == "Praise")
