@@ -268,6 +268,9 @@ struct SlideGrid: View {
                     cells(p, slides, times)
                     .padding(14)
                 }
+                .takesPictures("Add as slides at the end", gate: { ui.allows(.editSlides) }) { items in
+                    Task { await PictureDrop.add(items, to: p.id) }
+                }
                 .confirmationDialog("Delete this slide?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }),
                                     presenting: confirmDelete) { ps in
                     Button("Delete slide", role: .destructive) { SlideClipboard.delete(ps.slide.id, in: p.id) }
@@ -375,6 +378,9 @@ struct SlideGrid: View {
                 .background(Signal.surface)
                 .overlay(alignment: .bottom) { Hairline() }
             cells(p, slides, times).padding(14)
+        }
+        .takesPictures("Add as slides at the end", gate: { ui.allows(.editSlides) }) { items in
+            Task { await PictureDrop.add(items, to: p.id) }
         }
         .confirmationDialog("Delete this slide?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }),
                             presenting: confirmDelete) { ps in

@@ -46,6 +46,8 @@ final class EditorHooks {
     var redo: (() -> Void)?
     var selectAll: (() -> Void)?
     var duplicate: (() -> Void)?
+    /// Selects everything in the media browser when this point in this window is over it; false when it isn't.
+    var selectAllMedia: ((NSWindow, NSPoint) -> Bool)?
     func clear() { undo = nil; redo = nil; selectAll = nil; duplicate = nil }
 }
 
@@ -82,6 +84,9 @@ enum StandardEdit {
     }
 
     static func selectAll() {
+        // An empty search box that still has the cursor has nothing to select.
+        if textResponder?.string.isEmpty ?? true, operatorWindowIsKey, let w = NSApp.keyWindow,
+           EditorHooks.shared.selectAllMedia?(w, w.mouseLocationOutsideOfEventStream) == true { return }
         if textResponder == nil, operatorWindowIsKey, UIState.shared.editing, let s = EditorHooks.shared.selectAll { s(); return }
         NSApp.sendAction(#selector(NSResponder.selectAll(_:)), to: nil, from: nil)
     }

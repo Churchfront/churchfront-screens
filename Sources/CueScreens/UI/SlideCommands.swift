@@ -12,6 +12,11 @@ struct SlideCommand: Codable, Transferable {
     var title: String
     var actions: [Action] = []
     var media: MediaRef? = nil
+    /// The rest of several dragged together from the media browser, after `media`.
+    var more: [MediaRef] = []
+    var allMedia: [MediaRef] { (media.map { [$0] } ?? []) + more }
+    /// How many the drag now going on holds, for what a slide shows while it hovers.
+    @MainActor static var dragging = 1
 
     static var transferRepresentation: some TransferRepresentation {
         CodableRepresentation(contentType: .cueScreensCommand)
@@ -21,7 +26,6 @@ struct SlideCommand: Codable, Transferable {
             return c
         })
     }
-
 
     /// Adds this to a slide: pictures and videos go behind it; everything
     /// else is fired when it goes live (a duplicate isn't added twice).
@@ -81,7 +85,7 @@ extension Store {
 extension View {
     /// Makes this draggable onto a slide.
     func slideCommand(_ c: SlideCommand) -> some View {
-        draggable(c) { CommandChip(title: c.title, icon: CommandChip.icon(for: c)) }
+        draggable({ SlideCommand.dragging = 1; return c }()) { CommandChip(title: c.title, icon: CommandChip.icon(for: c)) }
     }
 
     /// A slide that takes dropped commands, lit while one hovers over it.
