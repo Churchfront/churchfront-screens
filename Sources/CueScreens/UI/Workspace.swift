@@ -87,6 +87,9 @@ struct MainView: View {
         .sheet(isPresented: $ui.showTiming) { if let id = ui.presentationID { TimingEditor(presentationID: id) } }
         .sheet(isPresented: $ui.showBible) { BibleSheet() }
         .sheet(item: $ui.newSlideAfter) { NewSlideSheet(request: $0) }
+        .sheet(item: $ui.templateFor) { r in
+            if let pl = store.playlist(r.playlistID) { TemplateSheet(draft: PlaylistTemplates.draft(pl, makeDefault: r.makeDefault)) }
+        }
     }
 }
 

@@ -187,7 +187,7 @@ enum PlanningCenter {
             }
         }
 
-        let existing = store.show.playlists.first { $0.planningCenterPlanID == plan.id }
+        let existing = store.show.playlists.first { $0.planningCenterPlanID == plan.id && !PlaylistTemplates.isTemplate($0) }
             ?? store.show.playlists.first { $0.name == name && !PlaylistTemplates.isTemplate($0) }
         var pl = existing ?? Playlist(name: name)
         pl.name = name
@@ -284,10 +284,10 @@ enum PlanningCenterTools {
             returns the same findings to ask about first. status says whether it's connected; service_types lists them; plans lists a \
             service type's upcoming plans; import makes the plan (the next one unless plan is given) into a playlist, \
             songs matched to the library or built from Planning Center's lyrics and chord charts, each with its key and \
-            arrangement. By default (the operator's setting) only the songs come over, into the Worship section of the \
-            default template, and the rest of the service comes from the template; songs_only false brings the whole \
+            arrangement. By default (the operator's setting) only the songs come over, under the header the \
+            default template keeps for them, and the rest of the service comes from the template; songs_only false brings the whole \
             plan (headers and other items) instead, without a template. Importing the same plan again updates its \
-            playlist: with songs only, just the Worship section.
+            playlist: with songs only, just the songs under that header.
             """,
         "input_schema": ["type": "object", "properties": [
             "action": ["type": "string", "enum": ["status", "service_types", "plans", "find_template", "save_template", "import"]],
@@ -296,6 +296,7 @@ enum PlanningCenterTools {
             "songs_only": ["type": "boolean", "description": "For import: only the songs (true) or the whole plan (false). Omit to follow the operator's setting"],
             "items": ["type": "array", "items": ["type": "string"], "description": "Titles the operator picked. For import: bring the songs and only these other items of the plan, in the plan's order, without a template. For save_template: only these lines of the usual service (those of some weeks can be named too); omit for every usual line"],
             "name": ["type": "string", "description": "For save_template: the template's name"],
+            "songs_under": ["type": "string", "description": "For save_template: the header or line of the usual service the songs go under, when the operator picked another than the one found"],
             "default": ["type": "boolean", "description": "For save_template: new services start from it. Omit to make it the default only when there is none"],
             "template": ["type": "string", "description": "For import with songs only: the template playlist (id or name) the service starts from; omit for the default template, \"none\" for none"],
         ], "required": ["action"]],
@@ -314,7 +315,8 @@ enum PlanningCenterTools {
             return Outcome(text: try await PlanningCenter.proposal(serviceType: input["service_type"] as? String, plan: input["plan"] as? String), summary: "Read the Planning Center plans")
         case "save_template":
             let t = try await PlanningCenter.saveTemplate(serviceType: input["service_type"] as? String, name: input["name"] as? String,
-                                                          titles: input["items"] as? [String], makeDefault: input["default"] as? Bool)
+                                                          titles: input["items"] as? [String], songsUnder: input["songs_under"] as? String,
+                                                          makeDefault: input["default"] as? Bool)
             return Outcome(text: t, summary: "Saved a playlist template")
         case "import":
             // The operator chooses first: nothing comes in until they said what, or keep a default template.

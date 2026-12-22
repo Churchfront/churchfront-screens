@@ -2,7 +2,8 @@ import Foundation
 
 /// Director's setlists as CueScreens services. Director owns the set: its show feed carries every
 /// setlist and song, and each setlist becomes a playlist here, kept in step as Director's changes. Only the
-/// worship block is Director's (the items after the "Worship" header, up to the next header): pre-service,
+/// worship block is Director's (the items after the "Worship" header, or the header its template keeps for the songs, up to
+/// the next header): pre-service,
 /// message and response items added here are never touched.
 ///
 /// A Director song finds its presentation by, in order: the presentation Director's Song settings link to, its
@@ -11,6 +12,11 @@ import Foundation
 @MainActor
 enum ServiceSync {
     static let header = "Worship"
+    /// The header the songs go under: the one chosen in the template the service came from, else "Worship".
+    static func songsHeader(_ pl: Playlist) -> Int? {
+        pl.songsSection.flatMap { s in pl.items.firstIndex { PlaylistTemplates.isHeader($0, s) } }
+            ?? pl.items.firstIndex { if case .header(let t) = $0.kind { return t.caseInsensitiveCompare(header) == .orderedSame }; return false }
+    }
     static let orphanSuffix = " (not in Director)"
     static var knownSongs: [String: [String: Any]] = [:]
     static var lastSetlists: [[String: Any]] = []
@@ -30,12 +36,14 @@ enum ServiceSync {
     /// but Worship, which Director fills. The last one is the latest dated service with a Worship section.
     private static func fromLastWeek(name: String, date: Date?) -> Playlist {
         var pl = Playlist(name: name, date: date)
-        let hasWorship: (Playlist) -> Bool = { p in p.items.contains { if case .header(let t) = $0.kind { return t.caseInsensitiveCompare(header) == .orderedSame }; return false } }
+        let hasWorship: (Playlist) -> Bool = { songsHeader($0) != nil }
         // Last week's: the latest service before this one (A6: the latest of all can be one planned ahead).
         // The default template is the base when there is one, else a service named "Template" (A6: the latest
         // before can be unrelated).
-        if let t = PlaylistTemplates.defaultTemplate
+        if var t = PlaylistTemplates.defaultTemplate
             ?? Store.shared.show.playlists.first(where: { $0.name.caseInsensitiveCompare("Template") == .orderedSame }) {
+            t.songsSection = PlaylistTemplates.songsSection(of: t)
+            pl.songsSection = t.songsSection
             let block = Set(worshipBlock(t).map(\.id))
             pl.items = t.items.filter { !block.contains($0.id) }.map { var it = $0; it.id = UUID(); return it }
             if !hasWorship(t) { pl.items.append(PlaylistItem(kind: .header(header), color: RGBA(hex: "#2F5D9C"))) }
@@ -45,6 +53,7 @@ enum ServiceSync {
         let before = services.filter { $0.date! < (date ?? Date()) }
         guard let base = (before.isEmpty ? services : before).max(by: { $0.date! < $1.date! }) else { return pl }
         let block = Set(worshipBlock(base).map(\.id))
+        pl.songsSection = base.songsSection
         pl.items = base.items.filter { !block.contains($0.id) }.map { var it = $0; it.id = UUID(); return it }
         return pl
     }
@@ -99,7 +108,7 @@ enum ServiceSync {
         // The worship block: after the Worship header to the next header, or a new block at the end.
         let isHeader: (PlaylistItem) -> Bool = { if case .header = $0.kind { return true }; return false }
         let start: Int
-        if let h = pl.items.firstIndex(where: { if case .header(let t) = $0.kind { return t.caseInsensitiveCompare(header) == .orderedSame }; return false }) {
+        if let h = songsHeader(pl) {
             start = h + 1
         } else {
             pl.items.append(PlaylistItem(kind: .header(header), color: RGBA(hex: "#2F5D9C")))
@@ -216,7 +225,7 @@ enum ServiceSync {
     }
 
     static func worshipBlock(_ pl: Playlist) -> [PlaylistItem] {
-        guard let h = pl.items.firstIndex(where: { if case .header(let t) = $0.kind { return t.caseInsensitiveCompare(header) == .orderedSame }; return false }) else { return [] }
+        guard let h = songsHeader(pl) else { return [] }
         let rest = pl.items[(h + 1)...]
         let end = rest.firstIndex(where: { if case .header = $0.kind { return true }; return false }) ?? pl.items.count
         return Array(pl.items[(h + 1)..<end])

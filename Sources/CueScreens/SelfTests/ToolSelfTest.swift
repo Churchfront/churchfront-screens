@@ -630,6 +630,9 @@ enum ToolSelfTest {
         if let p = store.presentations.first(where: { $0.name.hasPrefix("Sample Song") }) {
             await capture(SlideGrid(presentationID: p.id), CGSize(width: 1000, height: 520), "slide-grid")
         }
+        if let pl = store.show.playlists.first(where: { $0.name.hasPrefix("Sample Service") }) {
+            await capture(TemplateSheet(draft: PlaylistTemplates.draft(pl, makeDefault: true)), CGSize(width: 520, height: 620), "template-sheet")
+        }
         await capture(ScrollView { MacrosTool().padding(12) }, CGSize(width: 380, height: 900), "commands")
         if let p = store.presentations.first(where: { $0.name == "Countdown" }) {
             await capture(SlideGrid(presentationID: p.id), CGSize(width: 700, height: 300), "countdown-grid")

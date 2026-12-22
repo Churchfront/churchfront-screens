@@ -75,7 +75,8 @@ enum AssistantTools {
                  ["playlist": ["type": "string", "description": "Id or name"], "name": str,
                   "items": ["type": "array", "items": item],
                   "template": ["type": "boolean", "description": "Keep it as a template a new service starts from (true), or not (false). Only when the operator asks"],
-                  "default_template": ["type": "boolean", "description": "Make it the default template (true), or stop it being the default (false). Only when the operator asks"]], ["playlist"]),
+                  "default_template": ["type": "boolean", "description": "Make it the default template (true), or stop it being the default (false). Only when the operator asks"],
+                  "songs_under": ["type": "string", "description": "For a template: the title of its header that imported songs go under"]], ["playlist"]),
             tool("set_theme", "Create a theme, or change one with the same name. Colors are #RRGGBB or #RRGGBBAA.",
                  ["name": str, "font": ["type": "string", "description": "Font family installed on this Mac"],
                   "weight": ["type": "integer", "description": "100 to 900"], "size": ["type": "number", "description": "Points on a 1920 by 1080 canvas"],
@@ -325,6 +326,9 @@ enum AssistantTools {
                     guard let i = s.playlists.firstIndex(where: { $0.id == pl.id }) else { return }
                     if let n = input["name"] as? String { s.playlists[i].name = n }
                     if let newItems { s.playlists[i].items = newItems }
+                }
+                if let h = input["songs_under"] as? String, !PlaylistTemplates.setSongsSection(pl.id, h) {
+                    throw ToolError(message: "\(pl.name) has no header called \(h).")
                 }
                 if let t = input["template"] as? Bool { PlaylistTemplates.setTemplate(pl.id, t) }
                 if let d = input["default_template"] as? Bool {
@@ -1147,7 +1151,7 @@ enum AssistantTools {
                      case .media(let m): return "media: \(m.name)"
                      }
                  }]
-                if PlaylistTemplates.isTemplate(pl) { row["template"] = true }
+                if PlaylistTemplates.isTemplate(pl) { row["template"] = true; row["songs_under"] = PlaylistTemplates.songsSection(of: pl) ?? PlaylistTemplates.worship }
                 if s.defaultPlaylistTemplateID == pl.id { row["default_template"] = true }
                 return row
             },

@@ -604,7 +604,7 @@ struct Sidebar: View {
         switch item.kind {
         case .header(let name):
             // A colored band; right-click to change the color.
-            HeaderBand(name: Binding(get: { name }, set: { v in editItem(item.id) { $0.kind = .header(v) } }), color: item.color)
+            HeaderBand(name: Binding(get: { name }, set: { v in editPlaylist { PlaylistTemplates.renameHeader(item.id, to: v, in: &$0) } }), color: item.color)
         case .placeholder(let name):
             PlaceholderRow(name: Binding(get: { name }, set: { v in editItem(item.id) { $0.kind = .placeholder(v) } })) { ids in
                 // A presentation dropped on a placeholder takes its place.
@@ -1005,19 +1005,30 @@ struct TemplateMenuItems: View {
         let isTemplate = PlaylistTemplates.isTemplate(playlist)
         let isDefault = store.show.defaultPlaylistTemplateID == playlist.id
         Menu("Template") {
-            Button(isTemplate ? "Not a template" : "Use as template") {
-                guard UIState.shared.allows(.editLibrary) else { return }
-                PlaylistTemplates.setTemplate(playlist.id, !isTemplate)
-            }
-            .disabled(isTemplate && playlist.isTemplate != true)     // named "Template": a template by its name
-            Button(isDefault ? "Stop being the default" : "Make the default template") {
-                guard UIState.shared.allows(.editLibrary) else { return }
-                PlaylistTemplates.setDefault(isDefault ? nil : playlist.id)
+            // The sheet asks what the template keeps and where the songs go.
+            Button(isTemplate ? "Edit template…" : "Save as template…") { choose(makeDefault: false) }
+            if isDefault {
+                Button("Stop being the default") {
+                    guard UIState.shared.allows(.editLibrary) else { return }
+                    PlaylistTemplates.setDefault(nil)
+                }
+            } else {
+                Button(isTemplate ? "Make the default template…" : "Save as the default template…") { choose(makeDefault: true) }
             }
             if isTemplate {
+                Button("Not a template") {
+                    guard UIState.shared.allows(.editLibrary) else { return }
+                    PlaylistTemplates.setTemplate(playlist.id, false)
+                }
+                .disabled(playlist.isTemplate != true)     // named "Template": a template by its name
                 Divider()
                 Button("New playlist from this template") { NewItems.playlist(template: playlist) }
             }
         }
+    }
+
+    private func choose(makeDefault: Bool) {
+        guard UIState.shared.allows(.editLibrary) else { return }
+        UIState.shared.templateFor = TemplateRequest(playlistID: playlist.id, makeDefault: makeDefault)
     }
 }

@@ -429,6 +429,10 @@
             "description" : "Id or name",
             "type" : "string"
           },
+          "songs_under" : {
+            "description" : "For a template: the title of its header that imported songs go under",
+            "type" : "string"
+          },
           "template" : {
             "description" : "Keep it as a template a new service starts from (true), or not (false). Only when the operator asks",
             "type" : "boolean"
@@ -1229,7 +1233,7 @@
       "name" : "bible"
     },
     {
-      "description" : "Planning Center Services. find_template reads the church's recent and coming plans and returns the usual service it finds in them, with what the next plan holds; show it to the operator and ask what to import and whether to keep it as a template. save_template keeps it as a template playlist, once they say yes. Until there is a default template, import without songs_only, items or template imports nothing and returns the same findings to ask about first. status says whether it's connected; service_types lists them; plans lists a service type's upcoming plans; import makes the plan (the next one unless plan is given) into a playlist, songs matched to the library or built from Planning Center's lyrics and chord charts, each with its key and arrangement. By default (the operator's setting) only the songs come over, into the Worship section of the default template, and the rest of the service comes from the template; songs_only false brings the whole plan (headers and other items) instead, without a template. Importing the same plan again updates its playlist: with songs only, just the Worship section.",
+      "description" : "Planning Center Services. find_template reads the church's recent and coming plans and returns the usual service it finds in them, with what the next plan holds; show it to the operator and ask what to import and whether to keep it as a template. save_template keeps it as a template playlist, once they say yes. Until there is a default template, import without songs_only, items or template imports nothing and returns the same findings to ask about first. status says whether it's connected; service_types lists them; plans lists a service type's upcoming plans; import makes the plan (the next one unless plan is given) into a playlist, songs matched to the library or built from Planning Center's lyrics and chord charts, each with its key and arrangement. By default (the operator's setting) only the songs come over, under the header the default template keeps for them, and the rest of the service comes from the template; songs_only false brings the whole plan (headers and other items) instead, without a template. Importing the same plan again updates its playlist: with songs only, just the songs under that header.",
       "inputSchema" : {
         "properties" : {
           "action" : {
@@ -1269,6 +1273,10 @@
           "songs_only" : {
             "description" : "For import: only the songs (true) or the whole plan (false). Omit to follow the operator's setting",
             "type" : "boolean"
+          },
+          "songs_under" : {
+            "description" : "For save_template: the header or line of the usual service the songs go under, when the operator picked another than the one found",
+            "type" : "string"
           },
           "template" : {
             "description" : "For import with songs only: the template playlist (id or name) the service starts from; omit for the default template, \"none\" for none",

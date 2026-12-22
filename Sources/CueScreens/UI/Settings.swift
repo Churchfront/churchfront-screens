@@ -950,7 +950,7 @@ struct PlanningCenterSettings: View {
             Toggle("Import only the songs", isOn: Binding(get: { store.show.planningCenterSongsOnly },
                                                           set: { v in store.editShow { $0.planningCenterSongsOnly = v } }))
             Text(store.show.planningCenterSongsOnly
-                 ? "The plan's songs go in the Worship section of the default template below; the rest of the service comes from the template. Importing again changes only the songs."
+                 ? "The plan's songs go under the header chosen in the default template below; the rest of the service comes from the template. Importing again changes only the songs."
                  : "The whole plan comes over: its headers, songs and other items. The template isn't used.")
                 .font(Signal.sans(12)).foregroundStyle(.secondary)
         }
@@ -962,7 +962,7 @@ struct PlanningCenterSettings: View {
                 ForEach(PlaylistTemplates.all) { t in Text(t.name).tag(Optional(t.id)) }
             }
             .disabled(PlaylistTemplates.all.isEmpty)
-            Text("A template is a playlist with your usual service, with a Worship header where the songs go. Right-click a playlist, Template, to make it one. New playlists, Planning Center imports and Director setlists start from the default.")
+            Text("A template is your usual service. Right-click a playlist, Template, to make one: you choose what it keeps and the header the songs go under. New playlists, Planning Center imports and Director setlists start from the default.")
                 .font(Signal.sans(12)).foregroundStyle(.secondary)
         }
     }

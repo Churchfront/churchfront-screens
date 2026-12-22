@@ -42,6 +42,7 @@ enum BugfixSelfTest {
             await securityGuards(check)
             await compatibility(check)
             await playlistTemplates(check)
+            await templateChoices(check)
             await usualService(check)
             r["failed"] = r.filter { ($0.value as? Bool) == false }.map(\.key).sorted()
             Store.shared.saveNow()
@@ -722,6 +723,83 @@ enum BugfixSelfTest {
         check("tpl.unmark.clearsDefault", store.show.defaultPlaylistTemplateID == nil && store.playlist(template.id)?.isTemplate == nil)
     }
 
+    // The template sheet: what a template keeps of a service, and the header imported songs go under.
+    private static func templateChoices(_ check: (String, Bool) -> Void) async {
+        let store = Store.shared
+        let songs = (1...5).map { n in Presentation(name: "Choice Test Song \(n)", kind: .song, groups: [SlideGroup(name: "V", color: .white, slides: [.text("a")])]) }
+        Store.withTestActing { songs.forEach { store.update($0) } }
+        func header(_ t: String) -> PlaylistItem { PlaylistItem(kind: .header(t)) }
+        func song(_ n: Int) -> PlaylistItem { PlaylistItem(kind: .presentation(songs[n - 1].id)) }
+        let sunday = Playlist(name: "Choice Test · 20 December 2026", date: Date(), items: [
+            header("Countdown"), header("Singing & Prayer"), song(1), song(2), header("Prayer by a guest"), song(3), song(4),
+            header("Welcome"), PlaylistItem(kind: .placeholder("Notices")), header("Message"), header("Closing")], planningCenterPlanID: "choice-plan")
+        let keptDefault = store.show.defaultPlaylistTemplateID
+        store.editShow { $0.playlists.append(sunday) }
+        func id(_ n: Int) -> UUID { sunday.items[n].id }
+        var d = PlaylistTemplates.draft(sunday, makeDefault: true)
+        check("choice.start", d.isNew && d.name == "Choice Test template" && d.songsUnder == id(1) && !d.keep.contains(id(2)) && !d.keep.contains(id(3))
+              && d.keep.contains(id(5)) && d.keep.count == sunday.items.count - 2)
+        d.setHeader(id(4), false)
+        check("choice.headerTakesItems", !d.keep.contains(id(4)) && !d.keep.contains(id(5)) && !d.keep.contains(id(6)))
+        check("choice.place", d.place == "Imported songs go under Singing & Prayer, before Welcome.")
+        d.setHeader(id(1), false)
+        check("choice.songsHeaderStays", d.keep.contains(id(1)))
+        d.setHeader(id(7), false); d.setItem(id(8), true)
+        check("choice.itemBringsHeader", d.keep.contains(id(7)) && d.keep.contains(id(8)))
+        var e = d; e.setHeader(id(4), true)
+        check("choice.headerBringsItems", e.keep.contains(id(5)) && e.keep.contains(id(6)))
+        e.setSongsUnder(id(4))
+        check("choice.otherHeader", e.songsUnder == id(4) && !e.keep.contains(id(5)) && !e.keep.contains(id(6)))
+
+        let made = store.playlist(PlaylistTemplates.save(d))
+        let shape: [PlaylistItemKind] = [.header("Countdown"), .header("Singing & Prayer"), .header("Welcome"), .placeholder("Notices"), .header("Message"), .header("Closing")]
+        check("choice.save", made?.items.map(\.kind) == shape && made?.isTemplate == true && made?.date == nil && made?.planningCenterPlanID == nil
+              && made?.songsSection == "Singing & Prayer" && PlaylistTemplates.defaultTemplate?.id == made?.id)
+        check("choice.sourceStays", store.playlist(sunday.id) == sunday)
+        guard let made else { return }
+        let filled = PlaylistTemplates.fillWorship(made.items, with: [song(5)], section: PlaylistTemplates.songsSection(of: made))
+        check("choice.importPlace", filled.map(\.kind) == Array(shape.prefix(2)) + [song(5).kind] + Array(shape.dropFirst(2)))
+
+        // The header keeps the songs when it is renamed, though it holds none in the template.
+        store.editShow { s in if let i = s.playlists.firstIndex(where: { $0.id == made.id }) { PlaylistTemplates.renameHeader(made.items[1].id, to: "Praise", in: &s.playlists[i]) } }
+        check("choice.rename", store.playlist(made.id).flatMap(PlaylistTemplates.songsSection) == "Praise")
+
+        // Changing the template changes it in place, and can move the songs.
+        var again = PlaylistTemplates.draft(store.playlist(made.id)!)
+        check("choice.edit.asSaved", !again.isNew && again.makeDefault && again.keep.count == 6 && again.songsUnder == made.items[1].id)
+        again.setSongsUnder(made.items[2].id); again.setHeader(made.items[1].id, false)
+        PlaylistTemplates.save(again)
+        let changed = store.playlist(made.id)
+        check("choice.edit", changed?.songsSection == "Welcome" && changed?.items.count == 5 && changed?.items.first?.id == made.items[0].id
+              && store.show.playlists.filter { $0.name == "Choice Test template" }.count == 1)
+        let under = await AssistantTools.run("update_playlist", ["playlist": made.id.uuidString, "songs_under": "message"], confirm: { _ in true })
+        let none = await AssistantTools.run("update_playlist", ["playlist": made.id.uuidString, "songs_under": "No Such Header"], confirm: { _ in true })
+        check("choice.tool", !under.isError && none.isError && store.playlist(made.id)?.songsSection == "Message")
+
+        // A setlist from Director goes under the same header.
+        let setlist = UUID(), followed = store.show.control.syncServicesWithDirector
+        store.editShow { $0.control.syncServicesWithDirector = true }
+        ServiceSync.apply(setlists: [["id": setlist.uuidString, "name": "Choice Director", "items": [["songID": "s1"]]]],
+                          songs: ["s1": ["id": "s1", "title": songs[4].name]])
+        let directed = store.show.playlists.first { $0.directorSetlistID == setlist }?.items.map(\.kind) ?? []
+        check("choice.director", directed.firstIndex(of: .header("Message")).map { directed[$0 + 1] } == song(5).kind && !directed.contains(.header("Worship")))
+        ServiceSync.lastSetlists = []; ServiceSync.knownSongs = [:]
+        store.editShow { $0.playlists.removeAll { $0.directorSetlistID == setlist }; $0.control.syncServicesWithDirector = followed }
+        // No header at all: the songs get one of their own.
+        let bare = Playlist(name: "Choice Bare", items: [PlaylistItem(kind: .placeholder("Loop"))])
+        store.editShow { $0.playlists.append(bare) }
+        let own = store.playlist(PlaylistTemplates.save(PlaylistTemplates.draft(bare)))
+        check("choice.noHeader", own?.items.map(\.kind) == [.placeholder("Loop"), .header("Worship")] && own?.songsSection == "Worship"
+              && PlaylistTemplates.defaultTemplate?.id == made.id)
+        // A playlist imported from a plan and then kept as a template is no longer that plan's.
+        PlaylistTemplates.setTemplate(sunday.id, true)
+        check("choice.templateLeavesPlan", store.playlist(sunday.id)?.planningCenterPlanID == nil)
+        store.editShow { s in
+            s.playlists.removeAll { [sunday.id, made.id, bare.id, own?.id].contains($0.id) }
+            s.defaultPlaylistTemplateID = keptDefault
+        }
+    }
+
     // The usual service in Planning Center's plans: found, asked about before importing, kept as a template.
     private static func usualService(_ check: (String, Bool) -> Void) async {
         typealias Line = PlanningCenter.Line
@@ -762,6 +840,11 @@ enum BugfixSelfTest {
         let t = PlaylistTemplates.defaultTemplate
         check("usual.save", !saved.isError && t?.name == "Dimanche" && t?.songsSection == songs
               && t?.items.count == 5 && t?.items.contains { PlaylistTemplates.isHeader($0, "Final") } == false)
+        let elsewhere = await pco(["action": "save_template", "name": "Autre", "songs_under": "bienvenue", "default": false])
+        let other = store.show.playlists.first { $0.name == "Autre" }
+        let nowhere = await pco(["action": "save_template", "name": "Nulle part", "songs_under": "No Such Line"])
+        check("usual.save.songsUnder", !elsewhere.isError && other?.songsSection.map(PlanningCenter.titleKey) == "bienvenue"
+              && other.flatMap(ServiceSync.songsHeader) != nil && nowhere.isError)
         _ = await pco(["action": "import"])
         let items = imported()?.items.map(\.kind) ?? []
         check("usual.import.underSection", items.count == 7 && items.firstIndex(of: .header(songs)).map { items[$0 + 1] } == .placeholder("Praise")

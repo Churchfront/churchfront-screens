@@ -309,6 +309,8 @@ final class UIState {
     var selectedSlideID: UUID?
     /// Set to show the New slide sheet, after this slide (nil: at the end).
     var newSlideAfter: NewSlideRequest?
+    /// Set to show the template sheet for a playlist.
+    var templateFor: TemplateRequest?
     var search = ""
     /// Bumped by Edit > Find in Library: the library's search box takes the cursor.
     var focusSearch = 0

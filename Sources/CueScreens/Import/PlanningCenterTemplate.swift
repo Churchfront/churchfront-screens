@@ -100,11 +100,17 @@ extension PlanningCenter {
     }
 
     /// Keeps the usual service as a playlist template: every usual entry, or only `titles` (usual or sometimes). The
-    /// header the songs go under is always kept. A template of the same name is updated in place.
-    static func saveTemplate(serviceType: String?, name: String?, titles: [String]?, makeDefault: Bool?) async throws -> String {
+    /// header the songs go under (the one found, or `songsUnder`) is always kept. A template of the same name is updated in place.
+    static func saveTemplate(serviceType: String?, name: String?, titles: [String]?, songsUnder: String? = nil, makeDefault: Bool?) async throws -> String {
         let type = try await PlanningCenter.serviceType(serviceType)
-        let u = try await findUsual(type)
+        var u = try await findUsual(type)
         guard u.found else { throw Problem(message: "\(type.name) has too few plans with something in common to make a template from (\(u.plans) read).") }
+        if let songsUnder, !songsUnder.isEmpty {
+            guard let e = (u.usual + u.sometimes).first(where: { titleKey($0.title) == titleKey(songsUnder) }) else {
+                throw Problem(message: "No \(songsUnder) in \(type.name)'s plans for the songs to go under. There are: \((u.usual + u.sometimes).map(\.title).joined(separator: ", ")).")
+            }
+            u.songsUnder = e
+        }
         // Both lists in service order: the sometimes entries go in only when picked.
         let base = titles.map { t in (u.usual + u.sometimes).filter { picked($0.title, in: t) || $0.key == u.songsUnder?.key } } ?? u.usual
         if let titles {
@@ -162,7 +168,7 @@ extension PlanningCenter {
         out.append("""
             Nothing was imported or saved. Show the operator the usual service in a short list, in their language, and ask:
             1. What to bring from this plan: only the songs, the whole plan, or the songs and the items they name.
-            2. \(u.found ? "Whether to keep this usual service as a template in the app, and which lines to leave out or add." : "Nothing about a template: there isn't one to keep.")
+            2. \(u.found ? "Whether to keep this usual service as a template in the app, which lines to leave out or add, and whether the songs go under the header marked above or another one." : "Nothing about a template: there isn't one to keep.")
             Wait for the answer. Then save_template first if they want it, and import with songs_only or items as they chose.
             """)
         return out.joined(separator: "\n")

@@ -40,8 +40,7 @@ enum PlaylistTemplates {
     static func setTemplate(_ id: UUID, _ on: Bool) {
         store.editShow { s in
             guard let i = s.playlists.firstIndex(where: { $0.id == id }) else { return }
-            s.playlists[i].isTemplate = on ? true : nil
-            if on { s.playlists[i].date = nil }      // a template is never the upcoming service
+            if on { mark(&s.playlists[i]) } else { s.playlists[i].isTemplate = nil }
             if !on, s.defaultPlaylistTemplateID == id { s.defaultPlaylistTemplateID = nil }
         }
     }
@@ -51,10 +50,150 @@ enum PlaylistTemplates {
         store.editShow { s in
             s.defaultPlaylistTemplateID = id
             if let id, let i = s.playlists.firstIndex(where: { $0.id == id }) {
-                s.playlists[i].isTemplate = true
-                s.playlists[i].date = nil
+                mark(&s.playlists[i])
             }
         }
+    }
+
+    /// A template is never the upcoming service, and no import or Director setlist writes to it.
+    private static func mark(_ pl: inout Playlist) {
+        pl.isTemplate = true
+        pl.date = nil
+        pl.planningCenterPlanID = nil
+        pl.directorSetlistID = nil
+    }
+
+    /// Chooses the header a playlist's songs go under. False when it has no such header.
+    @discardableResult static func setSongsSection(_ id: UUID, _ title: String) -> Bool {
+        guard let h = store.playlist(id)?.items.first(where: { isHeader($0, title) }) else { return false }
+        store.editShow { s in if let i = s.playlists.firstIndex(where: { $0.id == id }) { s.playlists[i].songsSection = Self.title(h) } }
+        return true
+    }
+
+    /// Renames a header, and keeps the songs going under it when it is the one they go under.
+    static func renameHeader(_ item: UUID, to name: String, in pl: inout Playlist) {
+        guard let i = pl.items.firstIndex(where: { $0.id == item }) else { return }
+        let under = songsSection(of: pl)
+        let isSongs = under.map { u in pl.items.firstIndex { isHeader($0, u) } == i } ?? false
+        pl.items[i].kind = .header(name)
+        if isSongs { pl.songsSection = name }
+    }
+
+    /// An item's name as the playlist shows it.
+    static func title(_ i: PlaylistItem) -> String {
+        switch i.kind {
+        case .header(let t), .placeholder(let t): t
+        case .presentation(let id): i.label ?? store.presentation(id)?.name ?? "Missing presentation"
+        case .media(let m): m.name
+        }
+    }
+
+    // MARK: Choosing what a template keeps
+
+    /// The operator's choices in the template sheet, saved by `save`.
+    @MainActor struct Draft {
+        var source: Playlist
+        /// True for a new template, saved as a copy so the service it comes from stays; false for changing a template.
+        var isNew: Bool
+        var name: String
+        var keep: Set<UUID>
+        /// The header item the songs go under; nil gives them a new Worship header at the end.
+        var songsUnder: UUID?
+        var makeDefault: Bool
+
+        struct Section: Identifiable { var header: PlaylistItem?; var items: [PlaylistItem]; var id: UUID }
+
+        /// The playlist as the sheet lists it: each header with what is under it, and first what comes before any header.
+        var sections: [Section] {
+            var out: [Section] = []
+            for i in source.items {
+                if i.isHeader { out.append(Section(header: i, items: [], id: i.id)) }
+                else if out.isEmpty { out.append(Section(header: nil, items: [i], id: i.id)) }
+                else { out[out.count - 1].items.append(i) }
+            }
+            return out
+        }
+
+        private func under(_ header: UUID) -> [PlaylistItem] { sections.first { $0.header?.id == header }?.items ?? [] }
+
+        /// Ticks a header with everything under it, or unticks them all. The songs' header stays, and its songs are
+        /// not ticked with it: they change every week.
+        mutating func setHeader(_ id: UUID, _ on: Bool) {
+            if !on, id == songsUnder { return }
+            let all = under(id).filter { !(on && id == songsUnder && PlaylistTemplates.isSong($0)) }.map(\.id) + [id]
+            if on { keep.formUnion(all) } else { keep.subtract(all) }
+        }
+
+        /// Ticks one item, with its header so it doesn't land under another one.
+        mutating func setItem(_ id: UUID, _ on: Bool) {
+            guard on else { keep.remove(id); return }
+            keep.insert(id)
+            if let h = sections.first(where: { $0.items.contains { $0.id == id } })?.header { keep.insert(h.id) }
+        }
+
+        mutating func setSongsUnder(_ id: UUID) {
+            songsUnder = id
+            keep.insert(id)
+            keep.subtract(under(id).filter(PlaylistTemplates.isSong).map(\.id))
+        }
+
+        /// Songs go under a header by its title, so of two with the same title only the first can take them.
+        func canTakeSongs(_ id: UUID) -> Bool {
+            guard let h = source.items.first(where: { $0.id == id }) else { return false }
+            let t = PlaylistTemplates.title(h)
+            return source.items.first { PlaylistTemplates.isHeader($0, t) }?.id == id
+        }
+
+        /// In words, where an import's songs land.
+        var place: String {
+            guard let s = songsUnder, let at = source.items.firstIndex(where: { $0.id == s }) else {
+                return "Imported songs go under a new \(PlaylistTemplates.worship) header, at the end."
+            }
+            let next = source.items[(at + 1)...].first { $0.isHeader && keep.contains($0.id) }
+            return "Imported songs go under \(PlaylistTemplates.title(source.items[at]))"
+                + (next.map { ", before \(PlaylistTemplates.title($0))." } ?? ", to the end.")
+        }
+    }
+
+    static func isSong(_ i: PlaylistItem) -> Bool {
+        if case .presentation(let id) = i.kind { return store.presentation(id)?.kind == .song }
+        return false
+    }
+
+    /// The choices to start from: everything but the songs in the songs' section, or a template as it is.
+    static func draft(_ pl: Playlist, makeDefault: Bool = false) -> Draft {
+        let isNew = !isTemplate(pl)
+        let under = songsSection(of: pl).flatMap { t in pl.items.first { isHeader($0, t) }?.id }
+        // "Sunday Morning · 20 December 2026", as an import names it, is for every week without its date.
+        let base = pl.name.components(separatedBy: " · ").first ?? pl.name
+        let name = isNew ? LibraryBundle.unique("\(base) template", taken: Set(store.show.playlists.map { $0.name.lowercased() })) : pl.name
+        var d = Draft(source: pl, isNew: isNew, name: name, keep: Set(pl.items.map(\.id)), songsUnder: nil,
+                      makeDefault: makeDefault || store.show.defaultPlaylistTemplateID == pl.id)
+        if let under { if isNew { d.setSongsUnder(under) } else { d.songsUnder = under } }
+        return d
+    }
+
+    /// Saves the sheet's choices: a new template, or the template changed in place. Returns its id.
+    @discardableResult static func save(_ d: Draft) -> UUID {
+        var pl = isTemplate(d.source) ? (store.playlist(d.source.id) ?? d.source) : Playlist(name: d.name)
+        let name = d.name.trimmingCharacters(in: .whitespaces)
+        if !name.isEmpty { pl.name = name }
+        pl.items = d.source.items.filter { d.keep.contains($0.id) }
+        if let h = d.source.items.first(where: { $0.id == d.songsUnder }) {
+            pl.songsSection = title(h)
+        } else {
+            pl.items.append(PlaylistItem(kind: .header(worship), color: worshipColor))
+            pl.songsSection = worship
+        }
+        if d.isNew { pl.items = pl.items.map { var i = $0; i.id = UUID(); return i } }
+        mark(&pl)
+        let made = pl
+        store.editShow { s in
+            if let i = s.playlists.firstIndex(where: { $0.id == made.id }) { s.playlists[i] = made } else { s.playlists.append(made) }
+            if d.makeDefault { s.defaultPlaylistTemplateID = made.id }
+            else if s.defaultPlaylistTemplateID == made.id { s.defaultPlaylistTemplateID = nil }
+        }
+        return made.id
     }
 
     /// When a new service from a template is held: the next service time, else today.

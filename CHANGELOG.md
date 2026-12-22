@@ -6,12 +6,13 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 ## Unreleased
 
 ### Added
-- Playlist templates: right-click a playlist, Template, to keep it as a template or make it the default. New
+- Playlist templates: right-click a playlist, Template, Save as template. A sheet asks what the template keeps (a
+  header brings what is under it) and which header imported songs go under; the playlist itself stays as it is. New
   playlists start from the default template, dated for the next service time; "New playlist from template" picks
   another, or an empty one. Settings, General, Playlist templates chooses the default. A playlist named "Template"
   counts as one. Claude's `create_playlist` starts from the default template (or `template`, or `"none"`) and puts
-  its items in the template's Worship section; `update_playlist` can mark templates; `get_show` lists them.
-
+  its items under the template's songs header; `update_playlist` can mark templates and choose that header
+  (`songs_under`); `get_show` lists them.
 - Claude finds the church's usual service in its recent and coming Planning Center plans (`planning_center`
   `find_template`), shows it, and asks what to import and whether to keep it as a template (`save_template`). Until
   there is a default template, an import that doesn't say what to bring imports nothing and asks first. `items`
@@ -19,14 +20,14 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 - Songs go under the header the church uses for them, whatever it is called, not only "Worship".
 
 ### Changed
-- Planning Center imports only the plan's songs by default, into the Worship section of the default template, with
-  the rest of the service from the template. A song that can't be made shows as a placeholder. Settings, General,
+- Planning Center imports only the plan's songs by default, under the header the default template keeps for
+  them, with the rest of the service from the template. A song that can't be made shows as a placeholder. Settings, General,
   Planning Center, "Import only the songs" brings back the whole plan; the assistant's import takes `songs_only` and
   `template`.
 - Importing a Planning Center plan again updates its playlist in place (same playlist, same folder) instead of
-  replacing it: with songs only, just the Worship section changes and what the operator added around it stays.
+  replacing it: with songs only, just the songs change and what the operator added around it stays.
 - A new service from a Churchfront Director setlist starts from the default template when one is chosen, before a
-  playlist named "Template" or last week's service.
+  playlist named "Template" or last week's service. Its songs go under the template's songs header.
 
 ### Fixed
 - Claude no longer opens the app by starting up or beginning a new chat. The connector (0.2.2) lists its tools from
