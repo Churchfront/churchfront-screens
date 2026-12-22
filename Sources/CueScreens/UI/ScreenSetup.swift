@@ -88,11 +88,15 @@ struct ScreenSetupView: View {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(all) { s in
                     HStack(spacing: 10) {
-                        Circle().fill(deckLinkProblem(s) ? Signal.warning : Signal.success).frame(width: 7, height: 7)
+                        Circle().fill(deckLinkProblem(s) || held(s) ? Signal.warning : Signal.success).frame(width: 7, height: 7)
                         Text(s.name).font(Signal.sans(13, .semibold)).frame(width: 150, alignment: .leading).lineLimit(1)
-                        Text(outputLabel(s.output)).font(Signal.mono(12)).foregroundStyle(Signal.inkMuted).lineLimit(1)
+                        Text(outputLabel(s.output) + (held(s) ? " (waiting)" : "")).font(Signal.mono(12)).foregroundStyle(Signal.inkMuted).lineLimit(1)
                         Spacer(minLength: 0)
                     }
+                }
+                if let s = all.first(where: held) {
+                    Text("\(s.name) is waiting: it would cover the display you're working on. Choose Screens > Reopen Output Windows to show it anyway.")
+                        .font(Signal.sans(11)).foregroundStyle(Signal.warning).padding(.top, 2)
                 }
                 Text("Command 1 hides or shows every output.").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).padding(.top, 2)
             }
@@ -103,6 +107,12 @@ struct ScreenSetupView: View {
     }
 
     /// A Blackmagic screen whose output hasn't opened.
+    /// A screen whose display the outputs left free for the operator.
+    private func held(_ s: ScreenConfig) -> Bool {
+        guard case .display(let stored) = s.output, let id = OutputWindows.shared.spared else { return false }
+        return DisplayInfo.find(stored)?.id == id
+    }
+
     private func deckLinkProblem(_ s: ScreenConfig) -> Bool {
         switch s.output {
         case .decklink, .decklinkFillKey, .decklinkGroup: return deckLink.builtWithSDK && deckLink.running[s.id] == nil
@@ -417,6 +427,7 @@ struct ScreenSetupView: View {
             a.addButton(withTitle: "Use this display")
             a.addButton(withTitle: "Cancel")
             guard a.runModal() == .alertFirstButtonReturn else { return }
+            OutputWindows.shared.coverOperator = true
         }
         // One screen per display: whatever was there moves off.
         store.editShow { s in

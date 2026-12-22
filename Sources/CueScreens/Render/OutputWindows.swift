@@ -107,6 +107,7 @@ final class OutputWindows {
                 let now = OutputWindows.currentDisplays()
                 guard now != OutputWindows.shared.displaySignature else { return }
                 OutputWindows.shared.displaySignature = now
+                OutputWindows.shared.coverOperator = false   // a new set of displays: ask again by Reopen
                 OutputWindows.shared.sync(force: true)
             }
         }
@@ -127,6 +128,21 @@ final class OutputWindows {
     }
 
     var activeCount: Int { windows.count }
+
+    /// The operator asked for outputs on every display, theirs included (Reopen Output Windows, or
+    /// "Use this display" in Screen Setup). Off at launch and after any display change.
+    var coverOperator = false
+
+    /// The display kept for the operator: when the outputs would cover every connected display, the one
+    /// the operator works on stays free, so a laptop opened away from its other displays isn't taken over
+    /// by an output saved for its own screen. Nil when nothing needs holding back.
+    static func spareDisplay(wanted: Set<String>, connected: [String], operatorID: String?, cover: Bool) -> String? {
+        guard !cover, !connected.isEmpty, Set(connected).isSubset(of: wanted) else { return nil }
+        return operatorID ?? connected.first
+    }
+
+    /// The display `sync` last held back for the operator, for Screen Setup.
+    private(set) var spared: String?
 
     /// How many times `sync` ran, for FullScreenSelfTest.
     static var syncCount = 0
@@ -150,10 +166,16 @@ final class OutputWindows {
         let show = Live.shared.showScreens
         var keep = Set<UUID>()
         var claimed = Set<String>()       // one output per display
+        let wanted = Set(store.show.screens.compactMap { s -> String? in
+            guard s.enabled && show, case .display(let stored) = s.output else { return nil }
+            return DisplayInfo.find(stored)?.id
+        })
+        spared = Self.spareDisplay(wanted: wanted, connected: DisplayInfo.all().map(\.id),
+                                   operatorID: Self.operatorDisplay?.id, cover: coverOperator)
         for screen in store.show.screens where screen.enabled && show {
             switch screen.output {
             case .display(let stored):
-                guard let d = DisplayInfo.find(stored), !claimed.contains(d.id) else { continue }
+                guard let d = DisplayInfo.find(stored), !claimed.contains(d.id), d.id != spared else { continue }
                 claimed.insert(d.id)
                 keep.insert(screen.id)
                 let key = "display:\(d.id):\(d.frame)"
