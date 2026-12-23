@@ -4,11 +4,13 @@ import Foundation
 ///
 /// A slide without media keeps what the slides before it in its presentation put up (one loop on a song's first
 /// slide runs through the song), so "none of its own" means neither the slide nor an enabled one before it brings
-/// any. Announcements play on their own layer and take no part.
+/// any. A slide with a picture or video placed on it (sermon pages dropped in as images) goes without too, but only
+/// that slide. Announcements play on their own layer and take no part.
 extension Playlist {
     /// The background behind slide `index` of `order`, a presentation in its play order, or nil when the slide has its own.
     func backdrop(behind index: Int, of order: [PlaySlide], in p: Presentation) -> MediaRef? {
-        guard let background, p.kind != .announcement, !Self.hasOwn(index, of: order) else { return nil }
+        guard let background, p.kind != .announcement, !Self.hasOwn(index, of: order),
+              order.first(where: { $0.index == index })?.slide.hasPicture != true else { return nil }
         return background
     }
 
@@ -18,6 +20,18 @@ extension Playlist {
 }
 
 extension Slide {
+    /// Whether a picture or video is placed on the slide itself, as an object or filling one.
+    var hasPicture: Bool {
+        elements.contains {
+            if case .media(let m)? = $0.source, m.kind != .audio { return true }
+            return switch $0.kind {
+            case .image: $0.imagePath != nil || $0.media != nil
+            case .media: $0.media != nil || $0.imagePath != nil
+            case .text, .shape: false
+            }
+        }
+    }
+
     /// Whether going live puts something on the media layer, or clears it on purpose.
     var setsMediaLayer: Bool {
         if let media, media.kind != .audio { return true }

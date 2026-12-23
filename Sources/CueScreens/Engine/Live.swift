@@ -381,12 +381,16 @@ final class Live {
     private enum Backdrop: Equatable { case keep, play(MediaRef), stop }
     /// The playlist the last slide came from and the background it had then.
     @ObservationIgnored private var backdropSeen: (playlist: UUID, media: MediaRef?)?
+    /// A slide with a picture of its own took the background off: it returns with the item's next slide without one.
+    @ObservationIgnored private var backdropHeld = false
 
     /// What a slide going live does with its playlist's background (Playlist.backdrop). It comes in with a new item,
     /// when it was just changed, after a slide of the same presentation that has its own, and after an announcement's
-    /// picture. In between, what the operator plays or clears by hand stays. Called before the cue is live.
+    /// picture. A slide with a picture placed on it gets nothing behind it where the background would have come in.
+    /// In between, what the operator plays or clears by hand stays. Called before the cue is live.
     private func backdrop(for cue: Cue, _ p: Presentation, _ order: [PlaySlide]) -> Backdrop {
-        let before = backdropSeen
+        let before = backdropSeen, held = backdropHeld
+        backdropHeld = false
         guard let pl = cue.playlistID.flatMap({ store.playlist($0) }) else { backdropSeen = nil; return .keep }
         backdropSeen = (pl.id, pl.background)
         guard !Playlist.hasOwn(cue.index, of: order) else { return .keep }
@@ -400,7 +404,13 @@ final class Live {
         let changed = before?.playlist != pl.id || !m.showsSame(as: before?.media)
         let overOwn = media.map { on in order.contains { $0.slide.media?.showsSame(as: on) == true } } ?? false
         let afterCard = announcement != nil && announcementMedia?.showsSame(as: media) == true
-        return newItem || changed || overOwn || afterCard ? .play(m) : .keep
+        let comesIn = newItem || changed || overOwn || afterCard
+        if order[cue.index].slide.hasPicture {
+            let takesOff = comesIn || m.showsSame(as: media)
+            backdropHeld = takesOff || held
+            return takesOff ? .stop : .keep
+        }
+        return comesIn || (held && media == nil) ? .play(m) : .keep
     }
 
     private func focusCue() -> Cue? {

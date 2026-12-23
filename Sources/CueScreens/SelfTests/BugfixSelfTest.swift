@@ -159,8 +159,10 @@ enum BugfixSelfTest {
         }
         let plain = song("Backdrop Plain"), loop = song("Backdrop Own", media: [0: own]), late = song("Backdrop Late", media: [1: own])
         let news = song("Backdrop News", .announcement, media: [0: card]), outside = song("Backdrop Outside")
-        Store.withTestActing { for p in [plain, loop, late, news, outside] { store.update(p) } }
-        var pl = Playlist(name: "Backdrop Test", items: [plain, loop, late, news, plain].map { PlaylistItem(kind: .presentation($0.id)) })
+        var pages = song("Backdrop Pages", .message)
+        pages.groups[0].slides[1].elements = [SlideElement(kind: .media, media: card)]
+        Store.withTestActing { for p in [plain, loop, late, news, outside, pages] { store.update(p) } }
+        var pl = Playlist(name: "Backdrop Test", items: [plain, loop, late, news, plain, pages].map { PlaylistItem(kind: .presentation($0.id)) })
         pl.background = back
         store.editShow { $0.playlists.append(pl) }
         func go(_ item: Int, _ slide: Int) { live.perform(.triggerPlaylistItem(playlist: pl.id, item: item, slide: slide)) }
@@ -184,6 +186,16 @@ enum BugfixSelfTest {
         // An announcement keeps its own picture; the song after it has the background again.
         go(0, 0); go(3, 0); let news0 = shows(card); go(0, 1)
         check("backdrop.announcement", news0 && shows(back))
+        // A picture placed on a slide has nothing behind it, not even the last song's loop; the next slide without one
+        // has the background again, unless the operator played something meanwhile.
+        go(0, 0); go(5, 0); let words = shows(back); go(5, 1); let onPicture = shows(nil); go(5, 2)
+        check("backdrop.picture", words && onPicture && shows(back))
+        go(1, 0); go(5, 1); let loopOff = shows(nil); live.perform(.playMedia(hand)); go(5, 2)
+        check("backdrop.picture.afterLoop", loopOff && shows(hand))
+        let po = pages.ordered()
+        check("backdrop.picture.thumbnails", pl.backdrop(behind: 0, of: po, in: pages) == back && pl.backdrop(behind: 1, of: po, in: pages) == nil
+              && pl.backdrop(behind: 2, of: po, in: pages) == back)
+        go(0, 0)
         // Changed or taken off during a song: from the next slide.
         store.setBackground(other, ofPlaylist: pl.id); go(0, 2); let changed = shows(other)
         store.setBackground(nil, ofPlaylist: pl.id); go(0, 1)
@@ -221,7 +233,7 @@ enum BugfixSelfTest {
         check("backdrop.tool.create", !made.isError && other.showsSame(as: store.show.playlists.first { $0.name == "Backdrop Made" }?.background))
         live.perform(.clearAll)
         store.editShow { s in s.playlists.removeAll { $0.name.hasPrefix("Backdrop") }; s.media.removeAll { $0.id == other.id } }
-        for p in [plain, loop, late, news, outside] { store.delete(p.id) }
+        for p in [plain, loop, late, news, outside, pages] { store.delete(p.id) }
     }
 
     private static func httpQuery(_ check: (String, Bool) -> Void) {
