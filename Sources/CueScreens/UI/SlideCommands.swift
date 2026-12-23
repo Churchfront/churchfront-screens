@@ -14,7 +14,8 @@ struct SlideCommand: Codable, Transferable {
     var media: MediaRef? = nil
 
     static var transferRepresentation: some TransferRepresentation {
-        CodableRepresentation(contentType: .cueScreensCommand)
+        // Only for drops in this app: let go of over the desktop, Finder would save it there as a file.
+        CodableRepresentation(contentType: .cueScreensCommand).visibility(.ownProcess)
         // A picture, video or sound dragged from Finder: a worship background onto a slide.
         ProxyRepresentation(importing: { (url: URL) in
             guard let c = SlideCommand(file: url) else { throw CocoaError(.fileReadUnsupportedScheme) }

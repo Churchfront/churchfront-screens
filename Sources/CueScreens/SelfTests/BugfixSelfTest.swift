@@ -3,6 +3,7 @@
 import Foundation
 import AppKit
 import CoreImage
+import CoreTransferable
 import AVFoundation
 import Network
 
@@ -41,6 +42,7 @@ enum BugfixSelfTest {
             editModeChanges(check)
             await securityGuards(check)
             await compatibility(check)
+            await dragsStayInApp(check)
             r["failed"] = r.filter { ($0.value as? Bool) == false }.map(\.key).sorted()
             Store.shared.saveNow()
             if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]) {
@@ -51,6 +53,22 @@ enum BugfixSelfTest {
     }
 
     private static func slide(_ s: String) -> Slide { .text(s) }
+
+    // Media, a macro or a song section let go of over the desktop: other apps are offered nothing (Finder saved a file),
+    // and a drop in the app still reads it.
+    private static func dragsStayInApp(_ check: (String, Bool) -> Void) async {
+        let c = SlideCommand(title: "Drag", media: MediaRef(path: "#112233", kind: .color)), s = SectionDrag(groupID: UUID(), from: 2)
+        if #available(macOS 15.2, *) {
+            check("drag.nothingForOtherApps", c.exportedContentTypes(.all).isEmpty && s.exportedContentTypes(.all).isEmpty)
+        }
+        func back<T: Transferable>(_ item: T) async -> T? {
+            let p = NSItemProvider()
+            p.register(item)
+            return await withCheckedContinuation { done in _ = p.loadTransferable(type: T.self) { done.resume(returning: try? $0.get()) } }
+        }
+        let c2 = await back(c), s2 = await back(s)
+        check("drag.readsInApp", c2?.media?.path == "#112233" && s2?.groupID == s.groupID && s2?.from == 2)
+    }
 
     // Bug 1: the live cue stays on its slide when the presentation changes.
     private static func cuesFollowEdits(_ check: (String, Bool) -> Void) async {
