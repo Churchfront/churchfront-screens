@@ -290,12 +290,16 @@ struct SlideGrid: View {
 
     /// The slides as cells, for the grid on its own or a playlist section.
     private func cells(_ p: Presentation, _ slides: [PlaySlide], _ times: [Int: Double]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: ui.thumbSize), spacing: 14)], spacing: 16) {
+        // The playlist its slides go live from, found the way trigger does.
+        let from = item != nil ? playlistID : ui.playlistID.flatMap { live.itemIndex(of: p.id, in: $0, near: ui.itemIndex) == nil ? nil : $0 }
+        let service = from.flatMap { store.playlist($0) }
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: ui.thumbSize), spacing: 14)], spacing: 16) {
             ForEach(slides) { ps in
                 SlideThumb(ps: ps, theme: store.theme(for: p),
                            isLive: isLive(p, ps), isAnnouncement: p.kind == .announcement,
                            isNext: false /* only the live slide is highlighted */, cueTime: times[ps.index], presentationID: p.id,
-                           isSelected: ui.selectedSlideID == ps.slide.id, takesCommands: false)
+                           isSelected: ui.selectedSlideID == ps.slide.id, takesCommands: false,
+                           backdrop: service?.backdrop(behind: ps.index, of: slides, in: p))
                     .id(cellID(ps))
                     .followsLive(p.kind != .announcement && isLive(p, ps) ? live.slide : nil)
                     // Drag onto another slide to move it there; a song moves its whole section.
@@ -614,12 +618,20 @@ struct SlideThumb: View {
     var presentationID: UUID? = nil     // set where commands can be dropped on it
     var isSelected = false              // what Copy, Paste and New slide work from
     var takesCommands = true            // false where the grid's own drop takes them
+    var backdrop: MediaRef? = nil       // its playlist's background, when it has none of its own
     @State private var hovering = false
     @State private var dropping = false
 
+    private var shown: Slide {
+        guard let backdrop else { return ps.slide }
+        var s = ps.slide
+        s.media = backdrop
+        return s
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            CanvasFit(transparent: true) { SlideCanvas(slide: ps.slide, theme: theme, showsSlideMedia: true) }
+            CanvasFit(transparent: true) { SlideCanvas(slide: shown, theme: theme, showsSlideMedia: true) }
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .overlay(alignment: .bottom) { ps.group.color.color.frame(height: 3) }
                 .overlay(alignment: .topTrailing) {

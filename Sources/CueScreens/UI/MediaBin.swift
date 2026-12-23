@@ -533,6 +533,9 @@ struct MediaPane: View {
         }
         Button("Use as logo") { store.editShow { $0.logo = m } }
         if m.kind != .audio {
+            if let pl = store.playlist(UIState.shared.playlistID) ?? store.currentPlaylist {
+                Button("Use as background for \(pl.name)") { if UIState.shared.allows(.editPlaylist) { store.setBackground(m, ofPlaylist: pl.id) } }
+            }
             Menu("Play on a screen") {
                 ForEach(store.show.screens.filter { $0.role == .audience && $0.enabled }) { sc in
                     Button(sc.name) { playOnScreen(m, sc.id) }

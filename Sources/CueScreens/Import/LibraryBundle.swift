@@ -576,6 +576,7 @@ enum LibraryBundle {
         for i in p.presentations.indices { p.presentations[i].mapPaths(f) }
         for i in p.themes.indices { p.themes[i].media.mapPaths(f) }
         for i in p.playlists.indices {
+            p.playlists[i].background.mapPaths(f)
             for j in p.playlists[i].items.indices {
                 if case .media(var m) = p.playlists[i].items[j].kind { m.mapPaths(f); p.playlists[i].items[j].kind = .media(m) }
             }

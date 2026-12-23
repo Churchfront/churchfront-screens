@@ -61,7 +61,8 @@ enum AssistantTools {
             tool("delete_presentation", "Move a presentation to the Trash. The operator is asked to confirm.", ["presentation": str], ["presentation"]),
             tool("create_playlist", "Make a service order (playlist) from headers (with an optional color), placeholders, presentations and media.",
                  ["name": str, "date": ["type": "string", "description": "YYYY-MM-DD"],
-                  "items": ["type": "array", "items": item]], ["name", "items"]),
+                  "items": ["type": "array", "items": item],
+                  "background": ["type": "string", "description": "A media bin name or path that plays behind every slide with no background of its own"]], ["name", "items"]),
             tool("edit_playlist", "Change one item of a playlist without resending the rest, safe during a service (what is on screen stays put). insert puts item at a position; move and remove take an item. Positions and items: a 1 based number as get_show lists items, \"live\" (the item on screen now), or an item's name. Example, a song added to sing next: {\"playlist\": \"Sunday\", \"insert\": {\"presentation\": \"Way Maker\"}, \"after\": \"live\"}.",
                  ["playlist": ["type": "string", "description": "Id or name; default the playlist on screen or open"],
                   "insert": item,
@@ -70,9 +71,10 @@ enum AssistantTools {
                   "after": ["type": "string", "description": "For insert or move: put it after this item (\"live\" for next)"],
                   "before": ["type": "string", "description": "For insert or move: put it before this item"],
                   "label": ["type": "string", "description": "For insert: a title shown in the playlist instead of the presentation's"]]),
-            tool("update_playlist", "Replace a playlist's name or items. Items that stay keep their place on screen; for one change during a service use edit_playlist.",
+            tool("update_playlist", "Replace a playlist's name, items or background. Items that stay keep their place on screen; for one change during a service use edit_playlist.",
                  ["playlist": ["type": "string", "description": "Id or name"], "name": str,
-                  "items": ["type": "array", "items": item]], ["playlist"]),
+                  "items": ["type": "array", "items": item],
+                  "background": ["type": "string", "description": "A media bin name or path that plays behind every slide with no background of its own; empty removes it"]], ["playlist"]),
             tool("set_theme", "Create a theme, or change one with the same name. Colors are #RRGGBB or #RRGGBBAA.",
                  ["name": str, "font": ["type": "string", "description": "Font family installed on this Mac"],
                   "weight": ["type": "integer", "description": "100 to 900"], "size": ["type": "number", "description": "Points on a 1920 by 1080 canvas"],
@@ -299,7 +301,9 @@ enum AssistantTools {
                 var pl = Playlist(name: input["name"] as? String ?? "Service")
                 pl.date = (input["date"] as? String).flatMap(Self.day)
                 pl.items = try items(input["items"])
+                let back = try Self.background(input["background"])
                 store.editShow { $0.playlists.append(pl) }
+                if let back { store.setBackground(back, ofPlaylist: pl.id) }
                 UIState.shared.sidebar = .playlists
                 UIState.shared.playlistID = pl.id
                 return Outcome(text: json(["id": pl.id.uuidString, "items": pl.items.count]), summary: "Made playlist \(pl.name)")
@@ -307,11 +311,13 @@ enum AssistantTools {
             case "update_playlist":
                 let pl = try playlist(input["playlist"])
                 let newItems = input["items"] != nil ? Self.keepIDs(try items(input["items"]), from: pl.items) : nil
+                let back = try Self.background(input["background"])
                 store.editShow { s in
                     guard let i = s.playlists.firstIndex(where: { $0.id == pl.id }) else { return }
                     if let n = input["name"] as? String { s.playlists[i].name = n }
                     if let newItems { s.playlists[i].items = newItems }
                 }
+                if input["background"] is String { store.setBackground(back, ofPlaylist: pl.id) }
                 return Outcome(text: "Saved.", summary: "Updated playlist \(pl.name)")
             case "set_theme": return try setTheme(input)
             case "generate_graphic": return try await generate(input)
@@ -467,6 +473,14 @@ enum AssistantTools {
         case .message, .announcement: return store.theme(Defaults.messageThemeID) ?? store.defaultTheme
         case .other: return store.defaultTheme
         }
+    }
+
+    /// A playlist's background from its name or path; nil when it is empty or not given.
+    private static func background(_ v: Any?) throws -> MediaRef? {
+        guard let s = v as? String, !s.isEmpty else { return nil }
+        let m = try mediaRef(s)
+        guard m.kind != .audio else { throw ToolError(message: "\(m.name) is a sound; a background is a picture, video, camera or color.") }
+        return m
     }
 
     static func mediaRef(_ path: String) throws -> MediaRef {
@@ -1119,7 +1133,7 @@ enum AssistantTools {
                  "groups": p.groups.map(\.name), "theme": store.theme(for: p).name] as [String: Any]
             },
             "playlists": s.playlists.map { pl in
-                ["id": pl.id.uuidString, "name": pl.name,
+                ["id": pl.id.uuidString, "name": pl.name, "background": pl.background?.name ?? "",
                  "items": pl.items.map { i -> String in
                      switch i.kind {
                      case .header(let h): return "# \(h)" + (i.color.map { " (\($0.hexString))" } ?? "")

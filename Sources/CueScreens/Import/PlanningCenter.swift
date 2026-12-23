@@ -124,6 +124,7 @@ enum PlanningCenter {
 
         let store = Store.shared
         var pl = Playlist(name: type.name + " · " + (plan.dates.isEmpty ? plan.title : plan.dates), date: plan.date)
+        pl.background = store.show.playlists.last { $0.name == pl.name }?.background     // the plan has none, so a new pull keeps it
         var lines: [String] = []
         for item in items {
             let a = attrs(item)
