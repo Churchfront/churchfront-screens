@@ -12,7 +12,7 @@ struct SectionDrag: Codable, Transferable {
     var groupID: UUID
     var from: Int?
     static var transferRepresentation: some TransferRepresentation {
-        CodableRepresentation(contentType: .cueScreensSection)
+        CodableRepresentation(contentType: .cueScreensSection).visibility(.ownProcess)   // as SlideCommand
     }
 }
 
