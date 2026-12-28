@@ -279,11 +279,11 @@ struct OverlayMediaView: View {
 @MainActor
 final class StillFrames {
     static let shared = StillFrames()
-    private var cache: [String: NSImage] = [:]
+    private let shelf = PictureShelf<String>(megabytes: 150)
     private var failed: Set<String> = []
 
     func image(for m: MediaRef) -> NSImage? {
-        if let i = cache[m.path] { return i }
+        if let i = shelf[m.path] { return i }
         if failed.contains(m.path) { return nil }
         let gen = AVAssetImageGenerator(asset: AVURLAsset(url: m.url))
         gen.appliesPreferredTrackTransform = true
@@ -294,7 +294,7 @@ final class StillFrames {
             return nil
         }
         let img = NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
-        cache[m.path] = img
+        shelf.keep(img, as: m.path)
         return img
     }
 }

@@ -598,13 +598,13 @@ struct PlacedVideo: NSViewRepresentable {
 
 final class ImageCache {
     static let shared = ImageCache()
-    private var cache: [String: NSImage] = [:]
+    private let shelf = PictureShelf<String>(megabytes: 300)
     private let lock = NSLock()
     func image(_ path: String) -> NSImage? {
         lock.lock(); defer { lock.unlock() }
-        if let i = cache[path] { return i }
+        if let i = shelf[path] { return i }
         guard let i = NSImage(contentsOfFile: path) else { return nil }
-        cache[path] = i
+        shelf.keep(i, as: path)
         return i
     }
 }
@@ -750,12 +750,12 @@ struct MediaLayerView: View {
 @MainActor
 final class Thumbnails {
     static let shared = Thumbnails()
-    private var cache: [String: NSImage] = [:]
+    private let shelf = PictureShelf<String>(megabytes: 60)
     func image(for m: MediaRef) -> NSImage? {
-        if let i = cache[m.path] { return i }
+        if m.kind == .image { return ImageCache.shared.image(m.path) }
+        if let i = shelf[m.path] { return i }
         var out: NSImage?
         switch m.kind {
-        case .image: out = ImageCache.shared.image(m.path)
         case .video:
             let gen = AVAssetImageGenerator(asset: AVURLAsset(url: m.url))
             gen.appliesPreferredTrackTransform = true
@@ -765,7 +765,7 @@ final class Thumbnails {
             }
         default: break
         }
-        if let out { cache[m.path] = out }
+        if let out { shelf.keep(out, as: m.path) }
         return out
     }
 }

@@ -41,6 +41,8 @@ final class MediaLibrary {
     private(set) var stills: [String: NSImage] = [:]
     private(set) var durations: [String: Double] = [:]
     @ObservationIgnored private var pending = Set<String>()
+    @ObservationIgnored private var used: [String: Int] = [:]        // when each picture was last asked for ("t" or "s" and its path)
+    @ObservationIgnored private var tick = 0
     @ObservationIgnored private let work = DispatchQueue(label: "cuescreens.media.library", qos: .userInitiated, attributes: .concurrent)
 
     private init() {}
@@ -91,7 +93,7 @@ final class MediaLibrary {
 
     /// The thumbnail for a file, made in the background the first time it's asked for.
     func thumb(_ m: MediaRef) -> NSImage? {
-        if let t = thumbs[m.path] { return t }
+        if let t = thumbs[m.path] { tick += 1; used["t" + m.path] = tick; return t }
         guard m.kind == .image || m.kind == .video, !pending.contains("t" + m.path) else { return nil }
         pending.insert("t" + m.path)
         let path = m.path, kind = m.kind
@@ -112,16 +114,31 @@ final class MediaLibrary {
             }
             let img = cg.map { NSImage(cgImage: $0, size: .zero) }
             DispatchQueue.main.async {
-                MainActor.assumeIsolated { if let img { MediaLibrary.shared.thumbs[path] = img } }
+                MainActor.assumeIsolated { if let img { MediaLibrary.shared.add(img, path, thumb: true) } }
             }
         }
         return nil
     }
 
+    /// The newest 800 thumbnails (about 400 MB) and 30 stills stay; the ones not asked for the longest go, a quarter at a time, and are
+    /// made again when they are next asked for.
+    static let mostThumbs = 800, mostStills = 30
+    func add(_ img: NSImage, _ path: String, thumb: Bool) {
+        let mark = thumb ? "t" : "s", most = thumb ? Self.mostThumbs : Self.mostStills
+        var all = thumb ? thumbs : stills
+        all[path] = img; tick += 1; used[mark + path] = tick
+        if all.count > most {
+            for p in all.keys.sorted(by: { used[mark + $0, default: 0] < used[mark + $1, default: 0] }).prefix(all.count - most * 3 / 4) {
+                all[p] = nil; used[mark + p] = nil; pending.remove(mark + p)
+            }
+        }
+        if thumb { thumbs = all } else { stills = all }
+    }
+
     /// A larger still of a picture or a video's frame, for the stage display's slide previews.
     func still(_ m: MediaRef) -> NSImage? {
         let key = "s" + m.path
-        if let t = stills[m.path] { return t }
+        if let t = stills[m.path] { tick += 1; used[key] = tick; return t }
         guard m.kind == .image || m.kind == .video, !pending.contains(key) else { return nil }
         pending.insert(key)
         let path = m.path, kind = m.kind
@@ -142,7 +159,7 @@ final class MediaLibrary {
             }
             let img = cg.map { NSImage(cgImage: $0, size: .zero) }
             DispatchQueue.main.async {
-                MainActor.assumeIsolated { if let img { MediaLibrary.shared.stills[path] = img } }
+                MainActor.assumeIsolated { if let img { MediaLibrary.shared.add(img, path, thumb: false) } }
             }
         }
         return nil

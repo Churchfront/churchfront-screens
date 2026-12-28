@@ -8,6 +8,8 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 ### Fixed
 - Claude no longer opens the app by starting up or beginning a new chat. The connector (0.2.2) lists its tools from
   the open app, the copy saved last time, or a copy packaged with it; only using a tool opens the app.
+- Pictures shown during a service no longer stay in memory until the app quits; the ones asked for lately are kept, up to
+  a set size.
 
 ## 0.2.0 - 2026-12-01
 

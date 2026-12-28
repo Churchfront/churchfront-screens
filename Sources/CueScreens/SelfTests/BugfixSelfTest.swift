@@ -30,6 +30,7 @@ enum BugfixSelfTest {
             slideMoves(check)
             namedFiles(check)
             backupsAndMedia(check)
+            pictureMemory(check)
             libraryLocation(check)
             songsWordsOnly(check)
             canvasHold(check)
@@ -442,6 +443,29 @@ enum BugfixSelfTest {
         let again = Store(root: root)
         check("212.stable", files().count == 3 && again.presentations.count == 3 && again.presentation(twin.id) != nil)
         try? fm.removeItem(at: root)
+    }
+
+
+    // Pictures in memory have a ceiling, the ones in use stay, and one still on a screen isn't read again.
+    private static func pictureMemory(_ check: (String, Bool) -> Void) {
+        func picture() -> NSImage {
+            let r = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 512, pixelsHigh: 512, bitsPerSample: 8, samplesPerPixel: 4,
+                                     hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+            let i = NSImage(size: NSSize(width: 512, height: 512)); i.addRepresentation(r); return i
+        }
+        let shelf = PictureShelf<Int>(megabytes: 4)                   // four of these pictures
+        let first = picture(); shelf.keep(first, as: 0)
+        for n in 1...20 { autoreleasepool { shelf.keep(picture(), as: n); _ = shelf[1] } }
+        check("pictureMemory.ceiling", shelf.held.bytes <= shelf.limit && shelf.held.count == 4)
+        check("pictureMemory.usedStay", shelf[1] != nil && shelf[20] != nil)
+        check("pictureMemory.oldGo", shelf[5] == nil)
+        check("pictureMemory.onScreenIsFound", shelf[0] === first)
+        let tight = PictureShelf<Int>(megabytes: 0); tight.keep(first, as: 1)
+        check("pictureMemory.newestStays", tight[1] === first && tight.held.count == 1)
+        let lib = MediaLibrary.shared, tiny = NSImage(size: NSSize(width: 1, height: 1))
+        lib.add(tiny, "/test/keep", thumb: false)
+        for n in 0..<MediaLibrary.mostStills * 2 { lib.add(tiny, "/test/\(n)", thumb: false); _ = lib.still(MediaRef(path: "/test/keep", kind: .image)) }
+        check("pictureMemory.stills", lib.stills.count <= MediaLibrary.mostStills && lib.stills["/test/keep"] != nil && lib.stills["/test/0"] == nil)
     }
 
 
