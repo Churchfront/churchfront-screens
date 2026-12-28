@@ -225,6 +225,10 @@ struct SlideGrid: View {
     /// it scrolls with the others instead of on its own, and fires as that item.
     var playlistID: UUID? = nil
     var item: Int? = nil
+    /// In a playlist: the size of the cells, the rows to draw now, and where the header's height goes (PlaylistPlan).
+    var fit: SlideFit? = nil
+    var shown: Range<Int> = 0..<0
+    var headerHeight: ((CGFloat) -> Void)? = nil
     @State private var arranging = false
     @State private var timing = false
     @Bindable var ui = UIState.shared
@@ -290,51 +294,69 @@ struct SlideGrid: View {
 
     /// The slides as cells, for the grid on its own or a playlist section.
     private func cells(_ p: Presentation, _ slides: [PlaySlide], _ times: [Int: Double]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: ui.thumbSize), spacing: 14)], spacing: 16) {
-            ForEach(slides) { ps in
-                SlideThumb(ps: ps, theme: store.theme(for: p),
-                           isLive: isLive(p, ps), isAnnouncement: p.kind == .announcement,
-                           isNext: false /* only the live slide is highlighted */, cueTime: times[ps.index], presentationID: p.id,
-                           isSelected: ui.selectedSlideID == ps.slide.id, takesCommands: false)
-                    .id(cellID(ps))
-                    .followsLive(p.kind != .announcement && isLive(p, ps) ? live.slide : nil)
-                    // Drag onto another slide to move it there; a song moves its whole section.
-                    .modifier(SlideReorder(spot: .init(presentationID: p.id, item: item, index: ps.index, groupIndex: ps.groupIndex), slideID: ps.slide.id,
-                                           arrangement: shownArrangement(p), sections: p.movesWholeSections,
-                                           firstInSection: ps.slideIndex == 0, lastInSection: ps.slideIndex == ps.group.slides.count - 1,
-                                           enabled: ui.gate(.editSlides) == .open,
-                                           // No picking slides up in Show mode, where a click
-                                           // that wiggled a few points started a drag and didn't fire.
-                                           draggable: !ui.showMode))
-                    .modifier(SlideClick(firesOnPress: ui.showMode) { select(p, ps); if ui.allows(.fireSlides) { trigger(p, ps.index) } })
-                    .contextMenu {
-                        Button("Copy") { _ = SlideClipboard.copy([ps.slide.id], from: p.id) }
-                        // Every change below is "Edit slides" in Show mode.
-                        Button("Paste after") {
-                            guard ui.allows(.editSlides) else { return }
-                            if let last = SlideClipboard.paste(into: p.id, after: ps.slide.id).last { ui.selectedSlideID = last }
-                        }
-                        .disabled(!SlideClipboard.canPaste)
-                        Button("Duplicate") { if ui.allows(.editSlides) { ui.selectedSlideID = SlideClipboard.duplicate(ps.slide.id, in: p.id) } }
-                        Button("New slide after…") { if ui.allows(.editSlides) { ui.newSlideAfter = NewSlideRequest(presentationID: p.id, after: ps.slide.id) } }
-                        Divider()
-                        Button(ps.slide.enabled ? "Disable slide" : "Enable slide") { if ui.allows(.editSlides) { toggleEnabled(p, ps) } }
-                        Button("Edit") { edit(p) }
-                        Button("Delete slide", role: .destructive) { if ui.allows(.editSlides) { confirmDelete = ps } }
-                        if let m = ps.slide.media {
-                            Divider()
-                            Button("Remove \(m.name)") { if ui.allows(.editSlides) { store.editSlide(ps.slide.id, in: p.id) { $0.media = nil } } }
-                        }
-                        if let a = ps.slide.audio {
-                            Button("Remove \(a.name)") { if ui.allows(.editSlides) { store.editSlide(ps.slide.id, in: p.id) { $0.audio = nil } } }
-                        }
-                        if !ps.slide.actions.isEmpty {
-                            Button("Remove all actions") { if ui.allows(.editSlides) { store.editSlide(ps.slide.id, in: p.id) { $0.actions = [] } } }
-                        }
-                    }
+        Group {
+            if let fit { fixed(slides, fit) { ps in cell(p, ps, times) } }
+            else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: ui.thumbSize), spacing: 14)], spacing: 16) {
+                    ForEach(slides) { ps in cell(p, ps, times) }
+                    // No New slide tile in the grid; Edit mode has a + beside Edit in the header instead.
+                }
             }
-            // No New slide tile in the grid; Edit mode has a + beside Edit in the header instead.
         }
+    }
+
+    /// The rows near the view, each at its worked out place (see PlaylistPlan).
+    private func fixed<C: View>(_ slides: [PlaySlide], _ fit: SlideFit, @ViewBuilder _ cell: @escaping (PlaySlide) -> C) -> some View {
+        let rows = shown.clamped(to: 0..<fit.rows(slides.count))
+        let seen = Array(slides[min(slides.count, rows.lowerBound * fit.columns)..<min(slides.count, rows.upperBound * fit.columns)])
+        return PinnedLayout(size: CGSize(width: fit.width, height: fit.height(slides.count))) {
+            ForEach(seen) { ps in
+                cell(ps).frame(width: fit.cell.width, height: fit.cell.height, alignment: .top).pinned(fit.frame(ps.index))
+            }
+        }
+    }
+
+    private func cell(_ p: Presentation, _ ps: PlaySlide, _ times: [Int: Double]) -> some View {
+        SlideThumb(ps: ps, theme: store.theme(for: p),
+                   isLive: isLive(p, ps), isAnnouncement: p.kind == .announcement,
+                   isNext: false /* only the live slide is highlighted */, cueTime: times[ps.index], presentationID: p.id,
+                   isSelected: ui.selectedSlideID == ps.slide.id, takesCommands: false)
+            .id(cellID(ps))
+            .followsLive(fit == nil && p.kind != .announcement && isLive(p, ps) ? live.slide : nil)   // a playlist moves by its plan
+            // Drag onto another slide to move it there; a song moves its whole section.
+            .modifier(SlideReorder(spot: .init(presentationID: p.id, item: item, index: ps.index, groupIndex: ps.groupIndex), slideID: ps.slide.id,
+                                   arrangement: shownArrangement(p), sections: p.movesWholeSections,
+                                   firstInSection: ps.slideIndex == 0, lastInSection: ps.slideIndex == ps.group.slides.count - 1,
+                                   enabled: ui.gate(.editSlides) == .open,
+                                   // No picking slides up in Show mode, where a click
+                                   // that wiggled a few points started a drag and didn't fire.
+                                   draggable: !ui.showMode))
+            .modifier(SlideClick(firesOnPress: ui.showMode) { select(p, ps); if ui.allows(.fireSlides) { trigger(p, ps.index) } })
+            .contextMenu {
+                Button("Copy") { _ = SlideClipboard.copy([ps.slide.id], from: p.id) }
+                // Every change below is "Edit slides" in Show mode.
+                Button("Paste after") {
+                    guard ui.allows(.editSlides) else { return }
+                    if let last = SlideClipboard.paste(into: p.id, after: ps.slide.id).last { ui.selectedSlideID = last }
+                }
+                .disabled(!SlideClipboard.canPaste)
+                Button("Duplicate") { if ui.allows(.editSlides) { ui.selectedSlideID = SlideClipboard.duplicate(ps.slide.id, in: p.id) } }
+                Button("New slide after…") { if ui.allows(.editSlides) { ui.newSlideAfter = NewSlideRequest(presentationID: p.id, after: ps.slide.id) } }
+                Divider()
+                Button(ps.slide.enabled ? "Disable slide" : "Enable slide") { if ui.allows(.editSlides) { toggleEnabled(p, ps) } }
+                Button("Edit") { edit(p) }
+                Button("Delete slide", role: .destructive) { if ui.allows(.editSlides) { confirmDelete = ps } }
+                if let m = ps.slide.media {
+                    Divider()
+                    Button("Remove \(m.name)") { if ui.allows(.editSlides) { store.editSlide(ps.slide.id, in: p.id) { $0.media = nil } } }
+                }
+                if let a = ps.slide.audio {
+                    Button("Remove \(a.name)") { if ui.allows(.editSlides) { store.editSlide(ps.slide.id, in: p.id) { $0.audio = nil } } }
+                }
+                if !ps.slide.actions.isEmpty {
+                    Button("Remove all actions") { if ui.allows(.editSlides) { store.editSlide(ps.slide.id, in: p.id) { $0.actions = [] } } }
+                }
+            }
     }
 
     /// Unique across a playlist, where a song can appear twice.
@@ -372,9 +394,11 @@ struct SlideGrid: View {
         let times = Dictionary(p.timedOrder().map { ($0.index, $0.time) }, uniquingKeysWith: { a, _ in a })
         return VStack(alignment: .leading, spacing: 0) {
             header(p)
+                .fixedSize(horizontal: false, vertical: true)
                 .background(Signal.surface)
                 .overlay(alignment: .bottom) { Hairline() }
-            cells(p, slides, times).padding(14)
+                .background { GeometryReader { g in Color.clear.onChange(of: g.size.height.rounded(.up), initial: true) { _, h in headerHeight?(h) } } }
+            cells(p, slides, times)
         }
         .confirmationDialog("Delete this slide?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }),
                             presenting: confirmDelete) { ps in
