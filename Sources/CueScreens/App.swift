@@ -7,6 +7,8 @@ import AppKit
 enum Launch {
     static func main() {
         let args = CommandLine.arguments
+        // ffmpeg, a Companion or a remote going away while we write to it is an error to handle, not the end of the app.
+        signal(SIGPIPE, SIG_IGN)
         if args.contains("--screens-guard") { runScreensGuard() }
         if args.contains("--screens-engine") { ScreensEngine.run() }
         CueScreensApp.main()

@@ -41,6 +41,7 @@ enum BugfixSelfTest {
             editModeChanges(check)
             await securityGuards(check)
             await compatibility(check)
+            await streamProgramQuits(check)
             r["failed"] = r.filter { ($0.value as? Bool) == false }.map(\.key).sorted()
             Store.shared.saveNow()
             if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]) {
@@ -51,6 +52,39 @@ enum BugfixSelfTest {
     }
 
     private static func slide(_ s: String) -> Slide { .text(s) }
+
+    // Go Live with a stand-in for ffmpeg that quits at once (a wrong key), and one that takes everything. Nothing leaves this Mac.
+    // Before the repair the first one ended the app: writing to a program that has gone raises SIGPIPE.
+    private static func streamProgramQuits(_ check: (String, Bool) -> Void) async {
+        func wait(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
+        let b = Broadcast.shared, dir = FileManager.default.temporaryDirectory.appendingPathComponent("cuescreens-stream-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { unsetenv("CUESCREENS_FFMPEG"); try? FileManager.default.removeItem(at: dir) }
+        func standIn(_ name: String, _ body: String) -> String {
+            let u = dir.appendingPathComponent(name)
+            try? "#!/bin/sh\n\(body)\n".write(to: u, atomically: true, encoding: .utf8)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: u.path)
+            return u.path
+        }
+        let keep = (b.enabled, b.destination, b.customServer)
+        defer { b.enabled = keep.0; b.destination = keep.1; b.customServer = keep.2 }
+        b.enabled = false; b.destination = .custom; b.customServer = "rtmp://127.0.0.1:9/none"
+        setenv("CUESCREENS_FFMPEG", standIn("quits", "echo 'no such key' >&2; exit 1"), 1)
+        try? b.startStreaming()
+        await wait(1.5)
+        check("stream.quits.stops", !b.streaming)
+        check("stream.quits.says", b.lastError?.contains("no such key") == true)
+        let got = dir.appendingPathComponent("got")
+        setenv("CUESCREENS_FFMPEG", standIn("takes", "exec wc -c > '\(got.path)'"), 1)
+        try? b.startStreaming()
+        await wait(1.5)
+        check("stream.takes.runs", b.streaming)
+        b.stopStreaming()
+        await wait(1)
+        let bytes = Int((try? String(contentsOf: got, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "") ?? 0, frame = 1920 * 1080 * 4
+        check("stream.takes.wholeFrames", bytes > 10 * frame && bytes % frame == 0)
+    }
+
 
     // Bug 1: the live cue stays on its slide when the presentation changes.
     private static func cuesFollowEdits(_ check: (String, Bool) -> Void) async {
