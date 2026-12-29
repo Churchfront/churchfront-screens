@@ -685,7 +685,7 @@ struct Look: Codable, Hashable, Identifiable {
 
 enum StageItemKind: String, Codable, CaseIterable {
     case currentSlide, nextSlide, currentText, nextText, notes, clock, timer
-    case stageMessage, groupName, nextGroup, playlistItem, videoCountdown, playback
+    case stageMessage, groupName, nextGroup, playlistItem, nextPlaylistItem, videoCountdown, playback
     case screen                          // another screen's output, for a multiview
     var title: String {
         switch self {
@@ -700,6 +700,7 @@ enum StageItemKind: String, Codable, CaseIterable {
         case .groupName: "Group name"
         case .nextGroup: "Next group"
         case .playlistItem: "Playlist item"
+        case .nextPlaylistItem: "Next playlist item"
         case .videoCountdown: "Video countdown"
         case .playback: "Playback (section and time)"
         case .screen: "Screen output"

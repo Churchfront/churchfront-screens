@@ -5,6 +5,11 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+### Added
+- Stage layouts have a Next playlist item: the name of the presentation after the live one in its playlist, with
+  "Next: " before it unless the item sets its own prefix. It passes over the same things the Next playlist item
+  command does (headers, placeholders, media and announcements) and is blank after the last presentation.
+
 ### Fixed
 - Claude no longer opens the app by starting up or beginning a new chat. The connector (0.2.2) lists its tools from
   the open app, the copy saved last time, or a copy packaged with it; only using a tool opens the app.

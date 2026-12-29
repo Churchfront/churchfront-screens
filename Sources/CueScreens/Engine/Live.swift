@@ -137,6 +137,13 @@ final class Live {
         return playSlide(target)
     }
 
+    /// The presentation the Next playlist item command would go to, for stage displays: headers, placeholders,
+    /// media and announcements are passed over. Nil after the last one, and when nothing live is in a playlist.
+    var nextPlaylistItem: Presentation? {
+        guard let plid = slide?.playlistID, let item = slide?.itemIndex else { return nil }
+        return presentation(for: neighbourItem(playlist: plid, from: item, dir: 1, atEnd: false))
+    }
+
     func timerValue(_ id: UUID?) -> Double {
         guard let id, let def = store.show.timers.first(where: { $0.id == id }) else { return 0 }
         return timerValue(def, at: now)

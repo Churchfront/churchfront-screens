@@ -20,6 +20,7 @@ enum BugfixSelfTest {
             func check(_ name: String, _ ok: Bool) { r[name] = ok }
             await cuesFollowEdits(check)
             await playlistReorder(check)
+            nextPlaylistItem(check)
             await clearStopsRuns(check)
             httpQuery(check)
             clearMediaKeepsAudio(check)
@@ -117,6 +118,44 @@ enum BugfixSelfTest {
         live.perform(.next, source: "test")
         check("2.next.fromNewPlace", live.slide?.itemIndex == 1 && live.slide?.presentationID == songs[0].id)
         live.perform(.clear(.slide), source: "test")
+    }
+
+    // The stage's Next playlist item names what the Next playlist item command goes to, and nothing after the last.
+    private static func nextPlaylistItem(_ check: (String, Bool) -> Void) {
+        let store = Store.shared, live = Live.shared
+        func made(_ name: String, _ kind: PresentationKind = .song) -> Presentation {
+            Presentation(name: name, kind: kind, groups: [SlideGroup(name: "V", color: .white, slides: [slide(name + " a"), slide(name + " b")])])
+        }
+        let first = made("Up Next 1"), second = made("Up Next 2"), third = made("Up Next 3")
+        let loop = made("Up Next Loop", .announcement), outside = made("Up Next Outside")
+        [first, second, third, loop, outside].forEach { store.update($0) }
+        let pl = Playlist(name: "Up Next", items: [
+            PlaylistItem(kind: .presentation(first.id)), PlaylistItem(kind: .header("Message")),
+            PlaylistItem(kind: .placeholder("Reading")), PlaylistItem(kind: .presentation(loop.id)),
+            PlaylistItem(kind: .presentation(second.id)), PlaylistItem(kind: .presentation(third.id)),
+        ])
+        store.editShow { $0.playlists.append(pl) }
+        live.perform(.clear(.slide), source: "test")
+        check("nextItem.nothingLive.blank", live.nextPlaylistItem == nil)
+        live.perform(.triggerPlaylistItem(playlist: pl.id, item: 0, slide: 0), source: "test")
+        check("nextItem.passesOverOthers", live.nextPlaylistItem?.id == second.id)
+        live.perform(.next, source: "test")
+        check("nextItem.sameOnEverySlide", live.slide?.index == 1 && live.nextPlaylistItem?.id == second.id)
+        live.perform(.nextItem, source: "test")
+        check("nextItem.matchesCommand", live.slide?.presentationID == second.id && live.nextPlaylistItem?.id == third.id)
+        // The playlist changed during the service: the third song moved to the top leaves nothing after the second.
+        store.editShow { s in
+            if let i = s.playlists.firstIndex(where: { $0.id == pl.id }) { s.playlists[i].items.move(fromOffsets: IndexSet(integer: 5), toOffset: 0) }
+        }
+        check("nextItem.afterReorder.blank", live.slide?.presentationID == second.id && live.nextPlaylistItem == nil)
+        live.perform(.previousItem, source: "test")
+        check("nextItem.goingBack", live.slide?.presentationID == first.id && live.nextPlaylistItem?.id == second.id)
+        live.trigger(Live.Cue(presentationID: outside.id, index: 0))
+        check("nextItem.notInPlaylist.blank", live.nextPlaylistItem == nil)
+        live.perform(.clear(.slide), source: "test")
+        let layout = StageLayout(name: "Up Next", items: [StageItem(kind: .nextPlaylistItem, box: Box(x: 0, y: 0, w: 480, h: 140))])
+        let back = (try? JSONEncoder().encode(layout)).flatMap { try? JSONDecoder().decode(StageLayout.self, from: $0) }
+        check("nextItem.savedInLayout", back?.items.first?.kind == .nextPlaylistItem)
     }
 
     // Bug 3: Clear all stops a macro still waiting.
