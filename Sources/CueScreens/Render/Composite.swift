@@ -268,6 +268,7 @@ struct StageItemView: View {
             let cur = live.currentSlide, next = live.nextSlide
             text(next.map { $0.group.id != cur?.group.id ? (item.prefix ?? "Next: ") + $0.group.name : "" } ?? "")
         case .playlistItem: text((item.prefix ?? "") + (live.presentation(for: live.slide)?.name ?? ""))
+        case .nextPlaylistItem: text(live.nextPlaylistItem.map { (item.prefix ?? "Next: ") + $0.name } ?? "")
         case .videoCountdown:
             if let r = live.videoRemaining { text(Live.format(seconds: r), mono: true) }
         case .screen:

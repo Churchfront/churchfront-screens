@@ -177,7 +177,7 @@ struct StageLayoutEditor: View {
     // MARK: Items
 
     private func add(_ kind: StageItemKind) {
-        let size: Double = [.clock, .timer, .groupName, .nextGroup, .playlistItem, .videoCountdown].contains(kind) ? 70 : 60
+        let size: Double = [.clock, .timer, .groupName, .nextGroup, .playlistItem, .nextPlaylistItem, .videoCountdown].contains(kind) ? 70 : 60
         let w: Double = [.currentText, .nextText, .notes, .currentSlide, .nextSlide, .stageMessage, .screen].contains(kind) ? 900 : 480
         let h: Double = kind == .screen ? 506 : [.currentText, .nextText, .notes, .currentSlide, .nextSlide].contains(kind) ? 420 : 140
         var item = StageItem(kind: kind, box: Box(x: (canvasSize.width - w) / 2, y: (canvasSize.height - h) / 2, w: w, h: h),
