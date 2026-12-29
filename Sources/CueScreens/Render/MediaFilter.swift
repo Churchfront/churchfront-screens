@@ -72,12 +72,12 @@ enum MediaFilter {
 final class AdjustedImages {
     static let shared = AdjustedImages()
     private struct Key: Hashable { var path: String; var adjust: MediaAdjust; var w: Int; var h: Int }
-    private var cache: [Key: NSImage] = [:]
+    private let shelf = PictureShelf<Key>(megabytes: 300)
 
     func image(_ m: MediaRef, size: CGSize, scale: CGFloat) -> NSImage? {
         let px = CGSize(width: max(1, (size.width * scale).rounded()), height: max(1, (size.height * scale).rounded()))
         let key = Key(path: m.path, adjust: m.adjust ?? MediaAdjust(), w: Int(px.width), h: Int(px.height))
-        if let i = cache[key] { return i }
+        if let i = shelf[key] { return i }
         let source: CIImage?
         switch m.kind {
         case .image: source = ImageCache.shared.image(m.path).flatMap { $0.cgImage(forProposedRect: nil, context: nil, hints: nil) }.map { CIImage(cgImage: $0) }
@@ -89,8 +89,7 @@ final class AdjustedImages {
         let out = MediaFilter.apply(source, m.adjust, into: px, pointScale: scale)
         guard let cg = MediaFilter.context.createCGImage(out, from: CGRect(origin: .zero, size: px)) else { return nil }
         let img = NSImage(cgImage: cg, size: size)
-        if cache.count > 200 { cache.removeAll() }
-        cache[key] = img
+        shelf.keep(img, as: key)
         return img
     }
 }
