@@ -22,13 +22,13 @@ struct SyncTool: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 let all = sync.directors + sync.peers
-                Badge(text: all.isEmpty ? "No playback app" : "Connected", tone: all.isEmpty ? .neutral : .success, dot: true)
+                Badge(text: all.isEmpty ? tr("No playback app") : tr("Connected"), tone: all.isEmpty ? .neutral : .success, dot: true)
                 Spacer()
                 Text(all.joined(separator: ", ")).font(Signal.sans(11)).foregroundStyle(Signal.inkMuted).lineLimit(1)
             }
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(sync.song ?? "Nothing cued").font(Signal.sans(15, .semibold)).lineLimit(1)
+                    Text(sync.song ?? tr("Nothing cued")).font(Signal.sans(15, .semibold)).lineLimit(1)
                     Spacer()
                     Text(Self.time(sync.position)).font(Signal.mono(15)).foregroundStyle(sync.playing ? Signal.ink : Signal.inkMuted)
                 }
@@ -60,7 +60,7 @@ struct SyncTool: View {
                 HStack {
                     Text("\(orphans.count) service\(orphans.count == 1 ? "" : "s") no longer in Churchfront Tracks").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
                     Spacer()
-                    PillButton(title: "Remove", quiet: true) { confirmTidy = true }
+                    PillButton(title: tr("Remove"), quiet: true) { confirmTidy = true }
                 }
                 .confirmationDialog("Remove \(orphans.count) service\(orphans.count == 1 ? "" : "s") whose setlist was deleted in Churchfront Tracks?",
                                     isPresented: $confirmTidy) {
@@ -68,7 +68,7 @@ struct SyncTool: View {
                         let ids = Set(orphans.map(\.id))
                         store.editShow { $0.playlists.removeAll { ids.contains($0.id) } }
                     }
-                } message: { Text(orphans.map(\.name).prefix(6).joined(separator: ", ") + (orphans.count > 6 ? ", ..." : "") + ". Songs and slides are not touched.") }
+                } message: { Text(orphans.map(\.name).prefix(6).joined(separator: ", ") + (orphans.count > 6 ? ", ..." : "") + tr(". Songs and slides are not touched.")) }
             }
             // The Director address and the guide and MIDI setup are in Settings,
             // Automation and Control. Here: the switches, and the slide lead, which gets nudged mid-song.
@@ -84,27 +84,27 @@ struct SyncTool: View {
                                                            set: { v in store.editShow { $0.control.guideEnabled = v }; GuideInput.shared.apply() }))
                 .toggleStyle(.switch).controlSize(.small).font(Signal.bodySm)
             if store.show.control.guideEnabled {
-                Text(GuideInput.shared.status).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
+                Text(trKnown(GuideInput.shared.status)).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
             }
             Toggle("Sections from MIDI", isOn: Binding(get: { store.show.control.midiSectionsEnabled },
                                                        set: { v in store.editShow { $0.control.midiSectionsEnabled = v } }))
                 .toggleStyle(.switch).controlSize(.small).font(Signal.bodySm)
             HStack {
                 Spacer()
-                OpenSettingsButton(title: "Set up in Settings", page: .automation)
+                OpenSettingsButton(title: tr("Set up in Settings"), page: .automation)
             }
             HStack(spacing: 8) {
-                PillButton(title: sync.recording ? "Stop recording" : "Record timing", active: sync.recording) { sync.recording.toggle() }
+                PillButton(title: sync.recording ? tr("Stop recording") : tr("Record timing"), active: sync.recording) { sync.recording.toggle() }
                     .disabled(sync.presentationID == nil)
-                PillButton(title: listening == nil ? "Time \(songID.flatMap { store.presentation($0)?.name } ?? "the song") from audio…" : "Listening…", quiet: true) { chooseAudio() }
+                PillButton(title: listening == nil ? tr("Time \(songID.flatMap { store.presentation($0)?.name } ?? tr("the song")) from audio…") : tr("Listening…"), quiet: true) { chooseAudio() }
                     .disabled(songID == nil || listening != nil || sync.recording)
                     .help("Listen to the song's vocal stems or recording once, and time every slide to where it's sung")
                 if songID != nil {
-                    PillButton(title: "Adjust timing…", quiet: true) { adjusting = true }
+                    PillButton(title: tr("Adjust timing…"), quiet: true) { adjusting = true }
                         .sheet(isPresented: $adjusting) { if let id = songID { TimingEditor(presentationID: id) } }
                 }
                 if sync.timedSlides > 0 {
-                    PillButton(title: "Clear timing", quiet: true) { sync.clearTiming() }
+                    PillButton(title: tr("Clear timing"), quiet: true) { sync.clearTiming() }
                 }
                 Spacer()
             }
@@ -121,7 +121,7 @@ struct SyncTool: View {
                     : "Untimed songs follow the playback app's sections (Verse 1, Chorus). Record timing to land every slide."))
                 .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).fixedSize(horizontal: false, vertical: true)
 
-            Text(sync.status).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
+            Text(trKnown(sync.status)).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
         }
     }
 
@@ -131,20 +131,20 @@ struct SyncTool: View {
         guard let id = songID else { return }
         let panel = NSOpenPanel()
         panel.canChooseFiles = true; panel.canChooseDirectories = true; panel.allowsMultipleSelection = true
-        panel.message = "Choose the song's stem folder, its original recording, or both. Vocal stems and the recording are heard; click, guide and instruments are skipped."
-        panel.prompt = "Listen"
+        panel.message = tr("Choose the song's stem folder, its original recording, or both. Vocal stems and the recording are heard; click, guide and instruments are skipped.")
+        panel.prompt = tr("Listen")
         if let f = DirectorFeed.shared.songFolder { panel.directoryURL = f.deletingLastPathComponent(); panel.nameFieldStringValue = f.lastPathComponent }
         guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
         listen(id, panel.urls)
     }
 
     private func listen(_ id: UUID, _ urls: [URL]) {
-        listening = "Getting ready to listen"; listenNote = nil
+        listening = tr("Getting ready to listen"); listenNote = nil
         Task { @MainActor in
             do {
                 let r = try await LyricTiming.run(presentation: id, picked: urls, bpm: sync.presentationID == id ? sync.bpm : nil) { listening = $0 }
-                listenNote = "Timed \(r.cues.count) of \(r.total) slides: \(r.heard) of \(r.worded) sung slides placed where they're sung, the rest between them."
-                    + (r.offset.map { String(format: " The recording was lined up %.2f s to the track.", $0) } ?? "")
+                listenNote = tr("Timed \(r.cues.count) of \(r.total) slides: \(r.heard) of \(r.worded) sung slides placed where they're sung, the rest between them.")
+                    + (r.offset.map { String(format: tr(" The recording was lined up %.2f s to the track."), $0) } ?? "")
             } catch {
                 listenNote = error.localizedDescription
             }
@@ -180,11 +180,11 @@ struct GuideSection: View {
                 // The input is set in Settings, Audio; here it's shown, with the way there.
                 HStack(spacing: 6) {
                     Text("Input").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
-                    Text((c.guideDevice.isEmpty ? "Mac default" : devices.first { $0.uid == c.guideDevice }?.name ?? "Not connected")
-                         + (c.guideChannel == 0 ? ", all channels" : ", channel \(c.guideChannel)"))
+                    Text((c.guideDevice.isEmpty ? tr("Mac default") : devices.first { $0.uid == c.guideDevice }?.name ?? tr("Not connected"))
+                         + (c.guideChannel == 0 ? tr(", all channels") : tr(", channel \(c.guideChannel)")))
                         .font(Signal.sans(11, .semibold)).lineLimit(1)
                     Spacer(minLength: 0)
-                    OpenSettingsButton(title: "Change", page: .audio)
+                    OpenSettingsButton(title: tr("Change"), page: .audio)
                 }
                 HStack(spacing: 6) {
                     Text("Section starts").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
@@ -209,7 +209,7 @@ struct GuideSection: View {
                 Toggle("A count with no name moves to the next section", isOn: Binding(get: { c.guideCountAdvances }, set: { v in edit { $0.guideCountAdvances = v } }))
                     .toggleStyle(.switch).controlSize(.mini).font(Signal.sans(11))
                     .help("When the section's name isn't heard but the count is, the next section of the song goes up.")
-                Text(guide.status).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
+                Text(trKnown(guide.status)).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
                 ForEach(Array(guide.calls.enumerated()), id: \.offset) { _, line in
                     Text(line).font(Signal.mono(10)).foregroundStyle(Signal.inkMuted).lineLimit(1)
                 }
@@ -239,8 +239,8 @@ struct MIDISectionsSection: View {
                         Text("Any").tag(0)
                         ForEach(1...16, id: \.self) { Text("\($0)").tag($0) }
                     }.labelsHidden().frame(maxWidth: 70)
-                    PillButton(title: showTable ? "Hide notes" : "Notes and sections…", quiet: true) { showTable.toggle() }
-                    PillButton(title: "Defaults", quiet: true) { edit { $0.midiSections = MIDISections.defaultNames } }
+                    PillButton(title: showTable ? tr("Hide notes") : tr("Notes and sections…"), quiet: true) { showTable.toggle() }
+                    PillButton(title: tr("Defaults"), quiet: true) { edit { $0.midiSections = MIDISections.defaultNames } }
                 }
                 if showTable {
                     VStack(alignment: .leading, spacing: 2) {
@@ -252,8 +252,8 @@ struct MIDISectionsSection: View {
                             }
                         }
                         HStack {
-                            PillButton(title: "Add", quiet: true) { edit { if $0.midiSections.count < 128 { $0.midiSections.append("") } } }
-                            PillButton(title: "Remove last", quiet: true) { edit { if !$0.midiSections.isEmpty { $0.midiSections.removeLast() } } }
+                            PillButton(title: tr("Add"), quiet: true) { edit { if $0.midiSections.count < 128 { $0.midiSections.append("") } } }
+                            PillButton(title: tr("Remove last"), quiet: true) { edit { if !$0.midiSections.isEmpty { $0.midiSections.removeLast() } } }
                         }
                     }
                     Text("Note or program number, then the section. \"Next\" is the song's next section; blank does nothing.")
@@ -264,7 +264,7 @@ struct MIDISectionsSection: View {
                 .toggleStyle(.switch).controlSize(.mini).font(Signal.sans(11))
             if c.midiClockTempo {
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    Text(MIDIClock.shared.bpm.map { String(format: "MIDI clock %.1f BPM", $0) } ?? "No MIDI clock")
+                    Text(MIDIClock.shared.bpm.map { String(format: tr("MIDI clock %.1f BPM"), $0) } ?? tr("No MIDI clock"))
                         .font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
                 }
             }
@@ -278,7 +278,7 @@ struct ProPresenterFollowSection: View {
     var store = Store.shared
     var follow = ProPresenterFollow.shared
 
-    static let about = "ProPresenter keeps the room; Churchfront Screens shows the same song and slide on its own outputs (a stream, a stage display) when this library has the song. ProPresenter is only read, through its published network API, never changed."
+    static let about = tr("ProPresenter keeps the room; Churchfront Screens shows the same song and slide on its own outputs (a stream, a stage display) when this library has the song. ProPresenter is only read, through its published network API, never changed.")
 
     private func edit(_ body: @escaping (inout ControlSettings) -> Void) {
         store.editShow { body(&$0.control) }
@@ -290,7 +290,7 @@ struct ProPresenterFollowSection: View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle("Follow ProPresenter", isOn: Binding(get: { c.proPresenterFollow }, set: { v in edit { $0.proPresenterFollow = v } }))
                 .toggleStyle(.switch).controlSize(.small).font(Signal.bodySm)
-                .help(Self.about + " Needs Network enabled in ProPresenter's settings.")
+                .help(Self.about + tr(" Needs Network enabled in ProPresenter's settings."))
             if c.proPresenterFollow {
                 HStack(spacing: 6) {
                     Text("ProPresenter").font(Signal.sans(11)).foregroundStyle(Signal.inkMuted)
@@ -298,7 +298,7 @@ struct ProPresenterFollowSection: View {
                         .textFieldStyle(.roundedBorder).font(Signal.sans(11))
                         .help("Blank for ProPresenter on this Mac (its port is found). On another Mac: its address and port from ProPresenter's Network settings, such as 192.168.1.15:49464.")
                 }
-                Text(follow.status).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
+                Text(trKnown(follow.status)).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
                 if let f = follow.following { Text(f).font(Signal.mono(10)).foregroundStyle(Signal.inkMuted).lineLimit(1) }
             }
         }

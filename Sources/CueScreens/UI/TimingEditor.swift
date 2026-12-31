@@ -40,7 +40,7 @@ struct TimingEditor: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Caps("Timing")
+                    Caps(tr("Timing"))
                     Text(p.name).font(Signal.subheading)
                 }
                 Spacer()

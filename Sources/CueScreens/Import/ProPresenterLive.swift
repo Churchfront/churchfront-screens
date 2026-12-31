@@ -19,7 +19,7 @@ enum ProPresenterLive {
     }
 
     static func get(_ path: String, port: Int) async throws -> Any {
-        guard let url = URL(string: "http://127.0.0.1:\(port)/\(path)") else { throw Problem(message: "Bad address \(path).") }
+        guard let url = URL(string: "http://127.0.0.1:\(port)/\(path)") else { throw Problem(message: tr("Bad address \(path).")) }
         var req = URLRequest(url: url)
         req.timeoutInterval = 4
         let (data, _) = try await URLSession.shared.data(for: req)
@@ -28,10 +28,10 @@ enum ProPresenterLive {
 
     static func run(playlists: Bool = true, timers: Bool = true, messages: Bool = true, port given: Int? = nil) async throws -> Report {
         guard let port = given ?? port else {
-            throw Problem(message: "Couldn't find ProPresenter's network port. Turn on Network in ProPresenter's settings.")
+            throw Problem(message: tr("Couldn't find ProPresenter's network port. Turn on Network in ProPresenter's settings."))
         }
         do { _ = try await get("version", port: port) } catch {
-            throw Problem(message: "ProPresenter didn't answer on port \(port). Open ProPresenter and turn on Network in its settings.")
+            throw Problem(message: tr("ProPresenter didn't answer on port \(port). Open ProPresenter and turn on Network in its settings."))
         }
         var r = Report()
         let store = Store.shared
@@ -57,7 +57,7 @@ enum ProPresenterLive {
                 store.editShow { $0.timers.append(def) }
                 added += 1
             }
-            r.lines.append("Timers: \(added) added" + (added < list.count ? ", \(list.count - added) already here" : ""))
+            r.lines.append(tr("Timers: \(added) added") + (added < list.count ? ", \(list.count - added) already here" : ""))
         }
 
         if messages, let list = try? await get("v1/messages", port: port) as? [[String: Any]] {
@@ -69,14 +69,14 @@ enum ProPresenterLive {
                 store.editShow { $0.messages.append(MessageDef(name: name, template: template)) }
                 added += 1
             }
-            r.lines.append("Messages: \(added) added" + (added < list.count ? ", \(list.count - added) already here" : ""))
+            r.lines.append(tr("Messages: \(added) added") + (added < list.count ? ", \(list.count - added) already here" : ""))
         }
 
         if playlists, let list = try? await get("v1/playlists", port: port) as? [[String: Any]] {
             for entry in flatten(list) {
                 guard let id = entry.id, !store.show.playlists.contains(where: { $0.name.caseInsensitiveCompare(entry.name) == .orderedSame }),
                       let detail = try? await get("v1/playlist/\(id)", port: port) as? [String: Any] else {
-                    r.lines.append("Playlist \(entry.name): already here, left alone")
+                    r.lines.append(tr("Playlist \(entry.name): already here, left alone"))
                     continue
                 }
                 var pl = Playlist(name: entry.name)
@@ -106,7 +106,7 @@ enum ProPresenterLive {
                 }
                 store.editShow { $0.playlists.append(pl) }
                 let songs = pl.items.filter { if case .presentation = $0.kind { return true } else { return false } }.count
-                r.lines.append("Playlist \(entry.name): \(songs) items" + (missing.isEmpty ? "" : "; not found: \(missing.joined(separator: ", "))"))
+                r.lines.append(tr("Playlist \(entry.name): \(songs) items") + (missing.isEmpty ? "" : tr("; not found: \(missing.joined(separator: ", "))")))
             }
         }
         return r

@@ -152,7 +152,7 @@ struct PlayheadStrip: View {
         if let m = live.media, m.kind == .video, let slot = MediaDeck.shared.slotIfShowing(m), let item = slot.player.currentItem,
            let (t, d) = timing(item, slot.player, m) {
             let names = screens.filter { ownCanvas($0) == nil }.map(\.name)
-            out.append(Head(id: "main", target: .main, place: names.isEmpty ? "Background" : list(names), name: m.name, icon: "film",
+            out.append(Head(id: "main", target: .main, place: names.isEmpty ? tr("Background") : list(names), name: m.name, icon: "film",
                             position: t, duration: d, loops: m.endBehavior == .loop, paused: slot.player.rate == 0))
         }
         for c in store.show.canvases {
@@ -163,7 +163,7 @@ struct PlayheadStrip: View {
                             icon: "film", position: t, duration: d, loops: true, paused: p.rate == 0))
         }
         if let a = deck.playing, deck.duration > 0 {
-            out.append(Head(id: "music", target: .music, place: "Music", name: a.name, icon: "music.note",
+            out.append(Head(id: "music", target: .music, place: tr("Music"), name: a.name, icon: "music.note",
                             position: deck.position, duration: deck.duration, loops: false, paused: deck.paused))
         }
         return out

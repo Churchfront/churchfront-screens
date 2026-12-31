@@ -220,8 +220,8 @@ struct WindowPickerSheet: View {
             Text("Pick a window to add to the media bin. It plays like a camera: tap it, or drag it onto a slide. Open the app first; Churchfront Screens finds the window again each time the app opens.")
                 .font(Signal.bodySm).foregroundStyle(Signal.inkMuted).fixedSize(horizontal: false, vertical: true)
             if let problem {
-                Notice(tone: .warning, title: "Churchfront Screens can't see other windows yet", text: problem)
-                PillButton(title: "Open Privacy settings") {
+                Notice(tone: .warning, title: tr("Churchfront Screens can't see other windows yet"), text: problem)
+                PillButton(title: tr("Open Privacy settings")) {
                     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
                 }
             } else if loading {
@@ -239,7 +239,7 @@ struct WindowPickerSheet: View {
                             }
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(w.owningApplication?.applicationName ?? "App").font(Signal.sans(13, .semibold))
-                                Text(w.title?.isEmpty == false ? w.title! : "Untitled window").font(Signal.bodySm).foregroundStyle(Signal.inkMuted).lineLimit(1)
+                                Text(w.title?.isEmpty == false ? w.title! : tr("Untitled window")).font(Signal.bodySm).foregroundStyle(Signal.inkMuted).lineLimit(1)
                             }
                             Spacer()
                             Text(verbatim: "\(Int(w.frame.width)) × \(Int(w.frame.height))").font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
@@ -263,7 +263,7 @@ struct WindowPickerSheet: View {
     private func load() async {
         if !WindowFeed.permitted {
             CGRequestScreenCaptureAccess()
-            problem = "Turn on Churchfront Screens in System Settings, Privacy and Security, Screen and System Audio Recording. Then quit and reopen Churchfront Screens."
+            problem = tr("Turn on Churchfront Screens in System Settings, Privacy and Security, Screen and System Audio Recording. Then quit and reopen Churchfront Screens.")
             loading = false
             return
         }

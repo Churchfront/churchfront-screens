@@ -34,7 +34,7 @@ final class ProPresenterFollow {
         stop()
         guard let sig else { return }
         runningWith = sig
-        status = "Looking for ProPresenter"
+        status = tr("Looking for ProPresenter")
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { _ in
             MainActor.assumeIsolated { ProPresenterFollow.shared.poll() }
         }
@@ -103,13 +103,13 @@ final class ProPresenterFollow {
             defer { self.busy = false }
             if self.base == nil {
                 guard let b = await Self.find(address) else {
-                    self.status = address.isEmpty ? "ProPresenter isn't answering on this Mac (its Settings, Network: Enable Network)"
-                        : (address.contains(":") ? "ProPresenter isn't answering at \(address)" : "Add ProPresenter's port: \(address):<port>, from its Network settings")
+                    self.status = address.isEmpty ? tr("ProPresenter isn't answering on this Mac (its Settings, Network: Enable Network)")
+                        : (address.contains(":") ? tr("ProPresenter isn't answering at \(address)") : tr("Add ProPresenter's port: \(address):<port>, from its Network settings"))
                     try? await Task.sleep(nanoseconds: 2_000_000_000)
                     return
                 }
                 self.base = b
-                self.status = "Following ProPresenter at \(b.host ?? ""):\(b.port ?? 0)"
+                self.status = tr("Following ProPresenter at \(b.host ?? ""):\(b.port ?? 0)")
                 Live.shared.log("ProPresenter: following \(b.absoluteString)")
             }
             guard let b = self.base else { return }
@@ -132,7 +132,7 @@ final class ProPresenterFollow {
                 self.show(live, text: text, pp)
             } catch {
                 self.failures += 1
-                if self.failures >= 8 { self.base = nil; self.status = "Lost ProPresenter; looking again" }
+                if self.failures >= 8 { self.base = nil; self.status = tr("Lost ProPresenter; looking again") }
             }
         }
     }
@@ -152,7 +152,7 @@ final class ProPresenterFollow {
         }
         guard let p = (inService + store.presentations).first(where: { ProPresenterMirror.looseName($0.name) == want }) else {
             if warned != pp.name { warned = pp.name; Live.shared.log("ProPresenter: \(pp.name) isn't in this library, so nothing follows it") }
-            following = "\(pp.name) (not in this library)"
+            following = tr("\(pp.name) (not in this library)")
             return
         }
         guard let slide = ProPresenterMirror.liveSlide(pp, index: live.index, text: text) else { return }
@@ -160,10 +160,10 @@ final class ProPresenterFollow {
         let o = p.ordered()
         let ours = o.map { (group: $0.group.name, slideInGroup: $0.slideIndex, text: $0.slide.plainText) }
         guard let i = ProPresenterMirror.pick(slide, at: min(live.index, max(0, list.count - 1)), of: list.count, in: ours) else {
-            following = "\(p.name): no slide like ProPresenter's \(slide.group) \(slide.slideInGroup + 1)"
+            following = tr("\(p.name): no slide like ProPresenter's \(slide.group) \(slide.slideInGroup + 1)")
             return
         }
-        following = "\(p.name), \(o[i].group.name) slide \(o[i].slideIndex + 1)"
+        following = tr("\(p.name), \(o[i].group.name) slide \(o[i].slideIndex + 1)")
         let cue = Live.Cue(presentationID: p.id, index: i)
         if Live.shared.slide?.presentationID == p.id && Live.shared.slide?.index == i { shown = Live.shared.slide; return }
         Live.shared.perform(.triggerSlide(presentation: p.id, index: i), source: "ProPresenter")

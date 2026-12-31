@@ -14,7 +14,7 @@ struct ChordEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Caps("Chords" + (shownKey.map { " · Key \($0)" } ?? ""))
+                Caps(tr("Chords") + (shownKey.map { tr(" · Key \($0)") } ?? ""))
                 Spacer()
                 if slide.chords != nil {
                     Toggle("Edit as text", isOn: $asText).toggleStyle(.checkbox).font(Signal.bodySm)
@@ -148,7 +148,7 @@ struct ChordLineEditor: View {
 
     @ViewBuilder private func chordPopover(placed: [Placed], text: String, index: Int?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Caps(index == nil ? "Add a chord" : "Change chord")
+            Caps(index == nil ? tr("Add a chord") : tr("Change chord"))
             TextField("G, Em7, D/F#", text: $draft)
                 .textFieldStyle(.roundedBorder).frame(width: 160)
                 .onSubmit { apply(placed: placed, text: text, index: index) }

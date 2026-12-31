@@ -10,7 +10,7 @@ struct Sidebar: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Segments(items: UIState.SidebarMode.visible.map { ($0, $0.rawValue) }, selection: $ui.sidebar,
+            Segments(items: UIState.SidebarMode.visible.map { ($0, trKnown($0.rawValue)) }, selection: $ui.sidebar,
                      spacing: UIState.SidebarMode.visible.count > 2 ? 10 : 20, size: UIState.SidebarMode.visible.count > 2 ? 10 : 11)
                 .padding(.horizontal, UIState.SidebarMode.visible.count > 2 ? 12 : 16).padding(.top, 4)
                 .background(Signal.surfaceHeader)
@@ -39,7 +39,7 @@ struct Sidebar: View {
             }
             Button("Cancel", role: .cancel) { renaming = nil }
         }
-        .confirmationDialog("Delete \(deleting?.name ?? "this playlist")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
+        .confirmationDialog("Delete \(deleting?.name ?? tr("this playlist"))?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
             Button("Delete playlist", role: .destructive) {
                 if let id = deleting?.id {
                     store.editShow { $0.playlists.removeAll { $0.id == id } }
@@ -56,14 +56,14 @@ struct Sidebar: View {
             }
         } message: {
             let (pls, ps) = bulkDelete.map(ids) ?? ([], [])
-            Text([pls.isEmpty ? nil : "Songs and slides in the playlists stay in the Library.",
-                  ps.isEmpty ? nil : "Presentations move to the Trash and come out of any playlist they are in."]
+            Text([pls.isEmpty ? nil : tr("Songs and slides in the playlists stay in the Library."),
+                  ps.isEmpty ? nil : tr("Presentations move to the Trash and come out of any playlist they are in.")]
                 .compactMap { $0 }.joined(separator: " "))
         }
         .alert("Churchfront Screens", isPresented: Binding(get: { report != nil }, set: { if !$0 { report = nil } })) {
             Button("OK") { report = nil }
         } message: { Text(report ?? "") }
-        .confirmationDialog("Delete \(deletingPresentation?.name ?? "this presentation")?",
+        .confirmationDialog("Delete \(deletingPresentation?.name ?? tr("this presentation"))?",
                             isPresented: Binding(get: { deletingPresentation != nil }, set: { if !$0 { deletingPresentation = nil } })) {
             Button("Delete", role: .destructive) {
                 if let id = deletingPresentation?.id {
@@ -77,7 +77,7 @@ struct Sidebar: View {
                 store.show.playlists.filter { pl in pl.items.contains { if case .presentation(p.id) = $0.kind { return true }; return false } }.map(\.name)
             } ?? []
             Text(inside.isEmpty ? "It moves to the Trash."
-                 : "It moves to the Trash and comes out of \(inside.count == 1 ? "the playlist" : "these playlists"): \(inside.joined(separator: ", ")).")
+                 : "It moves to the Trash and comes out of \(inside.count == 1 ? tr("the playlist") : tr("these playlists")): \(inside.joined(separator: ", ")).")
         }
     }
 
@@ -153,7 +153,7 @@ struct Sidebar: View {
                             playlistLibraryRow(pl).tag(Pick.playlist(pl.id))
                         }
                     } header: {
-                        sectionHeader("Playlists", count: ui.search.isEmpty ? store.show.playlists.count : playlists.count, kind: nil)
+                        sectionHeader(tr("Playlists"), count: ui.search.isEmpty ? store.show.playlists.count : playlists.count, kind: nil)
                     }
                 }
                 ForEach(PresentationKind.allCases, id: \.self) { kind in
@@ -246,7 +246,7 @@ struct Sidebar: View {
                     Divider()
                     Button("Edit themes…") { DesignWindow.open(.themes(store.typeTheme(kind)?.id)) }
                 } label: {
-                    Text(store.typeTheme(kind)?.name ?? "No theme").font(Signal.sans(10)).foregroundStyle(Signal.inkSubtle).lineLimit(1)
+                    Text(store.typeTheme(kind)?.name ?? tr("No theme")).font(Signal.sans(10)).foregroundStyle(Signal.inkSubtle).lineLimit(1)
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 .help("\(kind.plural) show with this theme unless one picks its own")
@@ -358,12 +358,12 @@ struct Sidebar: View {
 
     private func ids(_ items: Set<Pick>) -> (playlists: [Playlist], presentations: [Presentation]) { LibraryPicks.resolve(items) }
 
-    private func count(_ n: Int, _ one: String) -> String { n == 1 ? "1 \(one)" : "\(n) \(one)s" }
+    private func count(_ n: Int, _ one: String) -> String { n == 1 ? trKnown("1 \(one)") : TranslatedText.fill(trKnown("%@ \(one)s"), ["\(n)"]) }
 
     private func describe(_ items: Set<Pick>) -> String {
         let (pls, ps) = ids(items)
         return [pls.isEmpty ? nil : count(pls.count, "playlist"), ps.isEmpty ? nil : count(ps.count, "presentation")]
-            .compactMap { $0 }.joined(separator: " and ")
+            .compactMap { $0 }.joined(separator: tr(" and "))
     }
 
     @ViewBuilder private func pickMenu(_ items: Set<Pick>) -> some View {
@@ -440,23 +440,23 @@ struct Sidebar: View {
         guard !pls.isEmpty || !ps.isEmpty else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: LibraryBundle.fileExtension) ?? .zip]
-        panel.nameFieldStringValue = (pls.count + ps.count == 1 ? (pls.first?.name ?? ps.first?.name ?? "Churchfront Screens") : "Churchfront Screens export")
+        panel.nameFieldStringValue = (pls.count + ps.count == 1 ? (pls.first?.name ?? ps.first?.name ?? "Churchfront Screens") : tr("Churchfront Screens export"))
             + "." + LibraryBundle.fileExtension
-        panel.message = "Open this file in Churchfront Screens on another Mac: drop it on the Library, or use Import."
+        panel.message = tr("Open this file in Churchfront Screens on another Mac: drop it on the Library, or use Import.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let r = try LibraryBundle.export(playlists: pls, presentations: ps, to: url)
-            var text = "Saved \(url.lastPathComponent): " + [r.playlists.isEmpty ? nil : count(r.playlists.count, "playlist"),
-                                                             count(r.added.count, "presentation")].compactMap { $0 }.joined(separator: " and ") + "."
+            var text = tr("Saved \(url.lastPathComponent): ") + [r.playlists.isEmpty ? nil : count(r.playlists.count, "playlist"),
+                                                             count(r.added.count, "presentation")].compactMap { $0 }.joined(separator: tr(" and ")) + "."
             if !r.missing.isEmpty {
-                text += "\n\nThese files were missing and are not in it:\n" + r.missing.map { ($0 as NSString).lastPathComponent }.joined(separator: "\n")
+                text += "\n\n" + tr("These files were missing and are not in it:") + "\n" + r.missing.map { ($0 as NSString).lastPathComponent }.joined(separator: "\n")
             }
             if !r.notes.isEmpty {
-                text += "\n\nCheck on the other Mac before the service:\n" + r.notes.joined(separator: "\n")
+                text += "\n\n" + tr("Check on the other Mac before the service:") + "\n" + r.notes.joined(separator: "\n")
             }
             report = text
         } catch {
-            report = "Could not export: \(error.localizedDescription)"
+            report = tr("Could not export: \(error.localizedDescription)")
         }
     }
 
@@ -618,7 +618,7 @@ struct Sidebar: View {
             HStack(spacing: 9) {
                 Image(systemName: Self.icon(p)).font(.system(size: 12))
                     .foregroundStyle(on ? Signal.program : next ? Signal.success : Signal.inkSubtle).frame(width: 16)
-                Text(item.label ?? p?.name ?? "Missing presentation")
+                Text(item.label ?? p?.name ?? tr("Missing presentation"))
                     .font(Signal.sans(13, selected || on ? .semibold : .regular))
                     .foregroundStyle(selected ? Signal.accent : Signal.ink).lineLimit(1)
                 Spacer(minLength: 4)
@@ -674,15 +674,15 @@ struct ServiceHeader: View {
     private var today: Date { Calendar.current.startOfDay(for: Date()) }
 
     static func dateText(_ d: Date) -> String {
-        let f = DateFormatter(); f.dateFormat = "EEE, MMM d"
-        if !Calendar.current.isDate(d, equalTo: Date(), toGranularity: .year) { f.dateFormat = "EEE, MMM d, yyyy" }
+        let f = DateFormatter(); f.dateFormat = tr("EEE, MMM d")
+        if !Calendar.current.isDate(d, equalTo: Date(), toGranularity: .year) { f.dateFormat = tr("EEE, MMM d, yyyy") }
         return f.string(from: d)
     }
 
     private func when(_ d: Date) -> String? {
         let cal = Calendar.current
-        if cal.isDateInToday(d) { return "today" }
-        if cal.isDate(d, equalTo: Date(), toGranularity: .weekOfYear) || (d > Date() && d.timeIntervalSinceNow < 6 * 86400) { return "this week" }
+        if cal.isDateInToday(d) { return tr("today") }
+        if cal.isDate(d, equalTo: Date(), toGranularity: .weekOfYear) || (d > Date() && d.timeIntervalSinceNow < 6 * 86400) { return tr("this week") }
         return nil
     }
 
@@ -690,7 +690,7 @@ struct ServiceHeader: View {
         var parts: [String] = []
         let long = p.date.map { d -> String in let f = DateFormatter(); f.dateStyle = .long; return f.string(from: d) }
         if p.date == nil || p.name != long { parts.append(p.name) }
-        else { parts.append("\(p.items.filter { !$0.isHeader && !$0.isPlaceholder }.count) items") }
+        else { parts.append(tr("\(p.items.filter { !$0.isHeader && !$0.isPlaceholder }.count) items")) }
         if let d = p.date, let w = when(d) { parts.append(w) }
         return parts.joined(separator: " · ")
     }
@@ -712,7 +712,7 @@ struct ServiceHeader: View {
             }
             .buttonStyle(.plain).help(ui.playlistBinOpen ? "Hide the playlists (Option Command 0)" : "Show the playlists (Option Command 0)")
             VStack(alignment: .leading, spacing: 3) {
-                Text(current.map { p in p.date.map(Self.dateText) ?? p.name } ?? "No service")
+                Text(current.map { p in p.date.map(Self.dateText) ?? p.name } ?? tr("No service"))
                     .font(Signal.sans(15, .semibold)).foregroundStyle(Signal.ink).lineLimit(1)
                 if let c = current {
                     Text(subtitle(c)).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).lineLimit(1)
@@ -723,8 +723,8 @@ struct ServiceHeader: View {
             .onTapGesture { withAnimation(.easeOut(duration: 0.15)) { ui.playlistBinOpen.toggle() } }
             .help(ui.playlistBinOpen ? "Click to hide the playlists" : "Click to show the playlists and pick another service")
             HStack(spacing: 4) {
-                arrow("chevron.left", step(-1), "Service before")
-                arrow("chevron.right", step(1), "Service after")
+                arrow("chevron.left", step(-1), tr("Service before"))
+                arrow("chevron.right", step(1), tr("Service after"))
             }
         }
     }
@@ -746,10 +746,10 @@ struct ServiceHeader: View {
 enum HeaderColors {
     static let fallback = RGBA(hex: "#CAE7F9")!
     static let presets: [(String, RGBA)] = [
-        ("Light blue", fallback),
-        ("Blue", RGBA(hex: "#4FA9E4")!), ("Teal", RGBA(hex: "#4FD8C4")!), ("Green", RGBA(hex: "#6CCB6A")!),
-        ("Amber", RGBA(hex: "#F2B84B")!), ("Orange", RGBA(hex: "#F2913B")!), ("Red", RGBA(hex: "#FF6B5E")!),
-        ("Pink", RGBA(hex: "#F27AB4")!), ("Purple", RGBA(hex: "#9B7BE0")!), ("Grey", RGBA(hex: "#A7B1BC")!),
+        (tr("Light blue"), fallback),
+        (tr("Blue"), RGBA(hex: "#4FA9E4")!), (tr("Teal"), RGBA(hex: "#4FD8C4")!), (tr("Green"), RGBA(hex: "#6CCB6A")!),
+        (tr("Amber"), RGBA(hex: "#F2B84B")!), (tr("Orange"), RGBA(hex: "#F2913B")!), (tr("Red"), RGBA(hex: "#FF6B5E")!),
+        (tr("Pink"), RGBA(hex: "#F27AB4")!), (tr("Purple"), RGBA(hex: "#9B7BE0")!), (tr("Grey"), RGBA(hex: "#A7B1BC")!),
     ]
 }
 
@@ -847,7 +847,7 @@ struct HeaderBand: View {
                     .onChange(of: focused) { _, f in if !f { finish() } }
                     .onAppear { focused = true }
             } else {
-                Text(name.isEmpty ? "Header" : name).lineLimit(1)
+                Text(name.isEmpty ? tr("Header") : name).lineLimit(1)
             }
         }
         .font(Signal.sans(10, .bold)).tracking(0.8).textCase(.uppercase).foregroundStyle(Signal.inkMuted)

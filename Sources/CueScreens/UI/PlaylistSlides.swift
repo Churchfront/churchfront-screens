@@ -109,7 +109,7 @@ struct PlaylistSlides: View {
                 Image(systemName: m.kind == .audio ? "waveform" : "film").foregroundStyle(Signal.inkMuted)
                 Text(m.name).font(Signal.sans(13, .semibold))
                 Spacer()
-                PillButton(title: "Play", quiet: true, height: 24) { live.perform(.playMedia(m)) }
+                PillButton(title: tr("Play"), quiet: true, height: 24) { live.perform(.playMedia(m)) }
             }
             .padding(.horizontal, 14).frame(minHeight: 40)
             .overlay(alignment: .bottom) { Hairline() }

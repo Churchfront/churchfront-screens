@@ -152,8 +152,8 @@ struct EditorView: View {
 
     private func buildButtonLabel(_ s: Slide) -> String? {
         guard let id = buildTarget(s), let e = s.elements.first(where: { $0.id == id }) else { return nil }
-        guard let a = e.textStyle(store.theme(for: p.wrappedValue).text).animation else { return "Build: none" }
-        return "Build: \(a.short)"
+        guard let a = e.textStyle(store.theme(for: p.wrappedValue).text).animation else { return tr("Build: none") }
+        return tr("Build: \(a.short)")
     }
 
     /// On a slide with one built text box, that box starts picked, so its Build card is in view.
@@ -193,7 +193,7 @@ struct EditorView: View {
     private var summaryMenu: some View {
         let pr = p.wrappedValue
         let arr = pr.arrangements.first { $0.id == pr.arrangementID }?.name
-        let parts: [String] = [pr.kind.title, store.baseTheme(for: pr).name] + (pr.arrangements.isEmpty ? [] : [arr ?? "As written"])
+        let parts: [String] = [pr.kind.title, store.baseTheme(for: pr).name] + (pr.arrangements.isEmpty ? [] : [arr ?? tr("As written")])
         return Menu {
             Picker("Type", selection: Binding(get: { pr.kind }, set: { k in
                 p.wrappedValue.kind = k
@@ -332,7 +332,7 @@ struct EditorView: View {
             asText = v
         })).toggleStyle(.switch).fixedSize()
             .help("Edit all the words as plain text, then Apply to rebuild the slides")
-        PillButton(title: "Done", prominent: true) { ui.editing = false }
+        PillButton(title: tr("Done"), prominent: true) { ui.editing = false }
             .help("Close the editor and go back to the slides")
     }
 
@@ -353,7 +353,7 @@ struct EditorView: View {
                 }.frame(width: 220)
                 .help("How many lines go on each slide")
                 Spacer()
-                PillButton(title: "Apply", prominent: true) { applyText() }
+                PillButton(title: tr("Apply"), prominent: true) { applyText() }
                     .help("Rebuild the slides from the text above")
             }
         }
@@ -432,7 +432,7 @@ struct EditorView: View {
                         ForEach(Array(g.slides.enumerated()), id: \.element.id) { i, s in
                             HStack {
                                 Text("\(i + 1)").font(Brand.font(11, .bold)).foregroundStyle(Brand.dim).frame(width: 18)
-                                Text(s.plainText.isEmpty ? "(empty)" : s.plainText.replacingOccurrences(of: "\n", with: " / "))
+                                Text(s.plainText.isEmpty ? tr("(empty)") : s.plainText.replacingOccurrences(of: "\n", with: " / "))
                                     .lineLimit(1).font(Brand.font(12))
                                     .foregroundStyle(s.enabled ? Brand.grey : Brand.dim)
                                 if hasBuild(s) {
@@ -563,9 +563,9 @@ struct EditorView: View {
                         .padding(pad)
                     Divider().overlay(Brand.line)
                     HStack(spacing: 0) {
-                        stripArrow("chevron.left", help: "Previous slide") { step(-1) }
+                        stripArrow("chevron.left", help: tr("Previous slide")) { step(-1) }
                         SlideThumbRail(presentation: p, groupID: $groupID, slideID: $slideID, theme: theme, horizontal: true)
-                        stripArrow("chevron.right", help: "Next slide") { step(1) }
+                        stripArrow("chevron.right", help: tr("Next slide")) { step(1) }
                     }
                     .frame(height: stripH)
                     .background(Brand.panel)
@@ -574,8 +574,8 @@ struct EditorView: View {
                         LayersPanel(slide: s, selection: $selection)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                             .background(RoundedRectangle(cornerRadius: 6).fill(Brand.panel))
-                        noteBox("Notes · stage display", text: s.notes, mono: false)
-                        noteBox("Chords" + (p.wrappedValue.key.map { " · key \($0)" } ?? ""),
+                        noteBox(tr("Notes · stage display"), text: s.notes, mono: false)
+                        noteBox(tr("Chords") + (p.wrappedValue.key.map { tr(" · key \($0)") } ?? ""),
                                 text: Binding(get: { s.wrappedValue.chords ?? "" },
                                               set: { s.wrappedValue.chords = $0.isEmpty ? nil : $0 }), mono: true)
                     }
@@ -642,7 +642,7 @@ struct EditorView: View {
                         Text("\(selection.count) objects selected. Use Align and Arrange above, or drag them together.")
                             .font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
                     }
-                    Caps("Slide").padding(.top, 6)
+                    Caps(tr("Slide")).padding(.top, 6)
                     Form {
                         TextField("Label", text: s.label)
                         HStack {
@@ -694,13 +694,13 @@ struct EditorView: View {
                         }
                         Text("The media and audio both start when this slide goes live. Audio keeps playing through later slides until it ends, is cleared, or another slide fires audio.")
                             .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
-                        InheritedTransitionEditor(title: "Words come in with", transition: s.transition,
+                        InheritedTransitionEditor(title: tr("Words come in with"), transition: s.transition,
                                                   inherited: p.wrappedValue.slideTransition ?? store.show.slideTransition,
-                                                  inheritedFrom: p.wrappedValue.slideTransition == nil ? "the show's" : "this presentation's", opaque: false)
+                                                  inheritedFrom: p.wrappedValue.slideTransition == nil ? tr("the show's") : tr("this presentation's"), opaque: false)
                         if s.wrappedValue.media != nil {
-                            InheritedTransitionEditor(title: "Its media comes in with", transition: s.mediaTransition,
+                            InheritedTransitionEditor(title: tr("Its media comes in with"), transition: s.mediaTransition,
                                                       inherited: p.wrappedValue.mediaTransition ?? store.show.mediaTransition,
-                                                      inheritedFrom: p.wrappedValue.mediaTransition == nil ? "the show's" : "this presentation's")
+                                                      inheritedFrom: p.wrappedValue.mediaTransition == nil ? tr("the show's") : tr("this presentation's"))
                         }
                         TextField("Notes for the stage", text: s.notes, axis: .vertical).lineLimit(2...6)
                     }
@@ -941,8 +941,8 @@ struct PresentationBuildButton: View {
     }
 
     private var label: String {
-        guard let a = store.theme(for: presentation).text.animation else { return "Build: none" }
-        return "Build: \(a.short)"
+        guard let a = store.theme(for: presentation).text.animation else { return tr("Build: none") }
+        return tr("Build: \(a.short)")
     }
 
     var body: some View {
@@ -950,7 +950,7 @@ struct PresentationBuildButton: View {
             .help("The build for every slide of this \(name). A slide can have its own on its Build card.")
             .popover(isPresented: $open, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Caps("Build for the whole \(name)")
+                    Caps(tr("Build for the whole \(name)"))
                     Picker("", selection: mode) {
                         Text("Theme's (\(base.name))").tag(Mode.theme)
                         Text("None").tag(Mode.off)
@@ -1003,10 +1003,10 @@ struct PresentationTransitionsButton: View {
         Button("Transitions") { open.toggle() }
             .popover(isPresented: $open, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 14) {
-                    InheritedTransitionEditor(title: "Slides (words)", transition: $presentation.slideTransition,
-                                              inherited: store.show.slideTransition, inheritedFrom: "the show's", opaque: false)
-                    InheritedTransitionEditor(title: "Media its slides fire", transition: $presentation.mediaTransition,
-                                              inherited: store.show.mediaTransition, inheritedFrom: "the show's")
+                    InheritedTransitionEditor(title: tr("Slides (words)"), transition: $presentation.slideTransition,
+                                              inherited: store.show.slideTransition, inheritedFrom: tr("the show's"), opaque: false)
+                    InheritedTransitionEditor(title: tr("Media its slides fire"), transition: $presentation.mediaTransition,
+                                              inherited: store.show.mediaTransition, inheritedFrom: tr("the show's"))
                     Text("Each slide can also have its own, below its notes.").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                 }
                 .padding(14).frame(width: 360)

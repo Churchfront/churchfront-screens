@@ -8,7 +8,7 @@ enum TextImport {
         if ext == "pro" { return try ProPresenterImport.presentation(from: url) }
         if ext == "pro6" { return try ProPresenter6Import.presentation(from: url) }
         if ["pro5", "pro4"].contains(ext) {
-            throw ImportError.unsupported("A ProPresenter 5 or older file (\(url.lastPathComponent))")
+            throw ImportError.unsupported(tr("A ProPresenter 5 or older file (\(url.lastPathComponent))"))
         }
         if ext == "key" { return try KeynoteImport.presentation(from: url) }
         let text = try readText(url)

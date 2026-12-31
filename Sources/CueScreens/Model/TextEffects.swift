@@ -67,28 +67,28 @@ struct LineBox: Codable, Hashable {
 struct TextAnimation: Codable, Hashable {
     enum Unit: String, Codable, CaseIterable {
         case character, word, line, all
-        var title: String { switch self { case .character: "By letter"; case .word: "By word"; case .line: "By line"; case .all: "All at once" } }
+        var title: String { switch self { case .character: tr("By letter"); case .word: tr("By word"); case .line: tr("By line"); case .all: tr("All at once") } }
     }
     enum Effect: String, Codable, CaseIterable {
         case fade, rise, drop, slideLeft, slideRight, zoom, pop, blur, typewriter, maskReveal, zoomBlur
         var title: String {
             switch self {
-            case .fade: "Fade"; case .rise: "Rise"; case .drop: "Drop"; case .slideLeft: "Slide left"
-            case .slideRight: "Slide right"; case .zoom: "Zoom"; case .pop: "Pop"; case .blur: "Focus"; case .typewriter: "Typewriter"
-            case .maskReveal: "Wipe on"; case .zoomBlur: "Zoom and focus"
+            case .fade: tr("Fade"); case .rise: tr("Rise"); case .drop: tr("Drop"); case .slideLeft: tr("Slide left")
+            case .slideRight: tr("Slide right"); case .zoom: tr("Zoom"); case .pop: tr("Pop"); case .blur: tr("Focus"); case .typewriter: tr("Typewriter")
+            case .maskReveal: tr("Wipe on"); case .zoomBlur: tr("Zoom and focus")
             }
         }
     }
     enum Order: String, Codable, CaseIterable {
         case forward, reverse, center, random
-        var title: String { switch self { case .forward: "First to last"; case .reverse: "Last to first"; case .center: "From the middle"; case .random: "Random" } }
+        var title: String { switch self { case .forward: tr("First to last"); case .reverse: tr("Last to first"); case .center: tr("From the middle"); case .random: tr("Random") } }
     }
     enum Motion: String, Codable, CaseIterable {
         case none, float, wave, pulse, shimmer, drift, shrink, up, down
         var title: String {
             switch self {
-            case .none: "None"; case .float: "Float"; case .wave: "Wave"; case .pulse: "Pulse"; case .shimmer: "Shimmer"
-            case .drift: "Grow"; case .shrink: "Shrink"; case .up: "Up"; case .down: "Down"
+            case .none: tr("None"); case .float: tr("Float"); case .wave: tr("Wave"); case .pulse: tr("Pulse"); case .shimmer: tr("Shimmer")
+            case .drift: tr("Grow"); case .shrink: tr("Shrink"); case .up: tr("Up"); case .down: tr("Down", meaning: "direction")
             }
         }
     }
@@ -96,7 +96,7 @@ struct TextAnimation: Codable, Hashable {
     /// When it plays: as the slide goes live, or one step each time Next is pressed.
     enum Start: String, Codable, CaseIterable {
         case withSlide, onClick
-        var title: String { switch self { case .withSlide: "With the slide"; case .onClick: "Each Next" } }
+        var title: String { switch self { case .withSlide: tr("With the slide"); case .onClick: tr("Each Next") } }
     }
 
     var start: Start = .withSlide
@@ -131,24 +131,24 @@ struct TextAnimation: Codable, Hashable {
     }
 
     /// Three strengths: Subtle, Standard and Dramatic.
-    static let strengths: [(String, Double)] = [("Subtle", 0.5), ("Standard", 1), ("Dramatic", 1.8)]
+    static let strengths: [(String, Double)] = [(tr("Subtle"), 0.5), (tr("Standard"), 1), (tr("Dramatic"), 1.8)]
 
     /// Ready-made builds, as a menu.
     static let presets: [(String, TextAnimation)] = [
-        ("Words rise", TextAnimation(unit: .word, effect: .rise)),
-        ("Words fade", TextAnimation(unit: .word, effect: .fade, stagger: 0.08)),
-        ("Lines rise", TextAnimation(unit: .line, effect: .rise, duration: 0.7, stagger: 0.25)),
-        ("Lines slide in", TextAnimation(unit: .line, effect: .slideLeft, duration: 0.7, stagger: 0.2)),
-        ("Letters pop", TextAnimation(unit: .character, effect: .pop, duration: 0.35, stagger: 0.025)),
-        ("Typewriter", TextAnimation(unit: .character, effect: .typewriter, duration: 0.01, stagger: 0.045)),
-        ("Focus in", TextAnimation(unit: .word, effect: .blur, duration: 0.8, stagger: 0.05)),
-        ("Zoom from the middle", TextAnimation(unit: .word, effect: .zoom, order: .center, duration: 0.6, stagger: 0.07)),
-        ("Gentle float", TextAnimation(unit: .all, effect: .fade, duration: 0.8, stagger: 0, motion: .float)),
-        ("Wave", TextAnimation(unit: .character, effect: .rise, duration: 0.5, stagger: 0.02, motion: .wave)),
-        ("Lines rise, then grow", TextAnimation(unit: .line, effect: .rise, duration: 0.7, stagger: 0.25, motion: .drift)),
-        ("Wipe on", TextAnimation(unit: .word, effect: .maskReveal, duration: 0.5, stagger: 0.08)),
-        ("Zoom and focus", TextAnimation(unit: .word, effect: .zoomBlur, duration: 0.7, stagger: 0.06)),
-        ("A line each Next", { var a = TextAnimation(unit: .line, effect: .rise, duration: 0.6, stagger: 0); a.start = .onClick; return a }()),
+        (tr("Words rise"), TextAnimation(unit: .word, effect: .rise)),
+        (tr("Words fade"), TextAnimation(unit: .word, effect: .fade, stagger: 0.08)),
+        (tr("Lines rise"), TextAnimation(unit: .line, effect: .rise, duration: 0.7, stagger: 0.25)),
+        (tr("Lines slide in"), TextAnimation(unit: .line, effect: .slideLeft, duration: 0.7, stagger: 0.2)),
+        (tr("Letters pop"), TextAnimation(unit: .character, effect: .pop, duration: 0.35, stagger: 0.025)),
+        (tr("Typewriter"), TextAnimation(unit: .character, effect: .typewriter, duration: 0.01, stagger: 0.045)),
+        (tr("Focus in"), TextAnimation(unit: .word, effect: .blur, duration: 0.8, stagger: 0.05)),
+        (tr("Zoom from the middle"), TextAnimation(unit: .word, effect: .zoom, order: .center, duration: 0.6, stagger: 0.07)),
+        (tr("Gentle float"), TextAnimation(unit: .all, effect: .fade, duration: 0.8, stagger: 0, motion: .float)),
+        (tr("Wave"), TextAnimation(unit: .character, effect: .rise, duration: 0.5, stagger: 0.02, motion: .wave)),
+        (tr("Lines rise, then grow"), TextAnimation(unit: .line, effect: .rise, duration: 0.7, stagger: 0.25, motion: .drift)),
+        (tr("Wipe on"), TextAnimation(unit: .word, effect: .maskReveal, duration: 0.5, stagger: 0.08)),
+        (tr("Zoom and focus"), TextAnimation(unit: .word, effect: .zoomBlur, duration: 0.7, stagger: 0.06)),
+        (tr("A line each Next"), { var a = TextAnimation(unit: .line, effect: .rise, duration: 0.6, stagger: 0); a.start = .onClick; return a }()),
     ]
 
     // MARK: Timing
@@ -281,14 +281,14 @@ struct TextAnimation: Codable, Hashable {
 /// Capitalization choices (All caps stays `TextStyle.uppercase`).
 enum Capitalization: String, Codable, CaseIterable {
     case asTyped, title, sentence, lower
-    var title: String { switch self { case .asTyped: "As typed"; case .title: "Title Case"; case .sentence: "Sentence case"; case .lower: "lowercase" } }
+    var title: String { switch self { case .asTyped: tr("As typed"); case .title: tr("Title Case"); case .sentence: tr("Sentence case"); case .lower: "lowercase" } }
 }
 
 /// Words that run through their box, as a ticker or credits.
 struct TextScroll: Codable, Hashable {
     enum Direction: String, Codable, CaseIterable {
         case left, up
-        var title: String { switch self { case .left: "Right to left"; case .up: "Bottom to top" } }
+        var title: String { switch self { case .left: tr("Right to left"); case .up: tr("Bottom to top") } }
     }
     var direction: Direction = .left
     var speed: Double = 120              // points a second
@@ -306,7 +306,7 @@ struct TextScroll: Codable, Hashable {
 /// A bullet or number before each paragraph.
 enum ListStyle: String, Codable, CaseIterable {
     case none, bullet, dash, number, letter
-    var title: String { switch self { case .none: "None"; case .bullet: "• Bullets"; case .dash: "– Dashes"; case .number: "1. Numbers"; case .letter: "a. Letters" } }
+    var title: String { switch self { case .none: tr("None"); case .bullet: tr("• Bullets"); case .dash: tr("– Dashes"); case .number: tr("1. Numbers"); case .letter: "a. Letters" } }
 
     func marker(_ i: Int) -> String {
         switch self {

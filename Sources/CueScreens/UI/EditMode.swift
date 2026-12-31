@@ -17,7 +17,7 @@ struct EditTabsBar: View {
                 Button { ui.editTab = t } label: {
                     HStack(spacing: 6) {
                         Image(systemName: t.icon).font(.system(size: 11))
-                        Text(t.rawValue.uppercased()).font(Signal.sans(11, .bold)).tracking(1)
+                        Text(trKnown(t.rawValue).uppercased()).font(Signal.sans(11, .bold)).tracking(1)
                     }
                     .foregroundStyle(ui.editTab == t ? Signal.accent : Signal.inkSubtle)
                     .frame(height: 38)
@@ -41,9 +41,9 @@ struct EditTabsBar: View {
 
     static func help(_ t: UIState.EditTab) -> String {
         switch t {
-        case .slides: "The slides: their words, and what each one does when it goes live"
-        case .macros: "Macros: the buttons Show mode runs, as steps in order"
-        case .tools: "Outputs, timers, messages, overlays, stage and sync"
+        case .slides: tr("The slides: their words, and what each one does when it goes live")
+        case .macros: tr("Macros: the buttons Show mode runs, as steps in order")
+        case .tools: tr("Outputs, timers, messages, overlays, stage and sync")
         }
     }
 }
@@ -95,13 +95,13 @@ struct SlidePanel: View {
                 words(p, ps)
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Caps("When it goes live")
+                        Caps(tr("When it goes live"))
                         Spacer()
                         ByBadge(by: ps.slide.actions.isEmpty ? nil : ps.slide.cuesBy)
                     }
                     StepList(actions: Binding(get: { store.presentation(p.id).flatMap { slide(sid, in: $0) }?.actions ?? [] },
                                               set: { new in store.editSlide(sid, in: p.id) { $0.actions = new } }),
-                             numbered: false, empty: "Nothing extra. The words change; the screens stay as they are.")
+                             numbered: false, empty: tr("Nothing extra. The words change; the screens stay as they are."))
                 }
                 timed(p, ps)
             }
@@ -118,7 +118,7 @@ struct SlidePanel: View {
         let sid = ps.slide.id
         if let ei = ps.slide.elements.firstIndex(where: { $0.kind == .text }) {
             VStack(alignment: .leading, spacing: 6) {
-                Caps("Words")
+                Caps(tr("Words"))
                 TextEditor(text: Binding(get: { store.presentation(p.id).flatMap { slide(sid, in: $0) }?.elements[safe: ei]?.text ?? "" },
                                          set: { t in store.editSlide(sid, in: p.id) { if $0.elements.indices.contains(ei) { $0.elements[ei].text = t } } }))
                     .font(Signal.sans(14)).scrollContentBackground(.hidden)
@@ -137,9 +137,9 @@ struct SlidePanel: View {
     @ViewBuilder private func timed(_ p: Presentation, _ ps: PlaySlide) -> some View {
         let sid = ps.slide.id
         VStack(alignment: .leading, spacing: 8) {
-            Caps("Also with this slide")
-            if let m = ps.slide.media { fact("film", "Media layer plays \(m.name)" + (m.loop ? ", looping" : "")) }
-            if let a = ps.slide.audio { fact("music.note", "Plays the sound \(a.name)") }
+            Caps(tr("Also with this slide"))
+            if let m = ps.slide.media { fact("film", tr("Media layer plays \(m.name)") + (m.loop ? tr(", looping") : "")) }
+            if let a = ps.slide.audio { fact("music.note", tr("Plays the sound \(a.name)")) }
             HStack(spacing: 8) {
                 Image(systemName: "timer").font(.system(size: 11)).foregroundStyle(Signal.inkMuted).frame(width: 16)
                 Toggle("Moves on by itself after", isOn: Binding(
@@ -277,18 +277,18 @@ struct MacroDetail: View {
             }
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Caps("Steps, in order")
+                    Caps(tr("Steps, in order"))
                     Spacer()
                     Text("Drag the handle to reorder").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                 }
-                StepList(actions: $macro.actions, empty: "No steps yet. Add what this button should do, in order.", excludeMacro: macro.id)
+                StepList(actions: $macro.actions, empty: tr("No steps yet. Add what this button should do, in order."), excludeMacro: macro.id)
                     .padding(12)
                     .background(RoundedRectangle(cornerRadius: Signal.rMD).fill(Signal.surface))
                     .overlay(RoundedRectangle(cornerRadius: Signal.rMD).stroke(Signal.line))
             }
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Caps("Its Show mode button")
+                    Caps(tr("Its Show mode button"))
                     HStack(spacing: 8) {
                         Image(systemName: macro.icon ?? "bolt.fill").font(.system(size: 14)).foregroundStyle(macro.color.color).frame(width: 20)
                         Text(macro.name).font(Signal.sans(13, .semibold)).lineLimit(1)
@@ -355,7 +355,7 @@ struct MacroUses: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Caps("Runs from")
+            Caps(tr("Runs from"))
             let uses = id.map(uses(of:)) ?? []
             if uses.isEmpty {
                 Text("Only its Show mode button, or a person running it here.").font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle)
@@ -374,14 +374,14 @@ struct MacroUses: View {
         let runs: ([Action]) -> Bool = { $0.contains(.macro(id)) }
         for p in store.presentations {
             for (i, ps) in p.ordered().enumerated() where runs(ps.slide.actions) {
-                out.append(("rectangle.on.rectangle", "\(p.name), slide \(i + 1)"))
+                out.append(("rectangle.on.rectangle", tr("\(p.name), slide \(i + 1)")))
             }
         }
-        for m in store.show.macros where m.id != id && runs(m.actions) { out.append(("square.grid.2x2", "The \(m.name) macro")) }
+        for m in store.show.macros where m.id != id && runs(m.actions) { out.append(("square.grid.2x2", tr("The \(m.name) macro"))) }
         for t in store.show.timers {
-            for c in t.cues where runs(c.actions) { out.append(("timer", "\(t.name) at \(TimelineMath.clock(c.at))")) }
+            for c in t.cues where runs(c.actions) { out.append(("timer", tr("\(t.name) at \(TimelineMath.clock(c.at))"))) }
         }
-        for m in store.show.mappings where m.action == .macro(id) { out.append(("pianokeys", "Trigger: \(m.trigger)")) }
+        for m in store.show.mappings where m.action == .macro(id) { out.append(("pianokeys", tr("Trigger: \(m.trigger)"))) }
         return Array(out.prefix(30))
     }
 }
@@ -406,7 +406,7 @@ struct ChangesPanel: View {
         let today = store.changes.filter { Calendar.current.isDateInToday($0.at) }.reversed()
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Caps("Changes today")
+                Caps(tr("Changes today"))
                 Spacer()
                 Text("\(today.count)").font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
             }
@@ -433,7 +433,7 @@ struct ChangesPanel: View {
 
     private func row(_ e: ChangeEntry) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            Text(e.who.rawValue.uppercased()).font(Signal.sans(9, .bold)).tracking(0.8)
+            Text(trKnown(e.who.rawValue).uppercased()).font(Signal.sans(9, .bold)).tracking(0.8)
                 .foregroundStyle(e.who == .ai ? Signal.accent : Signal.inkMuted)
                 .frame(width: 30, height: 18)
                 .background(RoundedRectangle(cornerRadius: Signal.rXS).fill(e.who == .ai ? Signal.accentSoft : Signal.surfaceRaised))

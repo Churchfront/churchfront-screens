@@ -25,11 +25,11 @@ struct TimersTool: View {
                             .foregroundStyle(v < 0 ? Color.red : Brand.grey)
                     }
                     HStack(spacing: 6) {
-                        PillButton(title: running ? "Stop" : "Start", active: running) {
+                        PillButton(title: running ? tr("Stop") : tr("Start"), active: running) {
                             live.perform(running ? .stopTimer(t.id) : .startTimer(t.id))
                         }
                         .help(running ? "Stop this timer" : "Start this timer")
-                        PillButton(title: "Reset") { live.perform(.resetTimer(t.id)) }
+                        PillButton(title: tr("Reset")) { live.perform(.resetTimer(t.id)) }
                             .help("Put this timer back to its starting time")
                         Spacer()
                         Text(t.kind == .elapsed ? "Elapsed" : (t.kind == .countdown ? "Countdown" : "To time"))
@@ -37,7 +37,7 @@ struct TimersTool: View {
                     }
                 }
                 .padding(10).background(RoundedRectangle(cornerRadius: 6).fill(Brand.raised))
-                .slideCommand(SlideCommand(title: "Start \(t.name)", actions: [.startTimer(t.id)]))
+                .slideCommand(SlideCommand(title: tr("Start \(t.name)"), actions: [.startTimer(t.id)]))
             }
             if !store.show.timers.isEmpty { dragHint }
         }
@@ -68,16 +68,16 @@ struct MessagesTool: View {
                     }
                     Text(m.render(values[m.id] ?? [:])).font(Brand.font(11)).foregroundStyle(Brand.dim)
                     HStack {
-                        PillButton(title: showing ? "Update" : "Show", active: showing) {
+                        PillButton(title: showing ? tr("Update") : tr("Show"), active: showing) {
                             live.perform(.showMessage(m.id, values[m.id] ?? [:]))
                         }
                         .help(showing ? "Update the message on the screens with the text above" : "Show this message on the screens with the text above")
-                        if showing { PillButton(title: "Hide") { live.perform(.hideMessage) }.help("Take this message off the screens") }
+                        if showing { PillButton(title: tr("Hide")) { live.perform(.hideMessage) }.help("Take this message off the screens") }
                     }
                 }
                 .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 6).fill(Brand.raised))
-                .slideCommand(SlideCommand(title: "Show \(m.name)", actions: [.showMessage(m.id, values[m.id] ?? [:])]))
+                .slideCommand(SlideCommand(title: tr("Show \(m.name)"), actions: [.showMessage(m.id, values[m.id] ?? [:])]))
             }
             if !store.show.messages.isEmpty { dragHint }
         }
@@ -90,7 +90,7 @@ struct PropsTool: View {
     @State private var collection: UUID?
     var body: some View {
         let current = store.show.propCollections.first { $0.id == collection }
-        CollectionBar(noun: "overlays", path: \.propCollections, selected: $collection).padding(.bottom, 6)
+        CollectionBar(noun: tr("overlays"), path: \.propCollections, selected: $collection).padding(.bottom, 6)
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], spacing: 8) {
             ForEach(Array(CollectionBar.visible(store.show.props, in: current).enumerated()), id: \.element.id) { i, p in
                 let on = live.props.contains(p.id)
@@ -161,7 +161,7 @@ struct MacrosTool: View {
                     .buttonStyle(.plain).foregroundStyle(Signal.inkMuted).help(addHelp)
             }
             Button(action: edit) { Image(systemName: "slider.horizontal.3").font(.system(size: 11, weight: .semibold)) }
-                .buttonStyle(.plain).foregroundStyle(Signal.inkMuted).help(title == "Look" ? "Edit looks in the Looks, Themes and Stage window" : "Edit \(title.lowercased()) in Settings")
+                .buttonStyle(.plain).foregroundStyle(Signal.inkMuted).help(title == tr("Look") ? "Edit looks in the Looks, Themes and Stage window" : "Edit \(title.lowercased()) in Settings")
         }
     }
 
@@ -169,7 +169,7 @@ struct MacrosTool: View {
 
     private var lookSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            header("Look", help: "A look decides what every screen shows at once. Switch looks between parts of the service.") { openWindow(id: "design") }
+            header(tr("Look"), help: tr("A look decides what every screen shows at once. Switch looks between parts of the service.")) { openWindow(id: "design") }
             HStack(spacing: 0) {
                 ForEach(Array(store.show.looks.enumerated()), id: \.element.id) { i, l in
                     let on = store.show.lookID == l.id
@@ -182,7 +182,7 @@ struct MacrosTool: View {
                     }
                     .buttonStyle(.plain)
                     .help(on ? "The \(l.name) look is on now" : "Switch every screen to the \(l.name) look")
-                    .slideCommand(SlideCommand(title: "Look \(l.name)", actions: [.setLook(l.id)]))
+                    .slideCommand(SlideCommand(title: tr("Look \(l.name)"), actions: [.setLook(l.id)]))
                     if i < store.show.looks.count - 1 { Rectangle().fill(Signal.lineStrong).frame(width: 1, height: 30) }
                 }
             }
@@ -207,7 +207,7 @@ struct MacrosTool: View {
             let what: String
             if let t = store.theme(sl.themeID), sl.layers.contains(.slide), sl.layers.count <= 3 { what = t.name.lowercased() }
             else if let t = store.theme(sl.themeID) { what = "everything, " + t.name.lowercased() }
-            else if sl.layers.count == Layer.allCases.count { what = "everything" }
+            else if sl.layers.count == Layer.allCases.count { what = tr("everything") }
             else if sl.layers.isEmpty { what = "black" }
             else { what = Layer.allCases.filter { sl.layers.contains($0) }.map { $0.title.lowercased() }.joined(separator: ", ") }
             return (s.name, what.prefix(1).uppercased() + what.dropFirst())
@@ -218,7 +218,7 @@ struct MacrosTool: View {
 
     private var macroSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            header("Macros", help: "A macro runs several commands with one click.", add: newMacro, addHelp: "New macro") { settings(.macros) }
+            header(tr("Macros"), help: tr("A macro runs several commands with one click."), add: newMacro, addHelp: tr("New macro")) { settings(.macros) }
             let current = store.show.macroCollections.first { $0.id == collection }
             if !store.show.macroCollections.isEmpty { collectionChips }
             let list = CollectionBar.visible(store.show.macros, in: current)
@@ -245,7 +245,7 @@ struct MacrosTool: View {
     private var collectionChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                chip("All", on: collection == nil) { collection = nil }
+                chip(tr("All"), on: collection == nil) { collection = nil }
                 ForEach(Array(store.show.macroCollections.enumerated()), id: \.element.id) { i, c in
                     chip("\(i + 1) \(c.name)", on: collection == c.id) { collection = c.id }
                 }
@@ -261,7 +261,7 @@ struct MacrosTool: View {
                 .background(Capsule().fill(on ? Signal.accentSoft : Signal.surfaceRaised))
         }
         .buttonStyle(.plain)
-        .help(title == "All" ? "Show every macro" : "Show only the macros in this collection")
+        .help(title == tr("All") ? "Show every macro" : "Show only the macros in this collection")
     }
 
     private func newMacro() {
@@ -295,7 +295,7 @@ struct ClearPanel: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 8) {
-                    Caps("Clear").help("Clear a layer on every screen. A dot means that layer is showing now.")
+                    Caps(tr("Clear")).help("Clear a layer on every screen. A dot means that layer is showing now.")
                     clearAll(height: 34)
                     layers
                 }
@@ -309,13 +309,13 @@ struct ClearPanel: View {
 
     private var layers: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 6) {
-            clearButton("Slide", "text.alignleft", .clear(.slide), on: live.slide != nil)
-            clearButton("Media", "film", .clear(.media), on: live.media != nil)
-            clearButton("Announce", "megaphone", .clear(.announcements), on: live.announcement != nil)
-            clearButton("Overlays", "square.on.square", .clear(.props), on: !live.props.isEmpty)
-            clearButton("Messages", "text.bubble", .clear(.messages), on: live.message != nil)
-            clearButton("To logo", "seal", .clearToLogo, on: live.logo)
-            clearButton("Audio", "speaker.wave.2", .stopAudio, on: AudioDeck.shared.playing != nil)   // fades the music out
+            clearButton(tr("Slide"), "text.alignleft", .clear(.slide), on: live.slide != nil)
+            clearButton(tr("Media"), "film", .clear(.media), on: live.media != nil)
+            clearButton(tr("Announce"), "megaphone", .clear(.announcements), on: live.announcement != nil)
+            clearButton(tr("Overlays"), "square.on.square", .clear(.props), on: !live.props.isEmpty)
+            clearButton(tr("Messages"), "text.bubble", .clear(.messages), on: live.message != nil)
+            clearButton(tr("To logo"), "seal", .clearToLogo, on: live.logo)
+            clearButton(tr("Audio"), "speaker.wave.2", .stopAudio, on: AudioDeck.shared.playing != nil)   // fades the music out
         }
     }
 
@@ -342,7 +342,7 @@ struct ClearPanel: View {
         }
         .buttonStyle(.plain)
         .help("Clear every layer on every screen")
-        .slideCommand(SlideCommand(title: "Clear all", actions: [.clearAll]))
+        .slideCommand(SlideCommand(title: tr("Clear all"), actions: [.clearAll]))
     }
 
     private var anythingLive: Bool {
@@ -388,7 +388,7 @@ struct OperatorPanel: View {
     /// The macros in the order the operator sees them: each collection, then "More" (and any macro in
     /// no collection) last. The number keys follow this order.
     static func sections(_ s: ShowConfig) -> [Section] {
-        if s.macroCollections.isEmpty { return s.macros.isEmpty ? [] : [Section(name: "Macros", macros: s.macros)] }
+        if s.macroCollections.isEmpty { return s.macros.isEmpty ? [] : [Section(name: tr("Macros"), macros: s.macros)] }
         let find = { (id: UUID) in s.macros.first { $0.id == id } }
         var out = s.macroCollections.filter { $0.name.lowercased() != "more" }
             .map { Section(name: $0.name, macros: $0.items.compactMap(find)) }.filter { !$0.macros.isEmpty }
@@ -398,7 +398,7 @@ struct OperatorPanel: View {
         var seen = Set<UUID>()
         out = out.map { Section(name: $0.name, macros: $0.macros.filter { seen.insert($0.id).inserted }) }
         let rest = more.filter { seen.insert($0.id).inserted }
-        if !rest.isEmpty { out.append(Section(name: "More", macros: rest)) }
+        if !rest.isEmpty { out.append(Section(name: tr("More"), macros: rest)) }
         return out
     }
 
@@ -576,7 +576,7 @@ struct MacroTile: View {
     @State private var hovering = false
 
     static func summary(_ m: Macro) -> String {
-        m.actions.isEmpty ? "Does nothing yet" : m.actions.map(\.named).joined(separator: " · ")
+        m.actions.isEmpty ? tr("Does nothing yet") : m.actions.map(\.named).joined(separator: " · ")
     }
 
     var body: some View {
@@ -607,7 +607,7 @@ struct MacroTile: View {
             }
         }
         .onHover { hovering = $0 }
-        .help(last ? "Ran last. " + Self.summary(macro) : Self.summary(macro))
+        .help(last ? tr("Ran last. ") + Self.summary(macro) : Self.summary(macro))
         .contextMenu {
             Button("Run") { Live.shared.perform(.macro(macro.id)) }
             Button("Edit…", action: edit)
@@ -651,10 +651,10 @@ struct ModeSummary: View {
 
     @MainActor static func describe(_ sl: ScreenLook) -> String {
         var parts: [String]
-        if sl.layers.count == Layer.allCases.count { parts = ["Everything"] }
-        else if sl.layers.isEmpty { parts = ["Nothing (black)"] }
+        if sl.layers.count == Layer.allCases.count { parts = [tr("Everything")] }
+        else if sl.layers.isEmpty { parts = [tr("Nothing (black)")] }
         else { parts = Layer.allCases.filter { sl.layers.contains($0) }.map(\.title) }
-        if let t = Store.shared.theme(sl.themeID) { parts.append("words as \(t.name)") }
+        if let t = Store.shared.theme(sl.themeID) { parts.append(tr("words as \(t.name)")) }
         return parts.joined(separator: ", ")
     }
 }
@@ -737,19 +737,19 @@ struct StageTool: View {
                 .textFieldStyle(.roundedBorder).lineLimit(2...4)
                 .onSubmit { live.perform(.stageMessage(text)) }
             HStack {
-                PillButton(title: "Send", active: live.stageMessage != nil) { live.perform(.stageMessage(text)) }
+                PillButton(title: tr("Send"), active: live.stageMessage != nil) { live.perform(.stageMessage(text)) }
                     .help("Show this message on the stage screens")
-                PillButton(title: "Hide") { live.perform(.hideStageMessage) }
+                PillButton(title: tr("Hide")) { live.perform(.hideStageMessage) }
                     .help("Take the message off the stage screens")
             }
-            ForEach(["Wrap it up", "Two minutes", "Go to chorus", "Stretch", "Watch me"], id: \.self) { q in
+            ForEach([tr("Wrap it up"), tr("Two minutes"), tr("Go to chorus"), tr("Stretch"), tr("Watch me")], id: \.self) { q in
                 Button(q) { text = q; live.perform(.stageMessage(q)) }.buttonStyle(.link).font(Brand.font(12))
                     .help("Send “\(q)” to the stage screens")
-                    .slideCommand(SlideCommand(title: "Stage: \(q)", actions: [.stageMessage(q)]))
+                    .slideCommand(SlideCommand(title: tr("Stage: \(q)"), actions: [.stageMessage(q)]))
             }
             if !text.isEmpty {
                 Text("Drag \"\(text)\" onto a slide").font(Signal.sans(11)).foregroundStyle(Signal.accent)
-                    .slideCommand(SlideCommand(title: "Stage: \(text)", actions: [.stageMessage(text)]))
+                    .slideCommand(SlideCommand(title: tr("Stage: \(text)"), actions: [.stageMessage(text)]))
             }
         }
     }

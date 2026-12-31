@@ -6,6 +6,11 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 ## Unreleased
 
 ### Added
+- The app is in Traditional Chinese (Taiwan) as well as English: menus, windows, settings, alerts and the phone remote.
+  It opens in English; pick Chinese, or the same language as the Mac, in Settings, General, Language. A change shows
+  the next time the app opens; Relaunch Now beside it does that, after asking. Names people give things, section names
+  (Verse, Chorus), command words, the activity log and the Claude tools stay as they are.
+- `Tools/dev/check_translations.py` finds text without a translation. CI runs it.
 - The library records the version of its format (`schemaVersion` in show.json). An older library is upgraded step by
   step when it opens, after its files are copied to Backups as they are. The last 10 of these backups are kept
   apart from the 30 daily ones. An upgrade that is interrupted is undone from that backup and started over.

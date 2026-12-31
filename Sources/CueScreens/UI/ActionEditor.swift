@@ -97,15 +97,15 @@ struct ActionEditor: View {
         case .triggerSlide(let pid, let i):
             HStack {
                 presentationPicker(pid) { action = .triggerSlide(presentation: $0, index: i) }
-                intField("Slide", i + 1) { action = .triggerSlide(presentation: pid, index: max(0, $0 - 1)) }
+                intField(tr("Slide"), i + 1) { action = .triggerSlide(presentation: pid, index: max(0, $0 - 1)) }
             }
         case .triggerPlaylistItem(let pl, let item, let s):
             HStack {
                 Picker("", selection: Binding(get: { pl }, set: { action = .triggerPlaylistItem(playlist: $0, item: item, slide: s) })) {
                     ForEach(store.show.playlists) { Text($0.name).tag($0.id) }
                 }.labelsHidden()
-                intField("Item", item + 1) { action = .triggerPlaylistItem(playlist: pl, item: max(0, $0 - 1), slide: s) }
-                intField("Slide", s + 1) { action = .triggerPlaylistItem(playlist: pl, item: item, slide: max(0, $0 - 1)) }
+                intField(tr("Item"), item + 1) { action = .triggerPlaylistItem(playlist: pl, item: max(0, $0 - 1), slide: s) }
+                intField(tr("Slide"), s + 1) { action = .triggerPlaylistItem(playlist: pl, item: item, slide: max(0, $0 - 1)) }
             }
         case .clear(let l):
             Picker("", selection: Binding(get: { l }, set: { action = .clear($0) })) {
@@ -172,9 +172,9 @@ struct ActionEditor: View {
                 }.labelsHidden().frame(width: 130)
             }
             HStack {
-                intField("Ch", ch) { action = .sendMIDI(port: port, kind: kind, channel: min(16, max(1, $0)), number: n, value: v) }
-                intField("Number", n) { action = .sendMIDI(port: port, kind: kind, channel: ch, number: min(127, max(0, $0)), value: v) }
-                intField("Value", v) { action = .sendMIDI(port: port, kind: kind, channel: ch, number: n, value: min(127, max(0, $0))) }
+                intField(tr("Ch"), ch) { action = .sendMIDI(port: port, kind: kind, channel: min(16, max(1, $0)), number: n, value: v) }
+                intField(tr("Number"), n) { action = .sendMIDI(port: port, kind: kind, channel: ch, number: min(127, max(0, $0)), value: v) }
+                intField(tr("Value"), v) { action = .sendMIDI(port: port, kind: kind, channel: ch, number: n, value: min(127, max(0, $0))) }
             }
         case .sendTCP(let h, let p, let t):
             hostPort(h, p) { action = .sendTCP(host: $0, port: $1, text: t) }

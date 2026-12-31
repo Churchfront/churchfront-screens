@@ -158,7 +158,7 @@ final class LightsShareOutputs {
             let comp = FrameCompositor(screenID: id, width: 1920, height: 1080, frameRate: 30, keying: config.words)
             comp.add(sink); comp.start()
             outputs[id] = Output(config: config, compositor: comp, sink: sink)
-            running[id] = "Shared with Churchfront Lights as \"\(config.name)\"" + (config.words ? ", words only" : "")
+            running[id] = tr("Shared with Churchfront Lights as \"\(config.name)\"") + (config.words ? tr(", words only") : "")
             Live.shared.log("Churchfront Lights: sharing \(config.name)")
         }
     }

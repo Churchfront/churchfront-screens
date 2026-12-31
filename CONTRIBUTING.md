@@ -54,6 +54,21 @@ made-up text in tests, never real song lyrics.
 - Anything that listens on the network or sends to another computer is off in a new library, goes through
   `NetAccess`, and can't be switched on by the Claude connector.
 
+### Text and translations
+
+The English text in the code is the key; `Resources/<language>.lproj/Localizable.strings` holds the other languages.
+
+- Text written straight into SwiftUI (`Text("Next")`, `Button("Clear all")`) is looked up on its own.
+- Text that is a `String` (a title for one of our own controls, an alert, an error, a status) needs `tr("...")`.
+  Use `trKnown(value)` for an enum's raw value, and `tr("Message", meaning: "sermon")` when one English word needs two
+  translations.
+- Don't wrap what is stored, compared or read by a machine: names of new objects, section names, command words, log
+  lines, Claude tool descriptions.
+- Run `Tools/dev/check_translations.py` after changing text. It lists what is missing in each language.
+
+`swift build` alone has no language files and is always in English. To see a translation, build the app with
+`Tools/make_app.sh debug` and pick the language in Settings, General.
+
 ### Changing the stored format
 
 People open the library they have been building for years with each new version of the app. The library (`show.json` and

@@ -11,15 +11,15 @@ struct SettingsView: View {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .video: "Video Outputs"
-            case .audio: "Audio"
-            case .automation: "Automation and Control"
-            case .connections: "Connections"
-            case .library: "Library and Backups"
-            case .general: "General"
-            case .looks: "Looks and Themes"
-            case .macros: "Macros"
-            case .items: "Timers, Messages, Overlays"
+            case .video: tr("Video Outputs")
+            case .audio: tr("Audio")
+            case .automation: tr("Automation and Control")
+            case .connections: tr("Connections")
+            case .library: tr("Library and Backups")
+            case .general: tr("General")
+            case .looks: tr("Looks and Themes")
+            case .macros: tr("Macros")
+            case .items: tr("Timers, Messages, Overlays")
             }
         }
         var icon: String {
@@ -71,14 +71,14 @@ struct SettingsView: View {
         }
         .font(Brand.font(13))
         .background(Signal.bg)
-        .background(WindowTitle(title: "Churchfront Screens Settings", tick: page.rawValue))
+        .background(WindowTitle(title: tr("Churchfront Screens Settings"), tick: page.rawValue))
     }
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Caps("System").padding(.horizontal, 12).padding(.top, 18).padding(.bottom, 6)
+            Caps(tr("System")).padding(.horizontal, 12).padding(.top, 18).padding(.bottom, 6)
             ForEach(Page.system) { row($0) }
-            Caps("Show").padding(.horizontal, 12).padding(.top, 20).padding(.bottom, 6)
+            Caps(tr("Show", meaning: "the show")).padding(.horizontal, 12).padding(.top, 20).padding(.bottom, 6)
             ForEach(Page.show) { row($0) }
             Spacer()
         }
@@ -158,7 +158,7 @@ struct AudioSettings: View {
     private var inputsSection: some View {
         let c = store.show.control
         return VStack(alignment: .leading, spacing: 14) {
-            Caps("Inputs")
+            Caps(tr("Inputs"))
             guideCard(c)
 
             vocalCard(c)
@@ -171,7 +171,7 @@ struct AudioSettings: View {
 
     private var outputCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Caps("Output")
+            Caps(tr("Output"))
             HStack(spacing: 12) {
                 Text("Music, slide audio and video sound play through").foregroundStyle(Signal.inkMuted)
                 Picker("", selection: Binding(get: { out.resolvedUID ?? (out.chosenName.isEmpty ? "" : "missing") },
@@ -179,13 +179,13 @@ struct AudioSettings: View {
                     Text("Mac default (\(out.defaultName))").tag("")
                     if out.missing { Text("\(out.chosenName) (not connected)").tag("missing") }
                     ForEach(out.devices) { d in
-                        Text(d.channels == 2 ? d.name : "\(d.name) (\(d.channels) channels)").tag(d.uid)
+                        Text(d.channels == 2 ? d.name : tr("\(d.name) (\(d.channels) channels)")).tag(d.uid)
                     }
                 }.labelsHidden().fixedSize()
             }
             if out.missing {
-                Notice(tone: .warning, title: "\(out.chosenName) isn't connected",
-                       text: "The sound is playing through the Mac's default output. It moves back on its own when the device returns.")
+                Notice(tone: .warning, title: tr("\(out.chosenName) isn't connected"),
+                       text: tr("The sound is playing through the Mac's default output. It moves back on its own when the device returns."))
             } else {
                 Text("Dante Virtual Soundcard's channels 1 and 2 are left and right. The Audio tab at the bottom of the main window has the same choice.")
                     .font(Signal.bodySm).foregroundStyle(Signal.inkSubtle)
@@ -198,20 +198,20 @@ struct AudioSettings: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Text("Guide track").font(Signal.sans(14, .semibold))
-                Badge(text: c.guideEnabled ? "Following" : "Off", tone: c.guideEnabled ? .success : .neutral)
+                Badge(text: c.guideEnabled ? tr("Following") : tr("Off"), tone: c.guideEnabled ? .success : .neutral)
                 Spacer()
                 Toggle("Follow the guide track", isOn: Binding(get: { c.guideEnabled }, set: { v in editGuide { $0.guideEnabled = v } }))
                     .toggleStyle(.switch).controlSize(.small)
             }
             Text("A track app's guide (cue) output, routed into this Mac. Churchfront Screens hears the section calls and puts up each section of the open song. When a section starts is set in Automation and Control.")
                 .font(Signal.bodySm).foregroundStyle(Signal.inkSubtle).fixedSize(horizontal: false, vertical: true)
-            row("Input") {
+            row(tr("Input")) {
                 Picker("", selection: Binding(get: { c.guideDevice }, set: { v in editGuide { $0.guideDevice = v } })) {
                     Text("Mac default input").tag("")
                     if !c.guideDevice.isEmpty && !inputs.contains(where: { $0.uid == c.guideDevice }) {
                         Text("Not connected").tag(c.guideDevice)
                     }
-                    ForEach(inputs) { d in Text(d.channels == 2 ? d.name : "\(d.name) (\(d.channels) channels)").tag(d.uid) }
+                    ForEach(inputs) { d in Text(d.channels == 2 ? d.name : tr("\(d.name) (\(d.channels) channels)")).tag(d.uid) }
                 }.labelsHidden().fixedSize()
                 Picker("", selection: Binding(get: { c.guideChannel }, set: { v in editGuide { $0.guideChannel = v } })) {
                     Text("All channels").tag(0)
@@ -220,7 +220,7 @@ struct AudioSettings: View {
                 }.labelsHidden().fixedSize()
             }
             if c.guideEnabled {
-                Text(guide.status).font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
+                Text(trKnown(guide.status)).font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
             }
         }
         .padding(16)
@@ -232,12 +232,12 @@ struct AudioSettings: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Text("Record and stream").font(Signal.sans(14, .semibold))
-                if broadcast.recording || broadcast.streaming { Badge(text: broadcast.streaming ? "Live" : "Recording", tone: .danger, dot: true) }
+                if broadcast.recording || broadcast.streaming { Badge(text: broadcast.streaming ? tr("Live") : tr("Recording"), tone: .danger, dot: true) }
                 Spacer()
             }
             Text("The sound that goes with the picture when the Record tool records or streams.")
                 .font(Signal.bodySm).foregroundStyle(Signal.inkSubtle)
-            row("Input") {
+            row(tr("Input")) {
                 Picker("", selection: Binding(get: { broadcast.audioDeviceID }, set: { broadcast.audioDeviceID = $0 })) {
                     Text("No sound").tag(String?.none)
                     ForEach(captureDevices, id: \.uniqueID) { Text($0.localizedName).tag(Optional($0.uniqueID)) }
@@ -263,18 +263,18 @@ struct AudioSettings: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Text("Follow the singer").font(Signal.sans(14, .semibold))
-                Badge(text: c.vocalEnabled ? (vocal.running ? "Listening" : "Starting") : "Off", tone: c.vocalEnabled && vocal.running ? .success : .neutral)
+                Badge(text: c.vocalEnabled ? (vocal.running ? tr("Listening") : tr("Starting")) : tr("Off"), tone: c.vocalEnabled && vocal.running ? .success : .neutral)
                 Spacer()
                 Toggle("Follow the singer", isOn: Binding(get: { c.vocalEnabled }, set: { v in edit { $0.vocalEnabled = v } }))
                     .toggleStyle(.switch).controlSize(.small)
             }
             Text("An isolated vocal mic (lead vocal, before effects), routed into this Mac. When a song is up, Churchfront Screens hears where the singer is and puts up the next slide as they reach the end of this one; before a blank or instrumental slide it waits until the singing stops. Clicking a slide always wins. Speech recognition runs on this Mac.")
                 .font(Signal.bodySm).foregroundStyle(Signal.inkSubtle).fixedSize(horizontal: false, vertical: true)
-            row("Input") {
+            row(tr("Input")) {
                 Picker("", selection: Binding(get: { c.vocalDevice }, set: { v in edit { $0.vocalDevice = v } })) {
                     Text("Mac default input").tag("")
                     if !c.vocalDevice.isEmpty && !inputs.contains(where: { $0.uid == c.vocalDevice }) { Text("Not connected").tag(c.vocalDevice) }
-                    ForEach(inputs) { d in Text(d.channels == 2 ? d.name : "\(d.name) (\(d.channels) channels)").tag(d.uid) }
+                    ForEach(inputs) { d in Text(d.channels == 2 ? d.name : tr("\(d.name) (\(d.channels) channels)")).tag(d.uid) }
                 }.labelsHidden().fixedSize()
                 Picker("", selection: Binding(get: { c.vocalChannel }, set: { v in edit { $0.vocalChannel = v } })) {
                     Text("All channels").tag(0)
@@ -282,7 +282,7 @@ struct AudioSettings: View {
                     ForEach(1...max(1, n), id: \.self) { Text("Channel \($0)").tag($0) }
                 }.labelsHidden().fixedSize()
             }
-            row("Next slide") {
+            row(tr("Next slide")) {
                 Picker("", selection: Binding(get: { c.vocalFlipWords }, set: { v in edit { $0.vocalFlipWords = v } })) {
                     Text("At the last word").tag(1)
                     Text("At the second to last word").tag(2)
@@ -290,10 +290,10 @@ struct AudioSettings: View {
                 }.labelsHidden().fixedSize()
             }
             if c.vocalEnabled {
-                Text(vocal.status).font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
+                Text(trKnown(vocal.status)).font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
                 if !vocal.state.isEmpty { Text(vocal.state).font(Signal.mono(11)).foregroundStyle(Signal.ink) }
                 if !vocal.heardWords.isEmpty {
-                    Text("Heard: " + vocal.heardWords.joined(separator: " ")).font(Signal.mono(11)).foregroundStyle(Signal.inkMuted)
+                    Text(tr("Heard: ") + vocal.heardWords.joined(separator: " ")).font(Signal.mono(11)).foregroundStyle(Signal.inkMuted)
                         .lineLimit(2).truncationMode(.head)
                 }
                 if !vocal.lastMove.isEmpty { Text(vocal.lastMove).font(Signal.mono(11)).foregroundStyle(Signal.accent) }
@@ -327,7 +327,7 @@ struct AudioSettings: View {
             VStack(alignment: .leading, spacing: 24) {
                 if !embedded {
                     VStack(alignment: .leading, spacing: 4) {
-                        Caps("System", color: Signal.accent)
+                        Caps(tr("System"), color: Signal.accent)
                         Text("AUDIO").font(Signal.title).tracking(-0.28)
                     }
                 }
@@ -399,7 +399,7 @@ struct MasterDetail<Item: Identifiable & Hashable, Detail: View>: View {
 struct LooksSettings: View {
     var store = Store.shared
     var body: some View {
-        MasterDetail(title: "a look", items: store.showBinding.looks, name: \.name, make: { Look(name: "New Look") }) { $look in
+        MasterDetail(title: tr("a look"), items: store.showBinding.looks, name: \.name, make: { Look(name: "New Look") }) { $look in
             VStack(alignment: .leading, spacing: 14) {
                 TextField("Name", text: $look.name).textFieldStyle(.roundedBorder).frame(maxWidth: 300)
                 Text("Which layers each screen shows in this look, and the theme it draws slides with.")
@@ -439,7 +439,7 @@ struct LooksSettings: View {
 struct ThemesSettings: View {
     var store = Store.shared
     var body: some View {
-        MasterDetail(title: "a theme", items: store.showBinding.themes, name: \.name, make: { Theme(name: "New Theme") }) { $t in
+        MasterDetail(title: tr("a theme"), items: store.showBinding.themes, name: \.name, make: { Theme(name: "New Theme") }) { $t in
             VStack(alignment: .leading, spacing: 12) {
                 TextField("Name", text: $t.name).textFieldStyle(.roundedBorder).frame(maxWidth: 300)
                 CanvasFit(transparent: true) { SlideCanvas(slide: .text("Amazing grace how sweet the sound\nThat saved a wretch like me"), theme: t) }
@@ -452,7 +452,7 @@ struct ThemesSettings: View {
                     Button("Transparent") { t.background = .clear }
                 }
                 HStack {
-                    Text("Background media: \(t.media?.name ?? "none")")
+                    Text("Background media: \(t.media?.name ?? tr("none"))")
                     Button("Choose") { if let p = pickFile(), let url = Optional(URL(fileURLWithPath: p)) { t.media = MediaRef.from(url: url) } }
                     if t.media != nil { Button("Remove") { t.media = nil } }
                 }
@@ -512,7 +512,7 @@ struct TextStyleEditor: View {
 struct StageSettings: View {
     var store = Store.shared
     var body: some View {
-        MasterDetail(title: "a stage layout", items: store.showBinding.stageLayouts, name: \.name, make: { Defaults.stageLayout() }) { $layout in
+        MasterDetail(title: tr("a stage layout"), items: store.showBinding.stageLayouts, name: \.name, make: { Defaults.stageLayout() }) { $layout in
             VStack(alignment: .leading, spacing: 12) {
                 TextField("Name", text: $layout.name).textFieldStyle(.roundedBorder).frame(maxWidth: 300)
                 StageLayoutEditor(layout: $layout)
@@ -652,8 +652,8 @@ struct MacrosSettings: View {
     private func editor(_ m: Binding<Macro>) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
-                Caps("Steps, in order")
-                Text(m.wrappedValue.actions.isEmpty ? "Add steps from the list on the right, or drag a timer, overlay, message or look here from the main window."
+                Caps(tr("Steps, in order"))
+                Text(m.wrappedValue.actions.isEmpty ? tr("Add steps from the list on the right, or drag a timer, overlay, message or look here from the main window.")
                      : MacroTile.summary(m.wrappedValue))
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).fixedSize(horizontal: false, vertical: true)
                 ActionListEditor(actions: m.actions)
@@ -701,18 +701,18 @@ struct MacrosSettings: View {
         let add: (Action) -> Void = { m.wrappedValue.actions.append($0) }
         let s = store.show
         return VStack(alignment: .leading, spacing: 12) {
-            Caps("Add a step")
-            addGroup("Looks", s.looks.map { ("Look \($0.name)", Action.setLook($0.id)) }, add)
-            addGroup("Music", s.audioPlaylists.map { ("Play \($0.name)", Action.playAudioPlaylist($0.id)) }
-                     + [("Next track", .nextTrack), ("Stop music", .stopAudio)], add)
-            addGroup("Clear", [("Clear all", .clearAll), ("Clear to logo", .clearToLogo)] + Layer.allCases.map { ("Clear \($0.title.lowercased())", Action.clear($0)) }, add)
-            addGroup("Slides", [("Next slide", .next), ("Previous slide", .previous), ("Next playlist item", .nextItem), ("Previous playlist item", .previousItem)], add)
-            addGroup("Overlays", s.props.map { ("Overlay \($0.name)", Action.toggleProp($0.id)) }, add)
-            addGroup("Timers", s.timers.flatMap { [("Start \($0.name)", Action.startTimer($0.id)), ("Reset \($0.name)", Action.resetTimer($0.id))] }, add)
-            addGroup("Media", [("Pause media", .pauseMedia), ("Resume media", .resumeMedia), ("Hide message", .hideMessage), ("Hide stage message", .hideStageMessage), ("Wait 1 second", .wait(1))], add)
-            addGroup("Other macros", s.macros.filter { $0.id != m.wrappedValue.id }.map { ($0.name, Action.macro($0.id)) }, add)
+            Caps(tr("Add a step"))
+            addGroup(tr("Looks"), s.looks.map { (tr("Look \($0.name)"), Action.setLook($0.id)) }, add)
+            addGroup(tr("Music"), s.audioPlaylists.map { (tr("Play \($0.name)"), Action.playAudioPlaylist($0.id)) }
+                     + [(tr("Next track"), .nextTrack), (tr("Stop music"), .stopAudio)], add)
+            addGroup(tr("Clear"), [(tr("Clear all"), .clearAll), (tr("Clear to logo"), .clearToLogo)] + Layer.allCases.map { (tr("Clear \($0.title.lowercased())"), Action.clear($0)) }, add)
+            addGroup(tr("Slides"), [(tr("Next slide"), .next), (tr("Previous slide"), .previous), (tr("Next playlist item"), .nextItem), (tr("Previous playlist item"), .previousItem)], add)
+            addGroup(tr("Overlays"), s.props.map { (tr("Overlay \($0.name)"), Action.toggleProp($0.id)) }, add)
+            addGroup(tr("Timers"), s.timers.flatMap { [(tr("Start \($0.name)"), Action.startTimer($0.id)), (tr("Reset \($0.name)"), Action.resetTimer($0.id))] }, add)
+            addGroup(tr("Media"), [(tr("Pause media"), .pauseMedia), (tr("Resume media"), .resumeMedia), (tr("Hide message"), .hideMessage), (tr("Hide stage message"), .hideStageMessage), (tr("Wait 1 second"), .wait(1))], add)
+            addGroup(tr("Other macros"), s.macros.filter { $0.id != m.wrappedValue.id }.map { ($0.name, Action.macro($0.id)) }, add)
             VStack(alignment: .leading, spacing: 4) {
-                Caps("Everything else")
+                Caps(tr("Everything else"))
                 Text("MIDI, OSC, Lightkey, network and more").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                 AddActionMenu(add: add)
             }
@@ -751,7 +751,7 @@ struct ItemsSettings: View {
                 .pickerStyle(.segmented).labelsHidden().frame(width: 320).padding(.top, 8)
             switch tab {
             case 0:
-                MasterDetail(title: "a timer", items: store.showBinding.timers, name: \.name, make: { TimerDef(name: "New Timer") }) { $t in
+                MasterDetail(title: tr("a timer"), items: store.showBinding.timers, name: \.name, make: { TimerDef(name: "New Timer") }) { $t in
                     Form {
                         TextField("Name", text: $t.name)
                         Picker("Kind", selection: $t.kind) {
@@ -776,7 +776,7 @@ struct ItemsSettings: View {
                             if t.cues.isEmpty { Text("None. Ask Claude to add one: at 1:00 left, put up the big countdown slide.").foregroundStyle(.secondary) }
                             ForEach(Array(t.cues.enumerated()), id: \.offset) { i, cue in
                                 HStack {
-                                    Text("At \(Live.format(seconds: cue.at))\(t.kind == .elapsed ? "" : " left")").bold()
+                                    Text("At \(Live.format(seconds: cue.at))\(t.kind == .elapsed ? "" : tr(" left"))").bold()
                                     Text(cue.actions.map(\.named).joined(separator: " · ")).foregroundStyle(.secondary).lineLimit(2)
                                     Spacer()
                                     Button(role: .destructive) { t.cues.remove(at: i) } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless)
@@ -786,7 +786,7 @@ struct ItemsSettings: View {
                     }.formStyle(.grouped)
                 }
             case 1:
-                MasterDetail(title: "a message", items: store.showBinding.messages, name: \.name,
+                MasterDetail(title: tr("a message"), items: store.showBinding.messages, name: \.name,
                              make: { MessageDef(name: "New Message", template: "{Name}") }) { $m in
                     VStack(alignment: .leading, spacing: 10) {
                         TextField("Name", text: $m.name).textFieldStyle(.roundedBorder)
@@ -798,7 +798,7 @@ struct ItemsSettings: View {
                     }
                 }
             default:
-                MasterDetail(title: "a prop", items: store.showBinding.props, name: \.name, make: { Prop(name: "New Prop") }) { $p in
+                MasterDetail(title: tr("a prop"), items: store.showBinding.props, name: \.name, make: { Prop(name: "New Prop") }) { $p in
                     VStack(alignment: .leading, spacing: 10) {
                         TextField("Name", text: $p.name).textFieldStyle(.roundedBorder).frame(maxWidth: 300)
                         HStack(spacing: 8) {
@@ -855,12 +855,13 @@ struct GeneralSettings: View {
     var store = Store.shared
     var body: some View {
         Form {
+            LanguageSettings()
             Section("Service times") { ServiceTimesEditor() }
             Section("Transitions") {
                 ShowTransitions()
             }
             HStack {
-                Text("Logo: \(store.show.logo?.name ?? "none")")
+                Text("Logo: \(store.show.logo?.name ?? tr("none"))")
                 Button("Choose") { if let p = pickFile(), let m = MediaRef.from(url: URL(fileURLWithPath: p)) { store.editShow { $0.logo = m } } }
                 if store.show.logo != nil { Button("Remove") { store.editShow { $0.logo = nil } } }
             }
@@ -887,6 +888,49 @@ struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// The language the app is shown in, on this Mac. A new pick shows after a relaunch, offered beside it.
+struct LanguageSettings: View {
+    @State private var language = AppLanguage.chosen
+    private let atLaunch: AppLanguage
+    init(atLaunch: AppLanguage = .launched) { self.atLaunch = atLaunch }
+
+    var body: some View {
+        Section("Language") {
+            HStack {
+                Picker("App language", selection: $language) {
+                    Text("Same as this Mac").tag(AppLanguage.system)
+                    // Each language in its own words, so it can be found from either one.
+                    Text(verbatim: "English").tag(AppLanguage.english)
+                    Text(verbatim: "繁體中文（台灣）").tag(AppLanguage.traditionalChinese)
+                }
+                .onChange(of: language) { _, v in AppLanguage.chosen = v }
+                if language != atLaunch {
+                    Button("Relaunch Now…") { relaunch() }.buttonStyle(.borderedProminent)
+                }
+            }
+            if language != atLaunch {
+                Text("The new language shows the next time Churchfront Screens opens. Nothing on the screens changes now.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// Asks first. The screens engine holds the outputs through a relaunch; a recording or stream is the app's own
+    /// and ends with it.
+    private func relaunch() {
+        let a = NSAlert()
+        a.messageText = tr("Relaunch Churchfront Screens?")
+        var info = tr("The app closes and opens again in the new language, which takes a few seconds. The screens keep showing what they show now.")
+        if Broadcast.shared.recording || Broadcast.shared.streaming { info += "\n\n" + tr("The recording or stream that is running will stop.") }
+        a.informativeText = info
+        a.addButton(withTitle: tr("Relaunch"))
+        a.addButton(withTitle: tr("Cancel"))
+        guard a.runModal() == .alertFirstButtonReturn else { return }
+        Store.shared.saveNow()
+        ScreensEngineLink.relaunch()
     }
 }
 
@@ -926,7 +970,7 @@ struct ServiceTimesEditor: View {
 struct PlanningCenterSettings: View {
     @State private var appID = ""
     @State private var secret = ""
-    @State private var status = PlanningCenter.signedIn ? "Connected" : "Not connected"
+    @State private var status = PlanningCenter.signedIn ? tr("Connected") : tr("Not connected")
     @State private var working = false
 
     var body: some View {
@@ -944,7 +988,7 @@ struct PlanningCenterSettings: View {
                 .disabled(appID.isEmpty || secret.isEmpty)
                 if PlanningCenter.signedIn { Button("Test") { test() } }
                 Spacer()
-                Text(working ? "Checking…" : status).foregroundStyle(.secondary)
+                Text(working ? tr("Checking…") : status).foregroundStyle(.secondary)
             }
         }
     }
@@ -954,7 +998,7 @@ struct PlanningCenterSettings: View {
         Task { @MainActor in
             do {
                 let types = try await PlanningCenter.serviceTypes()
-                status = "Connected: " + types.map(\.name).joined(separator: ", ")
+                status = tr("Connected: ") + types.map(\.name).joined(separator: ", ")
             } catch { status = error.localizedDescription }
             working = false
         }
@@ -965,7 +1009,7 @@ struct PlanningCenterSettings: View {
 struct PraiseChartsSettings: View {
     @State private var key = ""
     @State private var secret = ""
-    @State private var status = PraiseCharts.signedIn ? "Signed in" : "Not signed in"
+    @State private var status = PraiseCharts.signedIn ? tr("Signed in") : tr("Not signed in")
     @State private var working = false
     @State private var hasConsumer = PraiseCharts.hasConsumer
     @State private var signedIn = PraiseCharts.signedIn
@@ -987,10 +1031,10 @@ struct PraiseChartsSettings: View {
                 Button(signedIn ? "Sign in again" : "Sign in to PraiseCharts") { signIn() }.disabled(!hasConsumer || working)
                 if signedIn {
                     Button("Test") { test() }.disabled(working)
-                    Button("Sign out") { PraiseCharts.signOut(); signedIn = false; status = "Not signed in" }.disabled(working)
+                    Button("Sign out") { PraiseCharts.signOut(); signedIn = false; status = tr("Not signed in") }.disabled(working)
                 }
                 Spacer()
-                Text(working ? "Waiting for PraiseCharts…" : status).foregroundStyle(.secondary)
+                Text(working ? tr("Waiting for PraiseCharts…") : status).foregroundStyle(.secondary)
             }
         }
     }
@@ -998,7 +1042,7 @@ struct PraiseChartsSettings: View {
     private func signIn() {
         working = true
         Task { @MainActor in
-            do { status = "Signed in: " + (try await PraiseCharts.signIn()); signedIn = true }
+            do { status = tr("Signed in: ") + (try await PraiseCharts.signIn()); signedIn = true }
             catch { status = error.localizedDescription }
             working = false
         }
@@ -1007,7 +1051,7 @@ struct PraiseChartsSettings: View {
     private func test() {
         working = true
         Task { @MainActor in
-            do { status = "Signed in: " + (try await PraiseCharts.accountName()) } catch { status = error.localizedDescription }
+            do { status = tr("Signed in: ") + (try await PraiseCharts.accountName()) } catch { status = error.localizedDescription }
             working = false
         }
     }
@@ -1033,7 +1077,7 @@ struct DesignWindowLink: View {
             Text("Looks, themes and stage layouts have their own window").font(Signal.sans(15, .semibold))
             Text("Keep it open beside the main window: switch between them, drag a theme onto a look's screen, and drag a stage layout onto a slide.")
                 .multilineTextAlignment(.center).foregroundStyle(Signal.inkMuted).frame(maxWidth: 420)
-            PrimaryButton(title: "Open Looks, Themes and Stage", icon: "macwindow") { DesignWindow.open() }.fixedSize()
+            PrimaryButton(title: tr("Open Looks, Themes and Stage"), icon: "macwindow") { DesignWindow.open() }.fixedSize()
             Text("Shift-Command-L").font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

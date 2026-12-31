@@ -572,6 +572,10 @@ enum ToolSelfTest {
         await capture(ShowTransitions().padding(20), CGSize(width: 460, height: 260), "transitions")
         await capture(TransitionBar(), CGSize(width: 900, height: 36), "transition-bar")
         await capture(TransitionBar(), CGSize(width: 440, height: 36), "transition-bar-narrow")
+        await capture(GeneralSettings(), CGSize(width: 720, height: 800), "settings-general")
+        // As it looks once another language is picked.
+        await capture(Form { LanguageSettings(atLaunch: AppLanguage.chosen == .english ? .traditionalChinese : .english) }.formStyle(.grouped),
+                      CGSize(width: 720, height: 170), "settings-language-picked")
         // Type into the bar's boxes and pick Cut, as an operator would.
         do {
             let st = Store.shared

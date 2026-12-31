@@ -1,0 +1,2 @@
+/* English is written in the code and in Info.plist. This folder is here so macOS counts English as one of the app's
+   languages, and a Mac set to English gets it. */

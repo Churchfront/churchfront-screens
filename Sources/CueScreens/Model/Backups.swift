@@ -64,7 +64,7 @@ final class Backups {
             dest = try Self.copy(store.root, note: note)
             lastError = nil
         } catch {
-            lastError = "The backup could not be made: \(error.localizedDescription)"
+            lastError = tr("The backup could not be made: \(error.localizedDescription)")
             Live.shared.log("Library: \(lastError!)")
             return nil
         }
@@ -88,7 +88,7 @@ final class Backups {
                 let src = root.appendingPathComponent(name).resolvingSymlinksInPath()
                 if fm.fileExists(atPath: src.path) { try fm.copyItem(at: src, to: making.appendingPathComponent(name)) }
             }
-            guard sameFiles(root, making) else { throw LibraryUpgrade.Failure.unreadable("The copy") }
+            guard sameFiles(root, making) else { throw LibraryUpgrade.Failure.unreadable(tr("The copy")) }
             try Data(note.utf8).write(to: making.appendingPathComponent("note.txt"))
             // Never the folder of another backup made the same second.
             let stamp = Self.stamp.string(from: Date())
@@ -147,12 +147,12 @@ final class Backups {
     /// goes through the same steps as an older library, in memory; one from a newer version is refused.
     static func read(_ e: Entry, steps: [LibraryUpgrade.Step] = LibraryUpgrade.steps) throws -> (snapshot: Store.Snapshot, unread: [String]) {
         let files = try LibraryUpgrade.upgraded(LibraryUpgrade.read(e.folder), steps: steps)
-        guard let data = files.show else { throw LibraryUpgrade.Failure.unreadable("Its show.json") }
+        guard let data = files.show else { throw LibraryUpgrade.Failure.unreadable(tr("Its show.json")) }
         let log = DropLog()
         let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601; dec.userInfo[DropLog.key] = log
         let show = try dec.decode(ShowConfig.self, from: data)
         var unread = log.take()
-        unread = unread.isEmpty ? [] : ["settings and playlists: " + DropLog.sentence(unread)]
+        unread = unread.isEmpty ? [] : [tr("settings and playlists: ") + DropLog.sentence(unread)]
         var ps: [Presentation] = []
         for (name, d) in files.presentations.sorted(by: { $0.key < $1.key }) {
             guard let p = Store.presentation(from: d, dec) else { unread.append(name); continue }
@@ -169,9 +169,9 @@ final class Backups {
     func restore(_ e: Entry) throws -> [String] {
         let (snap, unread) = try Self.read(e)
         guard backUp(note: "before restoring \(e.id)") != nil else {
-            throw LibraryUpgrade.Failure.noBackup(Store.readOnly ? "The library is open without saving." : lastError ?? "")
+            throw LibraryUpgrade.Failure.noBackup(Store.readOnly ? tr("The library is open without saving.") : lastError ?? "")
         }
-        Store.shared.restoreLibrary(snap, name: "Restore backup")
+        Store.shared.restoreLibrary(snap, name: tr("Restore backup"))
         Live.shared.log("Library: restored the backup from \(e.id)" + (unread.isEmpty ? "" : ". Not read: " + unread.joined(separator: "; ")))
         refresh()
         return unread

@@ -201,8 +201,8 @@ struct RichFormatBar: View {
             ColorPicker("", selection: Binding(get: { now.color?.color ?? .white }, set: { c in change { $0.color = RGBA(c) } }))
                 .labelsHidden().help("Color of the selected words")
             Menu {
-                ForEach([("Yellow", RGBA(r: 1, g: 0.85, b: 0.1, a: 0.85)), ("Blue", RGBA(r: 0.2, g: 0.5, b: 1, a: 0.85)),
-                         ("Black", RGBA(r: 0, g: 0, b: 0, a: 0.75)), ("White", RGBA(r: 1, g: 1, b: 1, a: 0.9))], id: \.0) { name, c in
+                ForEach([(tr("Yellow"), RGBA(r: 1, g: 0.85, b: 0.1, a: 0.85)), (tr("Blue"), RGBA(r: 0.2, g: 0.5, b: 1, a: 0.85)),
+                         (tr("Black"), RGBA(r: 0, g: 0, b: 0, a: 0.75)), (tr("White"), RGBA(r: 1, g: 1, b: 1, a: 0.9))], id: \.0) { name, c in
                     Button(name) { change { $0.highlight = c } }
                 }
                 Divider()
@@ -219,7 +219,7 @@ struct RichFormatBar: View {
                 Button("As the box") { change { $0.font = nil } }
                 Divider()
                 ForEach(fonts.prefix(80), id: \.self) { f in Button(f) { change { $0.font = f } } }
-            } label: { Text(now.font ?? "Font") }
+            } label: { Text(now.font ?? tr("Font")) }
             .fixedSize()
             Spacer()
             Button("Clear") { change { $0 = RunLook() } }.buttonStyle(.link).help("Back to the box's own look")
@@ -236,7 +236,7 @@ struct RichFormatBar: View {
                 .frame(width: 22, height: 20)
                 .background(RoundedRectangle(cornerRadius: 4).fill(on ? Signal.accentSoft : Color.clear))
         }
-        .buttonStyle(.plain).help(help.capitalized + " (selected words)")
+        .buttonStyle(.plain).help(help.capitalized + tr(" (selected words)"))
     }
 
     private func change(_ f: (inout RunLook) -> Void) {

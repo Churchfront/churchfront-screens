@@ -7,9 +7,9 @@ enum ImportError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unreadable(let s): "Could not read \(s)."
-        case .notAPresentation(let s): "\(s) is not a ProPresenter presentation."
-        case .unsupported(let s): "\(s) is not a format this app can import."
+        case .unreadable(let s): tr("Could not read \(s).")
+        case .notAPresentation(let s): tr("\(s) is not a ProPresenter presentation.")
+        case .unsupported(let s): tr("\(s) is not a format this app can import.")
         }
     }
 }
@@ -59,7 +59,7 @@ enum ProPresenterImport {
     static func presentation(from data: Data, url: URL? = nil) throws -> Presentation {
         let fileName = cleanTitle(url?.deletingPathExtension().lastPathComponent ?? "Untitled")
         if data.starts(with: Array("<?xml".utf8)) || data.starts(with: Array("<RVPresentationDocument".utf8)) {
-            throw ImportError.unsupported("A ProPresenter 6 file (\(url?.lastPathComponent ?? "XML"))")
+            throw ImportError.unsupported(tr("A ProPresenter 6 file (\(url?.lastPathComponent ?? "XML"))"))
         }
         let m = PBMessage(data)
         // A real presentation has a uuid (2) and a name (3), or at least cues.

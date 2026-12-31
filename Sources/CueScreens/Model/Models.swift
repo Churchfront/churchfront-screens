@@ -266,9 +266,9 @@ struct SlideElement: Codable, Hashable, Identifiable {
         switch kind {
         case .text:
             let first = text.split(separator: "\n").first.map(String.init) ?? ""
-            return first.isEmpty ? "Text" : String(first.prefix(28))
-        case .media: return media?.name ?? "Media"
-        case .image: return "Picture"
+            return first.isEmpty ? tr("Text") : String(first.prefix(28))
+        case .media: return media?.name ?? tr("Media")
+        case .image: return tr("Picture")
         case .shape: return shape.title
         }
     }
@@ -285,9 +285,9 @@ enum FillSource: Codable, Hashable {
     @MainActor var title: String {
         switch self {
         case .media(let m): m.name
-        case .screen(let id): "\(Store.shared.show.screens.first { $0.id == id }?.name ?? "A screen") output"
-        case .currentSlide: "Current slide"
-        case .nextSlide: "Next slide"
+        case .screen(let id): tr("\(Store.shared.show.screens.first { $0.id == id }?.name ?? tr("A screen")) output")
+        case .currentSlide: tr("Current slide")
+        case .nextSlide: tr("Next slide")
         }
     }
 }
@@ -295,7 +295,7 @@ enum FillSource: Codable, Hashable {
 /// The shapes a slide can hold.
 enum ShapeKind: String, Codable, CaseIterable {
     case rectangle, ellipse, line, triangle
-    var title: String { switch self { case .rectangle: "Rectangle"; case .ellipse: "Ellipse"; case .line: "Line"; case .triangle: "Triangle" } }
+    var title: String { switch self { case .rectangle: tr("Rectangle"); case .ellipse: tr("Ellipse"); case .line: tr("Line"); case .triangle: tr("Triangle") } }
     var icon: String { switch self { case .rectangle: "rectangle"; case .ellipse: "circle"; case .line: "line.diagonal"; case .triangle: "triangle" } }
 }
 
@@ -402,21 +402,21 @@ enum PresentationKind: String, Codable, CaseIterable {
 
     var title: String {
         switch self {
-        case .song: "Song"
-        case .message: "Message"
-        case .announcement: "Announcement"
-        case .scripture: "Scripture"
-        case .other: "Other"
+        case .song: tr("Song")
+        case .message: tr("Message", meaning: "sermon")
+        case .announcement: tr("Announcement")
+        case .scripture: tr("Scripture")
+        case .other: tr("Other")
         }
     }
     /// The Library section's name.
     var plural: String {
         switch self {
-        case .song: "Songs"
-        case .message: "Messages"
-        case .announcement: "Announcements"
-        case .scripture: "Scripture"
-        case .other: "Other"
+        case .song: tr("Songs")
+        case .message: tr("Messages", meaning: "sermon")
+        case .announcement: tr("Announcements")
+        case .scripture: tr("Scripture")
+        case .other: tr("Other")
         }
     }
     var icon: String {
@@ -609,11 +609,11 @@ enum Layer: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .media: "Media"
-        case .slide: "Slide"
-        case .announcements: "Announcements"
-        case .props: "Overlays"
-        case .messages: "Messages"
+        case .media: tr("Media")
+        case .slide: tr("Slide")
+        case .announcements: tr("Announcements")
+        case .props: tr("Overlays")
+        case .messages: tr("Messages")
         }
     }
 }
@@ -689,20 +689,20 @@ enum StageItemKind: String, Codable, CaseIterable {
     case screen                          // another screen's output, for a multiview
     var title: String {
         switch self {
-        case .currentSlide: "Current slide"
-        case .nextSlide: "Next slide"
-        case .currentText: "Current text"
-        case .nextText: "Next text"
-        case .notes: "Slide notes"
-        case .clock: "Clock"
-        case .timer: "Timer"
-        case .stageMessage: "Stage message"
-        case .groupName: "Group name"
-        case .nextGroup: "Next group"
-        case .playlistItem: "Playlist item"
-        case .videoCountdown: "Video countdown"
-        case .playback: "Playback (section and time)"
-        case .screen: "Screen output"
+        case .currentSlide: tr("Current slide")
+        case .nextSlide: tr("Next slide")
+        case .currentText: tr("Current text")
+        case .nextText: tr("Next text")
+        case .notes: tr("Slide notes")
+        case .clock: tr("Clock")
+        case .timer: tr("Timer")
+        case .stageMessage: tr("Stage message")
+        case .groupName: tr("Group name")
+        case .nextGroup: tr("Next group")
+        case .playlistItem: tr("Playlist item")
+        case .videoCountdown: tr("Video countdown")
+        case .playback: tr("Playback (section and time)")
+        case .screen: tr("Screen output")
         }
     }
 }
@@ -979,43 +979,43 @@ enum Action: Codable, Hashable {
 
     var title: String {
         switch self {
-        case .next: "Next slide"
-        case .previous: "Previous slide"
-        case .nextItem: "Next playlist item"
-        case .previousItem: "Previous playlist item"
-        case .triggerSlide(_, let i): "Trigger slide \(i + 1)"
-        case .triggerPlaylistItem(_, let i, let s): "Playlist item \(i + 1), slide \(s + 1)"
-        case .triggerGroup(let n): "Go to \(n)"
-        case .clearAll: "Clear all"
-        case .clear(let l): "Clear \(l.title.lowercased())"
-        case .clearToLogo: "Clear to logo"
-        case .setLook: "Change look"
-        case .setStageLayout(_, let id): "Stage: \(Store.shared.show.stageLayouts.first { $0.id == id }?.name ?? "layout")"
-        case .macro: "Run macro"
-        case .toggleProp: "Toggle overlay"
-        case .showMessage: "Show message"
-        case .hideMessage: "Hide message"
-        case .stageMessage(let s): "Stage message: \(s)"
-        case .hideStageMessage: "Hide stage message"
-        case .startTimer: "Start timer"
-        case .stopTimer: "Stop timer"
-        case .resetTimer: "Reset timer"
-        case .playMedia(let m): "Play \(m.name)"
-        case .canvasMedia(let c, let m): m.map { "Play \($0.name) on \(Store.shared.canvas(c)?.name ?? "a canvas")" } ?? "Clear \(Store.shared.canvas(c)?.name ?? "a canvas")"
-        case .spanCanvas(let c, let on): "\(Store.shared.canvas(c)?.name ?? "Canvas"): " + (on.map { $0 ? "span across screens" : "each screen its own" } ?? "toggle spanning")
-        case .playAudioPlaylist: "Play music"
-        case .nextTrack: "Next track"
-        case .stopAudio: "Stop music"
-        case .pauseMedia: "Pause media"
-        case .resumeMedia: "Resume media"
-        case .wait(let s): "Wait \(s) s"
-        case .showMode(let on): on == nil ? "Toggle Show mode" : (on! ? "Show mode" : "Edit mode")
-        case .sendMIDI(_, let k, let ch, let n, let v): "MIDI \(k.rawValue) ch \(ch) \(n) \(v)"
-        case .sendTCP(let h, let p, let t): "TCP \(h):\(p) \(t)"
-        case .sendUDP(let h, let p, let t): "UDP \(h):\(p) \(t)"
-        case .sendOSC(_, _, let a, let args) where args.isEmpty && Lightkey.parse(a) != nil: "Lightkey \(Lightkey.parse(a)!.page): \(Lightkey.parse(a)!.cue)"
-        case .sendOSC(let h, let p, let a, _): "OSC \(h):\(p) \(a)"
-        case .sendRossTalk(let h, _, let c): "RossTalk \(h) \(c)"
+        case .next: tr("Next slide")
+        case .previous: tr("Previous slide")
+        case .nextItem: tr("Next playlist item")
+        case .previousItem: tr("Previous playlist item")
+        case .triggerSlide(_, let i): tr("Trigger slide \(i + 1)")
+        case .triggerPlaylistItem(_, let i, let s): tr("Playlist item \(i + 1), slide \(s + 1)")
+        case .triggerGroup(let n): tr("Go to \(n)")
+        case .clearAll: tr("Clear all")
+        case .clear(let l): tr("Clear \(l.title.lowercased())")
+        case .clearToLogo: tr("Clear to logo")
+        case .setLook: tr("Change look")
+        case .setStageLayout(_, let id): tr("Stage: \(Store.shared.show.stageLayouts.first { $0.id == id }?.name ?? "layout")")
+        case .macro: tr("Run macro")
+        case .toggleProp: tr("Toggle overlay")
+        case .showMessage: tr("Show message")
+        case .hideMessage: tr("Hide message")
+        case .stageMessage(let s): tr("Stage message: \(s)")
+        case .hideStageMessage: tr("Hide stage message")
+        case .startTimer: tr("Start timer")
+        case .stopTimer: tr("Stop timer")
+        case .resetTimer: tr("Reset timer")
+        case .playMedia(let m): tr("Play \(m.name)")
+        case .canvasMedia(let c, let m): m.map { tr("Play \($0.name) on \(Store.shared.canvas(c)?.name ?? tr("a canvas"))") } ?? tr("Clear \(Store.shared.canvas(c)?.name ?? tr("a canvas"))")
+        case .spanCanvas(let c, let on): "\(Store.shared.canvas(c)?.name ?? tr("Canvas")): " + (on.map { $0 ? tr("span across screens") : tr("each screen its own") } ?? tr("toggle spanning"))
+        case .playAudioPlaylist: tr("Play music")
+        case .nextTrack: tr("Next track")
+        case .stopAudio: tr("Stop music")
+        case .pauseMedia: tr("Pause media")
+        case .resumeMedia: tr("Resume media")
+        case .wait(let s): tr("Wait \(s) s")
+        case .showMode(let on): on == nil ? tr("Toggle Show mode") : (on! ? tr("Show mode") : tr("Edit mode"))
+        case .sendMIDI(_, let k, let ch, let n, let v): tr("MIDI \(k.rawValue) ch \(ch) \(n) \(v)")
+        case .sendTCP(let h, let p, let t): tr("TCP \(h):\(p) \(t)")
+        case .sendUDP(let h, let p, let t): tr("UDP \(h):\(p) \(t)")
+        case .sendOSC(_, _, let a, let args) where args.isEmpty && Lightkey.parse(a) != nil: tr("Lightkey \(Lightkey.parse(a)!.page): \(Lightkey.parse(a)!.cue)")
+        case .sendOSC(let h, let p, let a, _): tr("OSC \(h):\(p) \(a)")
+        case .sendRossTalk(let h, _, let c): tr("RossTalk \(h) \(c)")
         case .http(let m, let u, _): "\(m) \(u)"
         }
     }
@@ -1034,13 +1034,13 @@ enum ControlTrigger: Codable, Hashable {
 
     var title: String {
         switch self {
-        case .midiNote(let ch, let n): "MIDI note \(n)" + (ch.map { " ch \($0)" } ?? "")
-        case .midiCC(let ch, let cc, let v): "MIDI CC \(cc)" + (v.map { "=\($0)" } ?? "") + (ch.map { " ch \($0)" } ?? "")
-        case .midiProgram(let ch, let p): "MIDI program \(p)" + (ch.map { " ch \($0)" } ?? "")
-        case .rossGPI(let n): "RossTalk GPI \(n)"
-        case .rossCC(let b, let n): "RossTalk CC \(b):\(n)"
-        case .text(let s): "Text \"\(s)\""
-        case .osc(let a): "OSC \(a)"
+        case .midiNote(let ch, let n): tr("MIDI note \(n)") + (ch.map { tr(" ch \($0)") } ?? "")
+        case .midiCC(let ch, let cc, let v): tr("MIDI CC \(cc)") + (v.map { "=\($0)" } ?? "") + (ch.map { tr(" ch \($0)") } ?? "")
+        case .midiProgram(let ch, let p): tr("MIDI program \(p)") + (ch.map { tr(" ch \($0)") } ?? "")
+        case .rossGPI(let n): tr("RossTalk GPI \(n)")
+        case .rossCC(let b, let n): tr("RossTalk CC \(b):\(n)")
+        case .text(let s): tr("Text \"\(s)\"")
+        case .osc(let a): tr("OSC \(a)")
         }
     }
 }
@@ -1303,27 +1303,27 @@ enum MIDIMapFunction: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .clearAll: "All"
-        case .clearSlide: "Slide"
-        case .clearMedia: "Background (media)"
-        case .clearAnnouncements: "Announcements"
-        case .clearProps: "Overlays"
-        case .clearMessages: "Messages"
-        case .clearAudio: "Audio"
-        case .clearToLogo: "To logo"
-        case .startTimer: "Start timer"
-        case .stopTimer: "Stop timer"
-        case .resetTimer: "Reset timer"
-        case .selectPlaylist: "Select playlist"
-        case .selectPlaylistItem: "Select playlist item"
-        case .triggerSlide: "Trigger slide"
-        case .triggerMedia: "Trigger media"
-        case .selectAudioPlaylist: "Select audio playlist"
-        case .triggerAudio: "Trigger audio"
-        case .selectPropCollection: "Select overlay collection"
-        case .toggleProp: "Toggle overlay"
-        case .selectMacroCollection: "Select macro collection"
-        case .triggerMacro: "Trigger macro"
+        case .clearAll: tr("All")
+        case .clearSlide: tr("Slide")
+        case .clearMedia: tr("Background (media)")
+        case .clearAnnouncements: tr("Announcements")
+        case .clearProps: tr("Overlays")
+        case .clearMessages: tr("Messages")
+        case .clearAudio: tr("Audio")
+        case .clearToLogo: tr("To logo")
+        case .startTimer: tr("Start timer")
+        case .stopTimer: tr("Stop timer")
+        case .resetTimer: tr("Reset timer")
+        case .selectPlaylist: tr("Select playlist")
+        case .selectPlaylistItem: tr("Select playlist item")
+        case .triggerSlide: tr("Trigger slide")
+        case .triggerMedia: tr("Trigger media")
+        case .selectAudioPlaylist: tr("Select audio playlist")
+        case .triggerAudio: tr("Trigger audio")
+        case .selectPropCollection: tr("Select overlay collection")
+        case .toggleProp: tr("Toggle overlay")
+        case .selectMacroCollection: tr("Select macro collection")
+        case .triggerMacro: tr("Trigger macro")
         }
     }
 

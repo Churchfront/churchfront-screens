@@ -74,12 +74,12 @@ struct ScreenTransitionsBar: View {
                 Button("All screens") { screenKey = "" }
                 Divider()
                 ForEach(screens) { s in Button(s.name) { screenKey = s.id.uuidString } }
-            } label: { Text(screen?.name ?? "All screens").font(Signal.sans(11)) }
+            } label: { Text(screen?.name ?? tr("All screens")).font(Signal.sans(11)) }
             .menuStyle(.borderlessButton).fixedSize()
             .help("Which screen the Words and Media fades change")
 
-            chip("Words", .slide)
-            chip("Media", .media)
+            chip(tr("Words"), .slide)
+            chip(tr("Media"), .media)
         }
     }
 
@@ -105,7 +105,7 @@ struct ScreenTransitionsBar: View {
                 Group {
                     if let s = screen {
                         InheritedTransitionEditor(title: "\(s.name): \(title.lowercased())", transition: ScreenTransitions.binding(s.id, layer),
-                                                  inherited: show(layer), inheritedFrom: "the show's, or the song's and slide's", opaque: layer == .media)
+                                                  inherited: show(layer), inheritedFrom: tr("the show's, or the song's and slide's"), opaque: layer == .media)
                     } else {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Every screen: \(title.lowercased())").font(Signal.sans(12, .semibold))
@@ -432,18 +432,18 @@ struct SlideGrid: View {
                     for g in c.groups.indices { for s in c.groups[g].slides.indices { c.groups[g].slides[s].chords = nil } }
                     c.key = nil
                     store.update(c)
-                    chordNote = "Removed the chords from \(p.name)."
+                    chordNote = tr("Removed the chords from \(p.name).")
                 }
             }
             Divider()
-            Menu("Key" + ((p.playKey ?? p.chartKey).map { ": \($0)" } ?? "")) {
-                Button("Chart's key" + (p.chartKey.map { " (\($0))" } ?? "")) { setKey(p, nil) }
+            Menu(tr("Key") + ((p.playKey ?? p.chartKey).map { ": \($0)" } ?? "")) {
+                Button(tr("Chart's key") + (p.chartKey.map { " (\($0))" } ?? "")) { setKey(p, nil) }
                 Divider()
                 ForEach(Transpose.keys, id: \.self) { k in
                     Button((p.playKey ?? p.chartKey) == k ? "✓ \(k)" : k) { setKey(p, k) }
                 }
             }
-            Button(stageNumbers ? "✓ Nashville numbers on stage" : "Nashville numbers on stage") {
+            Button(stageNumbers ? tr("✓ Nashville numbers on stage") : tr("Nashville numbers on stage")) {
                 let on = !stageNumbers
                 store.editShow { s in
                     for li in s.stageLayouts.indices { for ii in s.stageLayouts[li].items.indices { s.stageLayouts[li].items[ii].numbers = on } }
@@ -453,7 +453,7 @@ struct SlideGrid: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: "music.note").font(.system(size: 10))
-                LabelText(has ? "Chords" + ((p.playKey ?? p.chartKey).map { " \($0)" } ?? "") : "Chords", size: 11)
+                LabelText(has ? tr("Chords") + ((p.playKey ?? p.chartKey).map { " \($0)" } ?? "") : tr("Chords"), size: 11)
             }
             .foregroundStyle(has ? Signal.accent : Signal.inkMuted)
         }
@@ -469,12 +469,12 @@ struct SlideGrid: View {
         var c = p
         c.playKey = k
         store.update(c)
-        chordNote = k.map { "\(p.name) plays in \($0)." } ?? "\(p.name) plays in its chart's key."
+        chordNote = k.map { tr("\(p.name) plays in \($0).") } ?? tr("\(p.name) plays in its chart's key.")
     }
 
     private func addChart(_ p: Presentation) {
         let panel = NSOpenPanel()
-        panel.message = "Choose a chord chart: a ChordPro .txt or .cho, or a ProPresenter song that has chords"
+        panel.message = tr("Choose a chord chart: a ChordPro .txt or .cho, or a ProPresenter song that has chords")
         panel.allowedContentTypes = [.plainText, .text, .data]
         panel.allowsOtherFileTypes = true
         if let d = ChordCharts.defaultFolder { panel.directoryURL = d }
@@ -524,7 +524,7 @@ struct SlideGrid: View {
                     .buttonStyle(.plain)
                     .help("New slide at the end (Command-V pastes copied slides after the selected one)")
                 }
-                PillButton(title: "Edit") { edit(p) }
+                PillButton(title: tr("Edit")) { edit(p) }
                     .help("Open this presentation in the editor")
             }
             .padding(.horizontal, 14).frame(height: 46)
@@ -544,13 +544,13 @@ struct SlideGrid: View {
     private func summary(_ p: Presentation) -> String? {
         var parts: [String] = []
         if let a = p.arrangements.first(where: { $0.id == p.arrangementID }) { parts.append(a.name) }
-        if let k = p.playKey ?? p.chartKey, p.groups.contains(where: { $0.slides.contains { $0.chords != nil } }) { parts.append("Key " + k) }
+        if let k = p.playKey ?? p.chartKey, p.groups.contains(where: { $0.slides.contains { $0.chords != nil } }) { parts.append(tr("Key ") + k) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private func title(_ p: Presentation) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Caps(p.kind.rawValue)
+            Caps(p.kind.title)
             // Double-click the title to rename the presentation.
             RenamableName(id: p.id, name: p.name, font: Signal.subheading,
                           editing: Binding(get: { renamingTitle == p.id }, set: { renamingTitle = $0 ? p.id : nil }))
@@ -664,8 +664,8 @@ struct SlideThumb: View {
                     Text(SyncTool.time(t)).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle)
                         .help("Fires at \(SyncTool.time(t)) in the track")
                 }
-                if isLive { Caps("On air", color: Signal.program) }
-                else if isNext { Caps("Next", color: Signal.preview) }
+                if isLive { Caps(tr("On air"), color: Signal.program) }
+                else if isNext { Caps(tr("Next"), color: Signal.preview) }
             }
             .padding(.horizontal, 2)
         }

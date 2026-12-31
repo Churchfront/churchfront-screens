@@ -52,7 +52,7 @@ enum MediaCheck {
         let store = Store.shared
         for p in store.presentations { if let o = try? ObjectTools.dict(p) { walk(o, p.name) } }
         if let show = try? ObjectTools.dict(store.show) as? [String: Any] {
-            for (k, v) in show { walk(v, k == "media" ? "Media bin" : "Show settings") }
+            for (k, v) in show { walk(v, k == "media" ? tr("Media bin") : tr("Show settings")) }
         }
         return uses
     }

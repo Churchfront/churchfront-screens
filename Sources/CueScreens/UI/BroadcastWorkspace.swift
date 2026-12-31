@@ -12,16 +12,16 @@ struct BroadcastWorkspace: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            PageNav(title: "Stream", footnote: b.enabled ? nil : "Stream is off on this Mac. Turn it on in Setup, Video in.") {
-                NavRow(icon: "dot.radiowaves.left.and.right", title: "Live", selected: ui.broadcastPage == .live) { ui.broadcastPage = .live }
-                NavRow(icon: "slider.horizontal.3", title: "Setup", selected: ui.broadcastPage == .setup) { ui.broadcastPage = .setup }
-                NavRow(icon: "film", title: "Recordings", selected: false) { revealRecordings() }
+            PageNav(title: tr("Stream"), footnote: b.enabled ? nil : tr("Stream is off on this Mac. Turn it on in Setup, Video in.")) {
+                NavRow(icon: "dot.radiowaves.left.and.right", title: tr("Live"), selected: ui.broadcastPage == .live) { ui.broadcastPage = .live }
+                NavRow(icon: "slider.horizontal.3", title: tr("Setup", meaning: "stream"), selected: ui.broadcastPage == .setup) { ui.broadcastPage = .setup }
+                NavRow(icon: "film", title: tr("Recordings"), selected: false) { revealRecordings() }
             }
             Group {
                 if !b.enabled {
                     VStack(alignment: .leading, spacing: 14) {
-                        PageHeader(eyebrow: "Stream", title: "Off on this Mac",
-                                   subtitle: "Turn it on when this Mac should encode the live stream itself. With a dedicated encoder, leave it off and send the Alpha Key to your switcher.")
+                        PageHeader(eyebrow: tr("Stream"), title: tr("Off on this Mac"),
+                                   subtitle: tr("Turn it on when this Mac should encode the live stream itself. With a dedicated encoder, leave it off and send the Alpha Key to your switcher."))
                         Button("Turn on Stream") { b.enabled = true; ui.broadcastPage = .setup }
                         Spacer()
                     }
@@ -57,8 +57,8 @@ struct BroadcastLivePage: View {
         HStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    PageHeader(eyebrow: "Stream", title: "Live", subtitle: subtitle) {
-                        Tally(state: b.streaming ? .program : .off, label: b.streaming ? "On air · \(elapsed(b.streamStarted))" : "Off air")
+                    PageHeader(eyebrow: tr("Stream"), title: tr("Live"), subtitle: subtitle) {
+                        Tally(state: b.streaming ? .program : .off, label: b.streaming ? tr("On air · \(elapsed(b.streamStarted))") : tr("Off air"))
                     }
                     if let s = b.streamScreen {
                         ScreenComposite(screenID: s.id)
@@ -67,7 +67,7 @@ struct BroadcastLivePage: View {
                             .background(Signal.surfaceSunken)
                             .clipShape(RoundedRectangle(cornerRadius: Signal.rMD))
                             .overlay(RoundedRectangle(cornerRadius: Signal.rMD).stroke(b.streaming ? Signal.program : Signal.line, lineWidth: b.streaming ? 2 : 1))
-                        Text("The stream: \(b.input?.name ?? "no input") with \(s.name)'s look over it (\(store.currentLook.name)).")
+                        Text("The stream: \(b.input?.name ?? tr("no input")) with \(s.name)'s look over it (\(store.currentLook.name)).")
                             .font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle)
                     } else {
                         KitPanel {
@@ -77,8 +77,8 @@ struct BroadcastLivePage: View {
                             }
                         }
                     }
-                    if let error { Notice(tone: .danger, title: "The stream stopped", text: error) }
-                    else if let e = b.lastError { Notice(tone: .warning, title: "Last stream problem", text: e) }
+                    if let error { Notice(tone: .danger, title: tr("The stream stopped"), text: error) }
+                    else if let e = b.lastError { Notice(tone: .warning, title: tr("Last stream problem"), text: e) }
                 }
                 .padding(20)
             }
@@ -92,27 +92,27 @@ struct BroadcastLivePage: View {
                                 .contentShape(Rectangle())
                         }.buttonStyle(.plain)
                     } else {
-                        PrimaryButton(title: "Go live", icon: "dot.radiowaves.left.and.right", height: Signal.controlLG) { goLive() }
+                        PrimaryButton(title: tr("Go live"), icon: "dot.radiowaves.left.and.right", height: Signal.controlLG) { goLive() }
                             .frame(maxWidth: .infinity)
                     }
-                    PillButton(title: b.recording ? "Stop recording" : "Record", active: b.recording, height: Signal.controlLG) {
+                    PillButton(title: b.recording ? tr("Stop recording") : tr("Record"), active: b.recording, height: Signal.controlLG) {
                         do { b.recording ? b.stopRecording() : try b.startRecording(); error = nil } catch { self.error = error.localizedDescription }
                     }
                 }
                 HStack(spacing: 8) {
-                    stat("Bitrate", b.streaming ? String(format: "%.1f Mbps", b.outKbps / 1000) : "–", note: b.streaming ? "target \(b.bitrateKbps / 1000) Mbps" : "off air")
-                    stat("Dropped", b.streaming ? "\(b.encoderDrops + b.framesDropped)" : "–", note: "frames")
-                    stat("Recording", b.recording ? elapsed(b.recordStarted) : "–", note: b.recording ? "to Movies" : "off")
+                    stat(tr("Bitrate"), b.streaming ? String(format: "%.1f Mbps", b.outKbps / 1000) : "–", note: b.streaming ? tr("target \(b.bitrateKbps / 1000) Mbps") : tr("off air"))
+                    stat(tr("Dropped"), b.streaming ? "\(b.encoderDrops + b.framesDropped)" : "–", note: tr("frames"))
+                    stat(tr("Recording"), b.recording ? elapsed(b.recordStarted) : "–", note: b.recording ? tr("to Movies") : tr("off"))
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionLabel("Destinations")
+                    SectionLabel(tr("Destinations"))
                     ForEach(Broadcast.Destination.allCases) { d in
                         let on = b.destinations.contains(d)
                         HStack(spacing: 10) {
                             Circle().fill(b.streaming && on ? Signal.program : .clear)
                                 .overlay(Circle().stroke(b.streaming && on ? .clear : Signal.lineStrong))
                                 .frame(width: 9, height: 9)
-                            Text(d.rawValue).font(Signal.sans(13, .semibold))
+                            Text(trKnown(d.rawValue)).font(Signal.sans(13, .semibold))
                             Spacer()
                             Text(!on ? "Off" : (b.streaming ? "Sending" : (b.hasKey(d) ? "Ready" : "Needs a key"))).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                         }
@@ -121,7 +121,7 @@ struct BroadcastLivePage: View {
                 }
                 graphics
                 VStack(alignment: .leading, spacing: 6) {
-                    SectionLabel("Stream sound", trailing: b.audioDeviceID.flatMap { id in Broadcast.audioDevices.first { $0.uniqueID == id }?.localizedName } ?? "None")
+                    SectionLabel(tr("Stream sound"), trailing: b.audioDeviceID.flatMap { id in Broadcast.audioDevices.first { $0.uniqueID == id }?.localizedName } ?? tr("None"))
                     LevelMeter(levels: b.inputLevels).frame(height: 12)
                     Text("The meter moves while live or recording.").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                 }
@@ -133,13 +133,13 @@ struct BroadcastLivePage: View {
     }
 
     private var subtitle: String {
-        b.streaming ? "Sending to " + b.destinations.map(\.rawValue).sorted().joined(separator: " and ") + "." : "Ready when you are. Go live sends to every destination that's on."
+        b.streaming ? tr("Sending to ") + b.destinations.map { trKnown($0.rawValue) }.sorted().joined(separator: tr(" and ")) + "." : tr("Ready when you are. Go live sends to every destination that's on.")
     }
 
     /// What's on the stream: the words, and each overlay with a button to put it up or take it down.
     @ViewBuilder private var graphics: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel("Graphics on the stream")
+            SectionLabel(tr("Graphics on the stream"))
             if let s = b.streamScreen {
                 let look = store.currentLook
                 let li = store.show.looks.firstIndex { $0.id == look.id }
@@ -203,9 +203,9 @@ struct BroadcastSetupPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                PageHeader(eyebrow: "Stream", title: "Setup",
-                           subtitle: "This Mac is the encoder: an input comes in, the stream screen's look puts graphics over it, and it goes out by RTMP.") {
-                    Tally(state: b.streaming ? .program : (ready ? .preview : .off), label: b.streaming ? "On air" : (ready ? "Ready" : "Not ready"))
+                PageHeader(eyebrow: tr("Stream"), title: tr("Setup", meaning: "stream"),
+                           subtitle: tr("This Mac is the encoder: an input comes in, the stream screen's look puts graphics over it, and it goes out by RTMP.")) {
+                    Tally(state: b.streaming ? .program : (ready ? .preview : .off), label: b.streaming ? tr("On air") : (ready ? tr("Ready") : tr("Not ready")))
                 }
                 flow
                 HStack(alignment: .top, spacing: 16) {
@@ -225,13 +225,13 @@ struct BroadcastSetupPage: View {
 
     private var flow: some View {
         HStack(spacing: 8) {
-            flowCard("1 · In", b.input?.name ?? "No input yet", b.input == nil ? "Pick a camera, capture card or NDI source." : "Under the graphics on the stream screen.")
+            flowCard(tr("1 · In"), b.input?.name ?? tr("No input yet"), b.input == nil ? tr("Pick a camera, capture card or NDI source.") : tr("Under the graphics on the stream screen."))
             arrow
-            flowCard("2 · Graphics", b.streamScreen.map { "\($0.name), look \(store.currentLook.name)" } ?? "No stream screen", "Lower thirds and overlays come from the screen's look, set in Edit.")
+            flowCard(tr("2 · Graphics"), b.streamScreen.map { tr("\($0.name), look \(store.currentLook.name)") } ?? tr("No stream screen"), tr("Lower thirds and overlays come from the screen's look, set in Edit."))
             arrow
-            flowCard("3 · Encode", "\(b.preset.rawValue) · \(b.bitrateKbps / 1000) Mbps", "H.264 on the Mac's hardware encoder.")
+            flowCard(tr("3 · Encode"), tr("\(b.preset.rawValue) · \(b.bitrateKbps / 1000) Mbps"), tr("H.264 on the Mac's hardware encoder."))
             arrow
-            flowCard("4 · Out", b.destinations.isEmpty ? "No destinations" : b.destinations.map(\.rawValue).sorted().joined(separator: " + "), "Record a copy from the Live page.")
+            flowCard(tr("4 · Out"), b.destinations.isEmpty ? tr("No destinations") : b.destinations.map { trKnown($0.rawValue) }.sorted().joined(separator: " + "), tr("Record a copy from the Live page."))
         }
     }
     private var arrow: some View { Image(systemName: "arrow.right").font(.system(size: 13)).foregroundStyle(Signal.lineStrong) }
@@ -249,9 +249,9 @@ struct BroadcastSetupPage: View {
     }
 
     private var inputPanel: some View {
-        KitPanel(title: "Input and stream screen") {
+        KitPanel(title: tr("Input and stream screen")) {
             VStack(alignment: .leading, spacing: 12) {
-                FieldRow("Stream screen") {
+                FieldRow(tr("Stream screen")) {
                     HStack {
                         Picker("", selection: Binding(get: { b.screenID }, set: { b.screenID = $0; b.applyInput() })) {
                             Text("Pick one").tag(UUID?.none)
@@ -262,12 +262,12 @@ struct BroadcastSetupPage: View {
                         }
                     }
                 }
-                FieldRow("Input") {
+                FieldRow(tr("Input")) {
                     Picker("", selection: Binding(get: { b.input?.path ?? "" }, set: { path in
                         b.setInput(path.isEmpty ? nil : (inputs.first { $0.path == path }))
                     })) {
                         Text("None").tag("")
-                        ForEach(inputs, id: \.path) { m in Text((m.kind == .ndi ? "NDI · " : "") + m.name).tag(m.path) }
+                        ForEach(inputs, id: \.path) { m in Text((m.kind == .ndi ? tr("NDI · ") : "") + m.name).tag(m.path) }
                     }.labelsHidden()
                 }
                 Text("Pick a screen with no output of its own, or make one. Its look decides what goes over the input: set it under Edit, Looks. The input's port is patched in Setup.")
@@ -279,7 +279,7 @@ struct BroadcastSetupPage: View {
     private var inputs: [MediaRef] { cameras.map(CameraFeed.ref(for:)) + ndi.map(NDIFeed.ref(for:)) }
 
     private var destinationsPanel: some View {
-        KitPanel(title: "Destinations", note: "All go live together", padded: false) {
+        KitPanel(title: tr("Destinations"), note: tr("All go live together"), padded: false) {
             VStack(spacing: 0) {
                 ForEach(Broadcast.Destination.allCases) { d in
                     VStack(alignment: .leading, spacing: 8) {
@@ -287,11 +287,11 @@ struct BroadcastSetupPage: View {
                             Toggle("", isOn: Binding(get: { b.destinations.contains(d) }, set: { on in if on { b.destinations.insert(d) } else { b.destinations.remove(d) } }))
                                 .toggleStyle(.switch).controlSize(.small).labelsHidden()
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(d.rawValue).font(Signal.sans(13, .semibold))
-                                Text(d == .custom ? (b.customServer.isEmpty ? "No address yet" : b.customServer) : d.server).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle).lineLimit(1)
+                                Text(trKnown(d.rawValue)).font(Signal.sans(13, .semibold))
+                                Text(d == .custom ? (b.customServer.isEmpty ? tr("No address yet") : b.customServer) : d.server).font(Signal.mono(10)).foregroundStyle(Signal.inkSubtle).lineLimit(1)
                             }
                             Spacer()
-                            StatusChip(b.hasKey(d) ? (d == .custom ? "Address saved" : "Key saved") : "Needs a key", b.hasKey(d) ? .good : .off)
+                            StatusChip(b.hasKey(d) ? (d == .custom ? tr("Address saved") : tr("Key saved")) : tr("Needs a key"), b.hasKey(d) ? .good : .off)
                         }
                         if b.destinations.contains(d) {
                             HStack(spacing: 8) {
@@ -314,25 +314,25 @@ struct BroadcastSetupPage: View {
     }
 
     private var encoderPanel: some View {
-        KitPanel(title: "Encoder") {
+        KitPanel(title: tr("Encoder")) {
             VStack(alignment: .leading, spacing: 12) {
                 Picker("", selection: Binding(get: { b.preset }, set: { b.preset = $0 })) {
                     ForEach(Broadcast.Preset.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .labelsHidden().pickerStyle(.segmented)
-                FieldRow("Video") { Text("H.264, Apple hardware encoder") }
-                FieldRow("Bitrate") {
+                FieldRow(tr("Video")) { Text("H.264, Apple hardware encoder") }
+                FieldRow(tr("Bitrate")) {
                     HStack(spacing: 6) {
                         TextField("kbps", value: Binding(get: { b.bitrateKbps }, set: { b.bitrateKbps = max(500, min(20000, $0)) }), format: .number)
                             .textFieldStyle(.roundedBorder).frame(width: 90)
                         Text("kbps").foregroundStyle(Signal.inkSubtle)
                     }
                 }
-                FieldRow("Keyframes") { Text("every 2 s").font(Signal.mono(12)) }
-                FieldRow("Audio") { Text("AAC, 160 kbps, stereo") }
-                FieldRow("Upload needed") { Text(uploadNeeded).font(Signal.mono(12)) }
+                FieldRow(tr("Keyframes")) { Text("every 2 s").font(Signal.mono(12)) }
+                FieldRow(tr("Audio")) { Text("AAC, 160 kbps, stereo") }
+                FieldRow(tr("Upload needed")) { Text(uploadNeeded).font(Signal.mono(12)) }
                 if Broadcast.ffmpeg == nil {
-                    Notice(tone: .warning, title: "ffmpeg isn't on this Mac", text: "Streaming needs it: brew install ffmpeg, or place ffmpeg beside Churchfront Screens.")
+                    Notice(tone: .warning, title: tr("ffmpeg isn't on this Mac"), text: tr("Streaming needs it: brew install ffmpeg, or place ffmpeg beside Churchfront Screens."))
                 }
             }
         }
@@ -343,13 +343,13 @@ struct BroadcastSetupPage: View {
         let n = max(1, b.destinations.count)
         let kbps = Double(b.bitrateKbps + 160) * Double(n) * 1.5
         let mbps = Int((kbps / 1000).rounded())
-        return "about \(mbps) Mbps for \(n) destination" + (n == 1 ? "" : "s")
+        return n == 1 ? tr("about \(mbps) Mbps for 1 destination") : tr("about \(mbps) Mbps for \(n) destinations")
     }
 
     private var soundPanel: some View {
-        KitPanel(title: "Stream sound") {
+        KitPanel(title: tr("Stream sound")) {
             VStack(alignment: .leading, spacing: 10) {
-                FieldRow("Input") {
+                FieldRow(tr("Input")) {
                     Picker("", selection: Binding(get: { b.audioDeviceID ?? "" }, set: { b.audioDeviceID = $0.isEmpty ? nil : $0 })) {
                         Text("None (silent)").tag("")
                         ForEach(Broadcast.audioDevices, id: \.uniqueID) { Text($0.localizedName).tag($0.uniqueID) }

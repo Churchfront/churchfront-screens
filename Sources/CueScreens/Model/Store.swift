@@ -91,7 +91,7 @@ final class Store {
         refusal = opened.refusal
         unreadNotes = opened.tell
         opened.log.forEach(log)
-        if let refusal { report("opened without saving. \(refusal.message)") }
+        if let refusal { report(tr("opened without saving. \(refusal.message)")) }
         if canSave {
             try? fm.createDirectory(at: presentationsDir, withIntermediateDirectories: true)
             try? fm.createDirectory(at: mediaDir, withIntermediateDirectories: true)
@@ -101,8 +101,8 @@ final class Store {
         dec.dateDecodingStrategy = .iso8601
         dec.userInfo[DropLog.key] = dropped
         /// Where an entry that was left out can still be found.
-        let kept = opened.originals.map { "What was left out is in the backup \($0.lastPathComponent)." }
-            ?? (canSave ? "What was left out stays in the file, and a backup is made before the file is saved over." : "The file is left as it is.")
+        let kept = opened.originals.map { tr("What was left out is in the backup \($0.lastPathComponent).") }
+            ?? (canSave ? tr("What was left out stays in the file, and a backup is made before the file is saved over.") : tr("The file is left as it is."))
 
         // A show.json that is there but can't be read (permissions, a cloud copy not
         // downloaded, a disk error) is not a first launch: the app runs on the
@@ -121,7 +121,7 @@ final class Store {
                 let lost = dropped.take()
                 if !lost.isEmpty {
                     lossyShow = opened.originals == nil
-                    unread("In your settings and playlists, \(DropLog.sentence(lost)). \(kept)")
+                    unread(tr("In your settings and playlists, \(DropLog.sentence(lost)). \(kept)"))
                 }
             } catch {
                 _ = dropped.take()
@@ -167,7 +167,7 @@ final class Store {
             // last is used, and the other file is left alone.
             if let i = list.firstIndex(where: { $0.id == p.id }), let other = fileNames[p.id] {
                 let newer = p.modified > list[i].modified
-                if p != list[i] { unread("\(newer ? other : name) and \(newer ? name : other) are two versions of one presentation. The one changed last (\(newer ? name : other)) is used; the other file is left as it is in the Presentations folder.") }
+                if p != list[i] { unread(tr("\(newer ? other : name) and \(newer ? name : other) are two versions of one presentation. The one changed last (\(newer ? name : other)) is used; the other file is left as it is in the Presentations folder.")) }
                 guard newer else { continue }
                 list.remove(at: i)
                 dirty.remove(p.id)
@@ -178,11 +178,11 @@ final class Store {
             if moved { dirty.insert(p.id) }
             if !lost.isEmpty {
                 if opened.originals == nil { lossyFiles.insert(name) }
-                unread("In \(p.name), \(DropLog.sentence(lost)). \(kept)")
+                unread(tr("In \(p.name), \(DropLog.sentence(lost)). \(kept)"))
             }
         }
         if !damaged.isEmpty {
-            unread("\(damaged.count == 1 ? "This presentation file" : "These presentation files") couldn't be read: \(damaged.sorted().joined(separator: ", ")). \(damaged.count == 1 ? "It's" : "They're") left as \(damaged.count == 1 ? "it is" : "they are") in the library's Presentations folder, and never saved over.")
+            unread(tr("\(damaged.count == 1 ? tr("This presentation file") : tr("These presentation files")) couldn't be read: \(damaged.sorted().joined(separator: ", ")). \(damaged.count == 1 ? tr("It's") : tr("They're")) left as \(damaged.count == 1 ? tr("it is") : tr("they are")) in the library's Presentations folder, and never saved over."))
         }
         if list.isEmpty && damaged.isEmpty && showDirty && !showFileLocked && showMissing {
             // First launch: a starter library.
@@ -331,7 +331,7 @@ final class Store {
         if let i = presentations.firstIndex(where: { $0.id == p.id }) {
             let old = presentations[i]
             if undoPaused == 0 { Self.stampCues(&p, from: old) }
-            recordUndo(p.id.uuidString, name: "Edited \(p.name)", before: snapshot()) { $0.update(old) }
+            recordUndo(p.id.uuidString, name: tr("Edited \(p.name)"), before: snapshot()) { $0.update(old) }
             presentations[i] = p
             // The live cues hold play order indexes: keep them on the same slide.
             let new = p
@@ -339,7 +339,7 @@ final class Store {
         } else {
             let id = p.id
             if undoPaused == 0 { Self.stampCues(&p, from: nil) }
-            recordUndo(id.uuidString, name: "Added \(p.name)", before: snapshot()) { $0.delete(id) }
+            recordUndo(id.uuidString, name: tr("Added \(p.name)"), before: snapshot()) { $0.delete(id) }
             presentations.append(p)
             presentations.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         }
@@ -367,7 +367,7 @@ final class Store {
     func adoptShow(_ s: ShowConfig) { show = s; lastShow = s; onMain { Live.shared.playlistsChanged() } }
 
     func delete(_ id: UUID) {
-        if let old = presentation(id) { recordUndo("delete " + id.uuidString, name: "Deleted \(old.name)", before: snapshot()) { $0.update(old) } }
+        if let old = presentation(id) { recordUndo("delete " + id.uuidString, name: tr("Deleted \(old.name)"), before: snapshot()) { $0.update(old) } }
         presentations.removeAll { $0.id == id }
         // Moved to the Trash, so a mistake can be undone in Finder.
         let f = presentationsDir.appendingPathComponent(fileNames[id] ?? "\(id.uuidString).json")
@@ -563,7 +563,7 @@ final class Store {
         var out: [String] = []
         for id in t.presentations {
             let afterP = t.after.presentations.first { $0.id == id }, nowP = now.presentations.first { $0.id == id }
-            if afterP != nowP { out.append(nowP?.name ?? afterP?.name ?? "a presentation") }
+            if afterP != nowP { out.append(nowP?.name ?? afterP?.name ?? tr("a presentation")) }
         }
         let a = ChangeEntry.parts(t.after.show), n = ChangeEntry.parts(now.show)
         for k in t.show where a[k] != n[k] { out.append(ChangeEntry.partName(k)) }

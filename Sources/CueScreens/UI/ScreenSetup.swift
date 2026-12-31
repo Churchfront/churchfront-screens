@@ -40,11 +40,11 @@ struct ScreenSetupView: View {
     private var header: some View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 4) {
-                Caps("System", color: Signal.accent)
+                Caps(tr("System"), color: Signal.accent)
                 Text("VIDEO OUTPUTS").font(Signal.title).tracking(-0.28)
             }
             Spacer()
-            PillButton(title: "Identify displays", height: Signal.controlMD) { OutputWindows.shared.identify() }
+            PillButton(title: tr("Identify displays"), height: Signal.controlMD) { OutputWindows.shared.identify() }
             Menu {
                 ForEach(store.show.screens.filter(\.enabled)) { sc in
                     Menu(sc.name) {
@@ -65,7 +65,7 @@ struct ScreenSetupView: View {
             }
             .fixedSize()
             .help("A grid, color bars, a gray ramp or the screen's name on a screen, over everything it shows, to line up projectors and walls")
-            SignalSwitch(label: "Outputs", isOn: Binding(get: { live.showScreens }, set: { v in
+            SignalSwitch(label: tr("Outputs"), isOn: Binding(get: { live.showScreens }, set: { v in
                 live.showScreens = v
                 OutputWindows.shared.sync()
             }))
@@ -77,11 +77,11 @@ struct ScreenSetupView: View {
     @ViewBuilder private var statusNotice: some View {
         let live = presentationScreens.filter { $0.output != .none }
         if live.isEmpty {
-            Notice(tone: .accent, title: "Choose your presentation screen",
-                   text: "Nothing is sent to a display until you choose one. Click a display below and pick Front Screens, or send it to a Blackmagic output.")
+            Notice(tone: .accent, title: tr("Choose your presentation screen"),
+                   text: tr("Nothing is sent to a display until you choose one. Click a display below and pick Front Screens, or send it to a Blackmagic output."))
         } else if !self.live.showScreens {
-            Notice(tone: .warning, title: "Outputs are off",
-                   text: "Your screens are set up but hidden. Turn Outputs on, or press Command 1.")
+            Notice(tone: .warning, title: tr("Outputs are off"),
+                   text: tr("Your screens are set up but hidden. Turn Outputs on, or press Command 1."))
         } else {
             // Every enabled screen with an output, the stage included, one line each.
             let all = roomOrder(store.show.screens.filter { $0.enabled && $0.output != .none })
@@ -135,9 +135,9 @@ struct ScreenSetupView: View {
     private var canvasList: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Caps("Canvases")
+                Caps(tr("Canvases"))
                 Spacer()
-                PillButton(title: "Add a canvas", height: Signal.controlSM) {
+                PillButton(title: tr("Add a canvas"), height: Signal.controlSM) {
                     store.show.canvases.append(MediaCanvas(name: "Canvas \(store.show.canvases.count + 1)"))
                     store.showChanged()
                 }
@@ -194,7 +194,7 @@ struct ScreenSetupView: View {
     private var devices: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
-                Caps("Devices")
+                Caps(tr("Devices"))
                 Text("The displays and video outputs on this Mac. Click one to send a screen to it.")
                     .font(Signal.bodySm).foregroundStyle(Signal.inkSubtle)
             }
@@ -232,11 +232,11 @@ struct ScreenSetupView: View {
             // Identical displays can come up swapped after a restart.
             ForEach(Array(DisplayCheck.swappable.enumerated()), id: \.offset) { _, pair in
                 let (d1, s1, d2, s2) = pair
-                Notice(tone: .warning, title: "\(d1.name) \(d1.number) and \(d2.number) are the same model",
-                       text: "The Mac can swap identical displays when it starts. Click Identify to see which is which. If \(s1.name) and \(s2.name) are the wrong way round, click Swap.")
+                Notice(tone: .warning, title: tr("\(d1.name) \(d1.number) and \(d2.number) are the same model"),
+                       text: tr("The Mac can swap identical displays when it starts. Click Identify to see which is which. If \(s1.name) and \(s2.name) are the wrong way round, click Swap."))
                 HStack(spacing: 8) {
-                    PillButton(title: "Identify") { OutputWindows.shared.identify() }
-                    PillButton(title: "Swap \(s1.name) and \(s2.name)") { DisplayCheck.swap(s1.id, s2.id) }
+                    PillButton(title: tr("Identify")) { OutputWindows.shared.identify() }
+                    PillButton(title: tr("Swap \(s1.name) and \(s2.name)")) { DisplayCheck.swap(s1.id, s2.id) }
                 }
                 .help("\(d1.name) \(d1.number) shows \(s1.name); \(d2.name) \(d2.number) shows \(s2.name)")
             }
@@ -252,7 +252,7 @@ struct ScreenSetupView: View {
         let isOperator = d.id == OutputWindows.operatorDisplay?.id
         return Menu {
             ForEach(store.show.screens) { s in
-                Button((assigned.contains(s) ? "✓ " : "") + "Show \(s.name) here") { assign(s.id, to: d) }
+                Button((assigned.contains(s) ? "✓ " : "") + tr("Show \(s.name) here")) { assign(s.id, to: d) }
             }
             Divider()
             Button("Don't use this display") {
@@ -270,7 +270,7 @@ struct ScreenSetupView: View {
                     Text(d.name).font(Signal.sans(13, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                     Text(verbatim: "\(Int(d.pixels.width)) × \(Int(d.pixels.height))").font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
                     HStack(spacing: 4) {
-                        if isOperator { Badge(text: "Operator") }
+                        if isOperator { Badge(text: tr("Operator")) }
                         ForEach(assigned) { Badge(text: $0.name, tone: .success, dot: true) }
                     }
                 }
@@ -299,11 +299,11 @@ struct ScreenSetupView: View {
                 }
             }
             if !deckLink.builtWithSDK {
-                Notice(tone: .neutral, title: "Blackmagic output is not set up on this Mac",
-                       text: "Install Blackmagic Desktop Video, and build Churchfront Screens with the Desktop Video SDK (see Vendor/DeckLinkSDK/README.md). Then DeckLink and UltraStudio outputs appear here.")
+                Notice(tone: .neutral, title: tr("Blackmagic output is not set up on this Mac"),
+                       text: tr("Install Blackmagic Desktop Video, and build Churchfront Screens with the Desktop Video SDK (see Vendor/DeckLinkSDK/README.md). Then DeckLink and UltraStudio outputs appear here."))
             } else if deckLink.devices.isEmpty {
-                Notice(tone: .neutral, title: "No Blackmagic devices found",
-                       text: "Connect a DeckLink or UltraStudio and make sure Desktop Video sees it. " + (deckLink.lastError ?? ""))
+                Notice(tone: .neutral, title: tr("No Blackmagic devices found"),
+                       text: tr("Connect a DeckLink or UltraStudio and make sure Desktop Video sees it. ") + (deckLink.lastError ?? ""))
             } else {
                 // The card doesn't say which connector a hardware keyer sends its key on, so say it in words.
                 ForEach(store.show.screens.filter { s in s.enabled && { if case .decklink(_, _, true) = s.output { return true }; return false }() }) { s in
@@ -340,8 +340,8 @@ struct ScreenSetupView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(dev.name).font(Signal.sans(13, .semibold))
                                     HStack(spacing: 4) {
-                                        if dev.supportsKeying { Badge(text: "Fill + key") }
-                                        else if dev.keyingProfile != nil { Badge(text: "Keyer in another profile") }
+                                        if dev.supportsKeying { Badge(text: tr("Fill + key")) }
+                                        else if dev.keyingProfile != nil { Badge(text: tr("Keyer in another profile")) }
                                         ForEach(assigned) { Badge(text: $0.name, tone: .success, dot: true) }
                                         if assigned.isEmpty { Text("Free").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle) }
                                     }
@@ -364,12 +364,12 @@ struct ScreenSetupView: View {
     private var screenList: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Caps("Screens")
+                Caps(tr("Screens"))
                 Spacer()
-                PillButton(title: "Add presentation screen") {
+                PillButton(title: tr("Add presentation screen")) {
                     store.editShow { $0.screens.append(ScreenConfig(name: "Screen \($0.screens.count + 1)", role: .audience)) }
                 }
-                PillButton(title: "Add stage screen") {
+                PillButton(title: tr("Add stage screen")) {
                     store.editShow { s in
                         var sc = ScreenConfig(name: "Stage \(s.screens.filter { $0.role == .stage }.count + 1)", role: .stage)
                         sc.stageLayoutID = s.stageLayouts.first?.id
@@ -390,7 +390,7 @@ struct ScreenSetupView: View {
                     }
                     .padding(.top, 8)
                 } label: {
-                    Text("Turned off (\(off.count)): " + store.show.screens.filter { !$0.enabled }.map(\.name).joined(separator: ", "))
+                    Text(tr("Turned off (\(off.count)): ") + store.show.screens.filter { !$0.enabled }.map(\.name).joined(separator: ", "))
                         .font(Signal.sans(12, .semibold)).foregroundStyle(Signal.inkMuted)
                 }
             }
@@ -412,10 +412,10 @@ struct ScreenSetupView: View {
     private func assign(_ screenID: UUID, to d: DisplayInfo) {
         if d.id == OutputWindows.operatorDisplay?.id {
             let a = NSAlert()
-            a.messageText = "Use the screen you're working on?"
-            a.informativeText = "\(d.name) is where Churchfront Screens is open. The output will cover it. Press Command 1 at any time to hide every output."
-            a.addButton(withTitle: "Use this display")
-            a.addButton(withTitle: "Cancel")
+            a.messageText = tr("Use the screen you're working on?")
+            a.informativeText = tr("\(d.name) is where Churchfront Screens is open. The output will cover it. Press Command 1 at any time to hide every output.")
+            a.addButton(withTitle: tr("Use this display"))
+            a.addButton(withTitle: tr("Cancel"))
             guard a.runModal() == .alertFirstButtonReturn else { return }
         }
         // One screen per display: whatever was there moves off.
@@ -438,10 +438,10 @@ struct ScreenSetupView: View {
 
     private func switchProfile(_ dev: DeckLinkDevice) {
         let a = NSAlert()
-        a.messageText = "Switch \(dev.name) to \(dev.keyingProfile ?? "its keying profile")?"
-        a.informativeText = "This changes the card's profile for every app on this Mac, the same as Desktop Video Setup does. Its connectors pair up for fill and key, so the outputs are numbered again: check each screen's output afterwards. Close other apps using the card first."
-        a.addButton(withTitle: "Switch profile")
-        a.addButton(withTitle: "Cancel")
+        a.messageText = tr("Switch \(dev.name) to \(dev.keyingProfile ?? tr("its keying profile"))?")
+        a.informativeText = tr("This changes the card's profile for every app on this Mac, the same as Desktop Video Setup does. Its connectors pair up for fill and key, so the outputs are numbered again: check each screen's output afterwards. Close other apps using the card first.")
+        a.addButton(withTitle: tr("Switch profile"))
+        a.addButton(withTitle: tr("Cancel"))
         guard a.runModal() == .alertFirstButtonReturn else { return }
         deckLink.useKeyingProfile(dev.index)
     }
@@ -453,14 +453,14 @@ struct ScreenSetupView: View {
 
     func outputLabel(_ t: OutputTarget) -> String {
         switch t {
-        case .none: "nothing"
-        case .window: "a window on this Mac"
-        case .display(let s): DisplayInfo.find(s)?.name ?? "\(DisplayInfo.name(of: s)) (not connected)"
+        case .none: tr("nothing")
+        case .window: tr("a window on this Mac")
+        case .display(let s): DisplayInfo.find(s)?.name ?? tr("\(DisplayInfo.name(of: s)) (not connected)")
         case .decklink(let i, let mode, let key):
-            (deckLink.devices.first { $0.index == i }?.name ?? "Blackmagic \(i + 1)") + " \(mode)" + (key ? ", fill and key" : "")
+            (deckLink.devices.first { $0.index == i }?.name ?? tr("Blackmagic \(i + 1)")) + " \(mode)" + (key ? tr(", fill and key") : "")
         case .decklinkFillKey(let f, let k, let mode):
-            "fill on \(deckLink.name(f)), key on \(deckLink.name(k)) \(mode)"
-        case .ndi(let name, let alpha): "NDI as \"\(NDIOutputs.prefix)\(name)\"" + (alpha ? " with alpha" : "")
+            tr("fill on \(deckLink.name(f)), key on \(deckLink.name(k)) \(mode)")
+        case .ndi(let name, let alpha): tr("NDI as \"\(NDIOutputs.prefix)\(name)\"") + (alpha ? tr(" with alpha") : "")
         case .decklinkGroup(let t): t.map { deckLink.name($0.device) }.joined(separator: " + ")
         }
     }
@@ -486,7 +486,7 @@ struct ScreenRow: View {
                     TextField("Name", text: $screen.name).textFieldStyle(.plain).font(Signal.subheading)
                     Badge(text: roleTitle, tone: screen.role == .stage ? .neutral : .accent)
                     Spacer()
-                    SignalSwitch(label: "On", isOn: $screen.enabled)
+                    SignalSwitch(label: tr("On"), isOn: $screen.enabled)
                     Button(role: .destructive, action: onDelete) { Image(systemName: "trash").foregroundStyle(Signal.inkSubtle) }
                         .buttonStyle(.plain).help("Remove this screen")
                 }
@@ -624,23 +624,23 @@ struct ScreenRow: View {
 
     /// A fill and key or NDI feed is for a switcher or the stream, not the room.
     private var roleTitle: String {
-        if screen.role == .stage { return "Stage" }
+        if screen.role == .stage { return tr("Stage") }
         switch screen.output {
-        case .decklink(_, _, true), .decklinkFillKey: return "Switcher feed"
-        case .ndi: return "Network feed"
-        default: return "Presentation"
+        case .decklink(_, _, true), .decklinkFillKey: return tr("Switcher feed")
+        case .ndi: return tr("Network feed")
+        default: return tr("Presentation")
         }
     }
 
     private var currentLabel: String {
         switch screen.output {
-        case .none: "None"
-        case .window: "Window on this Mac"
-        case .display(let s): DisplayInfo.find(s).map { "\($0.number). \($0.name)" } ?? "\(DisplayInfo.name(of: s)) (not connected)"
-        case .decklink(let i, _, let k): (deckLink.devices.first { $0.index == i }?.name ?? "Blackmagic \(i + 1)") + (k ? ", fill and key" : "")
-        case .decklinkFillKey(let f, let k, _): "Fill \(deckLink.name(f)), key \(deckLink.name(k))"
-        case .ndi(let name, let alpha): "NDI: \(name)" + (alpha ? ", alpha" : "")
-        case .decklinkGroup(let t): "Split across \(t.count) outputs"
+        case .none: tr("None")
+        case .window: tr("Window on this Mac")
+        case .display(let s): DisplayInfo.find(s).map { "\($0.number). \($0.name)" } ?? tr("\(DisplayInfo.name(of: s)) (not connected)")
+        case .decklink(let i, _, let k): (deckLink.devices.first { $0.index == i }?.name ?? tr("Blackmagic \(i + 1)")) + (k ? tr(", fill and key") : "")
+        case .decklinkFillKey(let f, let k, _): tr("Fill \(deckLink.name(f)), key \(deckLink.name(k))")
+        case .ndi(let name, let alpha): tr("NDI: \(name)") + (alpha ? tr(", alpha") : "")
+        case .decklinkGroup(let t): tr("Split across \(t.count) outputs")
         }
     }
 }
@@ -710,14 +710,14 @@ struct ShapeEditor: View {
                 }
                 HStack(spacing: 8) {
                     Text("Edge blend").foregroundStyle(Signal.inkMuted)
-                    num("Left", \.blendLeft); num("Right", \.blendRight); num("Top", \.blendTop); num("Bottom", \.blendBottom)
-                    num("Gamma", \.gamma)
+                    num(tr("Left"), \.blendLeft); num(tr("Right"), \.blendRight); num(tr("Top"), \.blendTop); num(tr("Bottom"), \.blendBottom)
+                    num(tr("Gamma"), \.gamma)
                 }
                 HStack(spacing: 8) {
                     Text("Corners").foregroundStyle(Signal.inkMuted)
-                    num("Radius", \.cornerRadius)
+                    num(tr("Radius"), \.cornerRadius)
                     Text("Mask").foregroundStyle(Signal.inkMuted)
-                    Button(s.maskPath.map { ($0 as NSString).lastPathComponent } ?? "Choose image") {
+                    Button(s.maskPath.map { ($0 as NSString).lastPathComponent } ?? tr("Choose image")) {
                         let p = NSOpenPanel(); p.allowedContentTypes = [.png, .image]
                         if p.runModal() == .OK, let u = p.url { set { $0.maskPath = u.path } }
                     }
@@ -729,7 +729,7 @@ struct ShapeEditor: View {
             .font(Signal.bodySm)
             .padding(.top, 6)
         } label: {
-            Text(shape == nil ? "SHAPE: whole picture" : "SHAPE: " + regionLabel + (s.needsMask ? ", masked" : ""))
+            Text(shape == nil ? tr("SHAPE: whole picture") : tr("SHAPE: ") + regionLabel + (s.needsMask ? tr(", masked") : ""))
                 .font(Signal.label).tracking(12 * 0.09).foregroundStyle(Signal.inkMuted)
         }
     }
@@ -750,10 +750,10 @@ struct ShapeEditor: View {
     }
 
     private var regionLabel: String {
-        guard let r = s.region else { return "The whole picture" }
-        if r.x == 0 && r.w < 1920 { return "Left of two" }
-        if abs(r.x + r.w - 1920) < 0.5 && r.x > 0 { return "Right of two" }
-        return "A custom part"
+        guard let r = s.region else { return tr("The whole picture") }
+        if r.x == 0 && r.w < 1920 { return tr("Left of two") }
+        if abs(r.x + r.w - 1920) < 0.5 && r.x > 0 { return tr("Right of two") }
+        return tr("A custom part")
     }
 
     private func num(_ label: String, _ kp: WritableKeyPath<ScreenShape, Double>) -> some View {

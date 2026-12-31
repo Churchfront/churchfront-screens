@@ -32,8 +32,8 @@ struct CollectionBar: View {
                 }
             } label: {
                 HStack(spacing: 5) {
-                    Caps("Collection")
-                    Text(current.map { "\(number($0)) · \($0.name)" } ?? "All \(noun)").font(Signal.sans(12, .semibold)).lineLimit(1)
+                    Caps(tr("Collection"))
+                    Text(current.map { "\(number($0)) · \($0.name)" } ?? tr("All \(noun)")).font(Signal.sans(12, .semibold)).lineLimit(1)
                     Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)).foregroundStyle(Signal.inkMuted)
                 }
             }

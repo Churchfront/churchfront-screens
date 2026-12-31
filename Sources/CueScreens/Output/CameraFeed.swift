@@ -28,7 +28,7 @@ final class CameraFeed: NSObject, @unchecked Sendable, AVCaptureVideoDataOutputS
 
     static func name(of m: MediaRef) -> String {
         let id = m.path.hasPrefix("camera:") ? String(m.path.dropFirst(7)) : m.path
-        return devices().first { $0.uniqueID == id }?.localizedName ?? "Video input"
+        return devices().first { $0.uniqueID == id }?.localizedName ?? tr("Video input")
     }
 
     /// Starts capture from the device a media ref names. Asks for camera

@@ -54,7 +54,7 @@ struct CanvasToolbar: View {
                 }
                 Button("Current slide") { addLive(.currentSlide) }
                 Button("Next slide") { addLive(.nextSlide) }
-            } label: { Label("Live", systemImage: "rectangle.on.rectangle") }.fixedSize()
+            } label: { Label(tr("Live", meaning: "picture"), systemImage: "rectangle.on.rectangle") }.fixedSize()
                 .help("A box showing another screen's output or the live slide: for multiviews and confidence screens")
             Divider().frame(height: 18)
             Menu {
@@ -135,7 +135,7 @@ struct ObjectList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Caps("Objects")
+            Caps(tr("Objects"))
             if slide.elements.isEmpty {
                 Text("Nothing on this slide yet. Add text, a shape or media above.").font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
             }
@@ -143,7 +143,7 @@ struct ObjectList: View {
             ForEach(slide.elements.indices.reversed(), id: \.self) { i in
                 let e = slide.elements[i]
                 HStack(spacing: 8) {
-                    Image(systemName: icon(e)).frame(width: 16).foregroundStyle(Signal.inkMuted)
+                    Image(systemName: icon(e)).latinSymbol().frame(width: 16).foregroundStyle(Signal.inkMuted)
                     Text(e.title).lineLimit(1).font(Signal.sans(12, selection.contains(e.id) ? .semibold : .regular))
                     Spacer()
                     if e.kind == .text, let theme = themeText, let a = e.textStyle(theme).animation {
@@ -250,7 +250,7 @@ struct ObjectInspector: View {
 
     @ViewBuilder private var textSection: some View {
         HStack {
-            Caps("Words")
+            Caps(tr("Words"))
             Spacer()
             Menu("Insert") {
                 Button("Time, {time}") { element.text += "{time}" }
@@ -285,12 +285,12 @@ struct ObjectInspector: View {
                 .font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
             Button("Edit the \(theme.name) theme…") { DesignWindow.open(.themes(theme.id)) }.buttonStyle(.link)
         }
-        Caps("Box behind the words")
+        Caps(tr("Box behind the words"))
         fillRow
     }
 
     @ViewBuilder private var shapeSection: some View {
-        Caps("Shape")
+        Caps(tr("Shape"))
         Picker("", selection: $element.shape) {
             ForEach(ShapeKind.allCases, id: \.self) { Label($0.title, systemImage: $0.icon).tag($0) }
         }.labelsHidden()
@@ -298,7 +298,7 @@ struct ObjectInspector: View {
     }
 
     @ViewBuilder private var mediaSection: some View {
-        Caps(element.media?.kind == .video ? "Video" : "Picture")
+        Caps(element.media?.kind == .video ? tr("Video") : tr("Picture"))
         Text(element.media?.name ?? "").lineLimit(1).foregroundStyle(Signal.inkMuted)
         HStack {
             Button("Edit media…", action: onEditMedia)
@@ -333,14 +333,14 @@ struct ObjectInspector: View {
                     ForEach(NDIFeed.shared.sources(), id: \.self) { n in Button("NDI: \(NDIFeed.shortName(n))") { element.source = .media(NDIFeed.ref(for: n)) } }
                     ForEach(store.show.media.filter { $0.kind == .window }) { m in Button("Window: \(m.name)") { element.source = .media(m) } }
                 }
-                Section("Live") {
+                Section(tr("Live", meaning: "picture")) {
                     ForEach(store.show.screens.filter { $0.role == .audience }) { sc in
                         Button("\(sc.name) output") { element.source = .screen(sc.id) }
                     }
                     Button("Current slide") { element.source = .currentSlide }
                     Button("Next slide") { element.source = .nextSlide }
                 }
-            } label: { Text(element.source?.title ?? "Nothing") }
+            } label: { Text(element.source?.title ?? tr("Nothing")) }
             .fixedSize()
             .help("Fill this box with a picture, a video, a camera, another screen's output (a multiview) or the live slide")
             if element.kind == .text, element.source != nil {
@@ -371,7 +371,7 @@ struct ObjectInspector: View {
     }
 
     @ViewBuilder private var placeSection: some View {
-        Caps("Place")
+        Caps(tr("Place"))
         if element.kind == .text && element.box == .safe {
             HStack {
                 Text("In the theme's text box.").font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
@@ -486,7 +486,7 @@ struct ElementBuildCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 Image(systemName: "sparkles").foregroundStyle(Signal.accent)
-                Caps("Build")
+                Caps(tr("Build"))
                 Spacer()
             }
             Picker("", selection: mode) {
@@ -521,7 +521,7 @@ struct ElementBuildCard: View {
 
     @ViewBuilder private var followingText: some View {
         if let whole {
-            let source = whole.fromTheme.map { "the \($0) theme's build" } ?? "its own build"
+            let source = whole.fromTheme.map { tr("the \($0) theme's build") } ?? tr("its own build")
             if let a = whole.build {
                 Text("Same as the whole \(whole.name), which uses \(source). \(a.sentence)").font(Signal.bodySm)
                     .fixedSize(horizontal: false, vertical: true)

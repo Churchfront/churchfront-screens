@@ -23,7 +23,7 @@ struct Inspector: View {
 
     private var editBody: some View {
         VStack(spacing: 0) {
-            PanelHeader(title: "Outputs")   // the meter stands beside the previews now
+            PanelHeader(title: tr("Outputs"))   // the meter stands beside the previews now
             // The previews' height drags, so a wide inspector can show them big.
             if ui.shows(.outputPreviews) {
                 // The grid's width is fixed from the space outside the scroll view, with room
@@ -50,7 +50,7 @@ struct Inspector: View {
             if ui.showMode {
                 OperatorPanel()     // show mode runs the service from one panel, clear pinned at the top
             } else {
-            IconTabs(items: UIState.Tool.visible.map { ($0, $0.rawValue, $0.icon) }, selection: $ui.tool)
+            IconTabs(items: UIState.Tool.visible.map { ($0, trKnown($0.rawValue), $0.icon) }, selection: $ui.tool)
                 .background(Signal.surfaceHeader)
             GateChips(gates: UIState.Tool.allCases.map(\.gate))
                 .padding(.bottom, 12)
@@ -134,7 +134,7 @@ struct Inspector: View {
                 }
             } label: {
                 HStack(spacing: 4) {
-                    Text(outputsShowAll ? "All screens" : (shown?.name ?? "Screen"))
+                    Text(outputsShowAll ? tr("All screens") : (shown?.name ?? tr("Screen")))
                         .font(Signal.sans(12, .semibold)).lineLimit(1)
                     Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
                     Spacer(minLength: 0)
@@ -182,13 +182,13 @@ struct Inspector: View {
 
     private func outputName(_ s: ScreenConfig) -> String {
         switch s.output {
-        case .none: "off"
-        case .window: "window"
-        case .display: "display"
-        case .decklink(_, _, let key): key ? "fill + key" : "SDI"
-        case .decklinkFillKey: "fill + key"
-        case .decklinkGroup(let t): "SDI × \(t.count)"
-        case .ndi(_, let alpha): alpha ? "NDI + alpha" : "NDI"
+        case .none: tr("off")
+        case .window: tr("window")
+        case .display: tr("display")
+        case .decklink(_, _, let key): key ? tr("fill + key") : tr("SDI")
+        case .decklinkFillKey: tr("fill + key")
+        case .decklinkGroup(let t): tr("SDI × \(t.count)")
+        case .ndi(_, let alpha): alpha ? tr("NDI + alpha") : tr("NDI")
         }
     }
 }

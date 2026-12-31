@@ -7,20 +7,20 @@ import Foundation
 struct LowerThird: Codable, Hashable, Identifiable {
     enum Position: String, Codable, CaseIterable {
         case left, center, right
-        var title: String { switch self { case .left: "Left"; case .center: "Middle"; case .right: "Right" } }
+        var title: String { switch self { case .left: tr("Left"); case .center: tr("Middle"); case .right: tr("Right") } }
     }
     enum Motion: String, Codable, CaseIterable {
         case slide, wipe, rise, fade, cut
-        var title: String { switch self { case .slide: "Slide in"; case .wipe: "Wipe on"; case .rise: "Rise"; case .fade: "Fade"; case .cut: "Cut" } }
+        var title: String { switch self { case .slide: tr("Slide in"); case .wipe: tr("Wipe on"); case .rise: tr("Rise"); case .fade: tr("Fade"); case .cut: tr("Cut") } }
     }
     enum AccentSide: String, Codable, CaseIterable {
         case left, top, bottom
-        var title: String { switch self { case .left: "Left edge"; case .top: "Top edge"; case .bottom: "Bottom edge" } }
+        var title: String { switch self { case .left: tr("Left edge"); case .top: tr("Top edge"); case .bottom: tr("Bottom edge") } }
     }
     /// Which words go on the second line.
     enum Split: String, Codable, CaseIterable {
         case firstLine, none
-        var title: String { switch self { case .firstLine: "First line big, the rest below"; case .none: "Every line the same" } }
+        var title: String { switch self { case .firstLine: tr("First line big, the rest below"); case .none: tr("Every line the same") } }
     }
 
     var id = UUID()

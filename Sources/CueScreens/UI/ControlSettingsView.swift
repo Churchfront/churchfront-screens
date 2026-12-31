@@ -59,9 +59,9 @@ struct ControlSettingsView: View {
         case .cuesMap: midiMapCard
         case .network: network
         case .triggers: mappings
-        case .guide: SettingsCard(title: "Guide track", subtitle: "Section calls heard on the guide track put up each section of the open song. Its input is on the Audio page.") { GuideSection() }
-        case .sections: SettingsCard(title: "Sections and tempo from MIDI", subtitle: "A note or program change from the track app at each section puts up that section of the open song.") { MIDISectionsSection() }
-        case .proPresenter: SettingsCard(title: "Follow ProPresenter", subtitle: ProPresenterFollowSection.about) { ProPresenterFollowSection() }
+        case .guide: SettingsCard(title: tr("Guide track"), subtitle: tr("Section calls heard on the guide track put up each section of the open song. Its input is on the Audio page.")) { GuideSection() }
+        case .sections: SettingsCard(title: tr("Sections and tempo from MIDI"), subtitle: tr("A note or program change from the track app at each section puts up that section of the open song.")) { MIDISectionsSection() }
+        case .proPresenter: SettingsCard(title: tr("Follow ProPresenter"), subtitle: ProPresenterFollowSection.about) { ProPresenterFollowSection() }
         }
     }
 
@@ -70,32 +70,32 @@ struct ControlSettingsView: View {
             VStack(alignment: .leading, spacing: 20) {
                 if !embedded {
                     VStack(alignment: .leading, spacing: 4) {
-                        Caps("System", color: Signal.accent)
+                        Caps(tr("System"), color: Signal.accent)
                         Text("AUTOMATION AND CONTROL").font(Signal.title).tracking(-0.28)
                     }
                 }
                 if part == nil { status }
                 if shows(.follow) {
-                    if part == nil { Caps("Follow").padding(.top, 6) }
+                    if part == nil { Caps(tr("Follow")).padding(.top, 6) }
                     playback
-                    SettingsCard(title: "Guide track", subtitle: "Section calls heard on the guide track put up each section of the open song. Its input is on the Audio page.") {
+                    SettingsCard(title: tr("Guide track"), subtitle: tr("Section calls heard on the guide track put up each section of the open song. Its input is on the Audio page.")) {
                         GuideSection()
                     }
                 }
                 if shows(.midi) {
-                    if part == nil { Caps("MIDI").padding(.top, 6) }
+                    if part == nil { Caps(tr("MIDI")).padding(.top, 6) }
                     midiIn
-                    SettingsCard(title: "Sections and tempo from MIDI", subtitle: "A note or program change from the track app at each section puts up that section of the open song.") {
+                    SettingsCard(title: tr("Sections and tempo from MIDI"), subtitle: tr("A note or program change from the track app at each section puts up that section of the open song.")) {
                         MIDISectionsSection()
                     }
                     midiMapCard
                 }
                 if shows(.network) {
-                    if part == nil { Caps("Network").padding(.top, 6) }
+                    if part == nil { Caps(tr("Network")).padding(.top, 6) }
                     network
                 }
                 if part == nil || part == .midi {
-                    Caps("Mappings").padding(.top, 6)
+                    Caps(tr("Mappings")).padding(.top, 6)
                     mappings
                 }
             }
@@ -113,7 +113,7 @@ struct ControlSettingsView: View {
         HStack(spacing: 10) {
             Circle().fill(on ? Signal.success : Signal.inkSubtle).frame(width: 7, height: 7)
             Text(name).font(Signal.sans(13, .semibold)).frame(width: 150, alignment: .leading)
-            Text(text).font(Signal.mono(12)).foregroundStyle(Signal.inkMuted).lineLimit(1)
+            Text(trStatus(text)).font(Signal.mono(12)).foregroundStyle(Signal.inkMuted).lineLimit(1)
             Spacer(minLength: 0)
         }
     }
@@ -125,7 +125,7 @@ struct ControlSettingsView: View {
                 let s = services.status[k] ?? "Off"
                 statusLine(k, s, on: s != "Off")
             }
-            statusLine("Playback", peers.isEmpty ? PlaybackSync.shared.status : "Following " + peers.joined(separator: ", "), on: !peers.isEmpty)
+            statusLine(tr("Playback"), peers.isEmpty ? PlaybackSync.shared.status : tr("Following ") + peers.joined(separator: ", "), on: !peers.isEmpty)
             if let url = services.remoteURL, let u = URL(string: url) {
                 HStack(spacing: 10) {
                     Circle().fill(Signal.success).frame(width: 7, height: 7)
@@ -143,8 +143,8 @@ struct ControlSettingsView: View {
     // MARK: Playback and Director
 
     private var playback: some View {
-        SettingsCard(title: "Playback and Churchfront Tracks", subtitle: "Churchfront Sync: a playback app (Churchfront Tracks) tells Churchfront Screens the song and where it is, and the slides follow.") {
-            port("Churchfront Sync", \.syncEnabled, \.syncPort)
+        SettingsCard(title: tr("Playback and Churchfront Tracks"), subtitle: tr("Churchfront Sync: a playback app (Churchfront Tracks) tells Churchfront Screens the song and where it is, and the slides follow.")) {
+            port(tr("Churchfront Sync"), \.syncEnabled, \.syncPort)
             Toggle("Slides follow the tracks", isOn: bind(\.followPlayback)).toggleStyle(.switch).controlSize(.small)
             Toggle("Services follow Churchfront Tracks' setlists", isOn: bind(\.syncServicesWithDirector)).toggleStyle(.switch).controlSize(.small)
                 .help("Each Churchfront Tracks setlist is a service here: its songs fill the service's Worship section in Churchfront Tracks' order. Everything else in the service stays yours.")
@@ -168,7 +168,7 @@ struct ControlSettingsView: View {
     // MARK: MIDI
 
     private var midiIn: some View {
-        SettingsCard(title: "MIDI in", subtitle: "From Playback, Lightkey, a controller, or the IAC bus on this Mac. Unticked sources are ignored.") {
+        SettingsCard(title: tr("MIDI in"), subtitle: tr("From Playback, Lightkey, a controller, or the IAC bus on this Mac. Unticked sources are ignored.")) {
             Toggle("Listen to MIDI", isOn: bind(\.midiEnabled)).toggleStyle(.switch).controlSize(.small)
             if midi.sourceNames.isEmpty { Text("No MIDI sources on this Mac").foregroundStyle(Signal.inkSubtle) }
             VStack(alignment: .leading, spacing: 4) {
@@ -195,13 +195,13 @@ struct ControlSettingsView: View {
     // MARK: Network
 
     private var network: some View {
-        SettingsCard(title: "Network control", subtitle: "Companion, Stream Deck, a switcher's RossTalk, or another Cue app. TCP, UDP, RossTalk, OSC and HTTP take the same words: next, previous, clear all, look <name>, macro <name>, group <name>, slide <n>, item <n>, stage <text>. OSC addresses work the same way, like /next or /look/Service.") {
-            port("RossTalk", \.rossTalkEnabled, \.rossTalkPort)
-            port("TCP text", \.tcpEnabled, \.tcpPort)
-            port("UDP text", \.udpEnabled, \.udpPort)
-            port("OSC", \.oscEnabled, \.oscPort)
-            port("HTTP and phone remote", \.httpEnabled, \.httpPort)
-            port("Presentation API (for apps built to drive ProPresenter's published API)", \.proPresenterAPIEnabled, \.proPresenterAPIPort)
+        SettingsCard(title: tr("Network control"), subtitle: tr("Companion, Stream Deck, a switcher's RossTalk, or another Cue app. TCP, UDP, RossTalk, OSC and HTTP take the same words: next, previous, clear all, look <name>, macro <name>, group <name>, slide <n>, item <n>, stage <text>. OSC addresses work the same way, like /next or /look/Service.")) {
+            port(tr("RossTalk"), \.rossTalkEnabled, \.rossTalkPort)
+            port(tr("TCP text"), \.tcpEnabled, \.tcpPort)
+            port(tr("UDP text"), \.udpEnabled, \.udpPort)
+            port(tr("OSC"), \.oscEnabled, \.oscPort)
+            port(tr("HTTP and phone remote"), \.httpEnabled, \.httpPort)
+            port(tr("Presentation API (for apps built to drive ProPresenter's published API)"), \.proPresenterAPIEnabled, \.proPresenterAPIPort)
             HStack(spacing: 10) {
                 Text("Remote password").foregroundStyle(Signal.inkMuted).frame(width: 140, alignment: .leading)
                 SecureField("Needed for the phone remote", text: bind(\.remotePassword)).textFieldStyle(.roundedBorder).frame(width: 220)
@@ -212,7 +212,7 @@ struct ControlSettingsView: View {
     // MARK: Mappings
 
     private var mappings: some View {
-        SettingsCard(title: "Triggers", subtitle: "A MIDI note, a RossTalk GPI or custom control, a text line or an OSC address that runs an action. Learn listens for the next MIDI message.") {
+        SettingsCard(title: tr("Triggers"), subtitle: tr("A MIDI note, a RossTalk GPI or custom control, a text line or an OSC address that runs an action. Learn listens for the next MIDI message.")) {
             if store.show.mappings.isEmpty {
                 Text("No triggers yet.").foregroundStyle(Signal.inkSubtle)
             }
@@ -252,7 +252,7 @@ struct ControlSettingsView: View {
 
     private var midiMapCard: some View {
         let m = store.show.control.midiMap
-        return SettingsCard(title: "MIDI note map", subtitle: "Notes on one channel run a function; for everything but the clears, the note's velocity is the number of the thing (1 to 127): Select playlist 2, Select playlist item 4 (numbered as the playlist shows, headers included), Trigger slide 1. The default numbers follow the layout in ProPresenter's published MIDI settings, so controllers and shows set up for that layout work here.") {
+        return SettingsCard(title: tr("MIDI note map"), subtitle: tr("Notes on one channel run a function; for everything but the clears, the note's velocity is the number of the thing (1 to 127): Select playlist 2, Select playlist item 4 (numbered as the playlist shows, headers included), Trigger slide 1. The default numbers follow the layout in ProPresenter's published MIDI settings, so controllers and shows set up for that layout work here.")) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 16) { mapControls(m); Spacer() }
                 VStack(alignment: .leading, spacing: 8) { mapControls(m) }
@@ -260,7 +260,7 @@ struct ControlSettingsView: View {
             DisclosureGroup(isExpanded: $showMap) {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(MIDIMapFunction.Section.allCases, id: \.self) { sec in
-                        Text(sec.rawValue).font(Signal.sans(11, .semibold)).foregroundStyle(Signal.inkMuted).padding(.top, 6)
+                        Text(trKnown(sec.rawValue)).font(Signal.sans(11, .semibold)).foregroundStyle(Signal.inkMuted).padding(.top, 6)
                         ForEach(MIDIMapFunction.allCases.filter { $0.section == sec }) { f in
                             HStack(spacing: 8) {
                                 Text(f.title).frame(width: 220, alignment: .leading)
@@ -336,7 +336,7 @@ struct TriggerEditor: View {
             case .midiCC(let ch, let cc, let v):
                 Text("CC"); num(cc) { trigger = .midiCC(channel: ch, cc: $0, value: v) }; channel(ch) { trigger = .midiCC(channel: $0, cc: cc, value: v) }
             case .midiProgram(let ch, let p):
-                Text("Program"); num(p) { trigger = .midiProgram(channel: ch, program: $0) }; channel(ch) { trigger = .midiProgram(channel: $0, program: p) }
+                Text(tr("Program", meaning: "MIDI")); num(p) { trigger = .midiProgram(channel: ch, program: $0) }; channel(ch) { trigger = .midiProgram(channel: $0, program: p) }
             case .rossGPI(let n):
                 Text("GPI"); num(n) { trigger = .rossGPI($0) }
             case .rossCC(let b, let n):

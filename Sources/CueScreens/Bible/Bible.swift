@@ -87,7 +87,7 @@ final class Bible: @unchecked Sendable {
     /// One or more passages, separated by semicolons. "11:28-30" after a
     /// passage keeps its book; "28-30" keeps its book and chapter.
     func passages(_ text: String) throws -> [Passage] {
-        guard !books.isEmpty else { throw Problem(message: "The \(abbreviation) text isn't in this build of the app.") }
+        guard !books.isEmpty else { throw Problem(message: tr("The \(abbreviation) text isn't in this build of the app.")) }
         let cleaned = text.replacingOccurrences(of: "–", with: "-").replacingOccurrences(of: "—", with: "-")
         var out: [Passage] = []
         var lastBook: Int?
@@ -97,7 +97,7 @@ final class Bible: @unchecked Sendable {
             let pattern = #"^\s*((?:[1-3]\s*)?[A-Za-z][A-Za-z .]*?)?\s*(\d+)(?::(\d+))?(?:\s*-\s*(\d+)(?::(\d+))?)?\s*(?:[,]\s*(.*))?$"#
             guard let rx = try? NSRegularExpression(pattern: pattern),
                   let m = rx.firstMatch(in: part, range: NSRange(part.startIndex..., in: part)) else {
-                throw Problem(message: "I couldn't read \"\(part)\" as a reference. Try \"John 3:16\" or \"Psalm 23\".")
+                throw Problem(message: tr("I couldn't read \"\(part)\" as a reference. Try \"John 3:16\" or \"Psalm 23\"."))
             }
             func g(_ i: Int) -> String? {
                 guard let r = Range(m.range(at: i), in: part) else { return nil }
@@ -106,7 +106,7 @@ final class Bible: @unchecked Sendable {
             }
             var book = lastBook
             if let name = g(1) {
-                guard let b = bookIndex(name) else { throw Problem(message: "There's no book called \(name).") }
+                guard let b = bookIndex(name) else { throw Problem(message: tr("There's no book called \(name).")) }
                 book = b
             }
             guard let b = book else { throw Problem(message: "\"\(part)\" needs a book name.") }
@@ -129,7 +129,7 @@ final class Bible: @unchecked Sendable {
             }
             let bk = books[b]
             guard bk.chapters.indices.contains(chapter - 1) else {
-                throw Problem(message: "\(bk.name) has \(bk.chapters.count) chapter\(bk.chapters.count == 1 ? "" : "s").")
+                throw Problem(message: tr("\(bk.name) has \(bk.chapters.count) chapter\(bk.chapters.count == 1 ? "" : "s")."))
             }
             var verses: [Verse] = []
             let lastCh = min(toChapter ?? chapter, bk.chapters.count)
@@ -139,7 +139,7 @@ final class Bible: @unchecked Sendable {
                 // "John 3:16" is one verse; "John 3" (or 3-4) is whole chapters.
                 let end = c == lastCh ? min(to ?? (from != nil && toChapter == nil ? start : ch.count), ch.count) : ch.count
                 guard start >= 1, start <= ch.count else {
-                    throw Problem(message: "\(bk.name) \(c) has \(ch.count) verses.")
+                    throw Problem(message: tr("\(bk.name) \(c) has \(ch.count) verses."))
                 }
                 for v in start...max(start, end) { verses.append(Verse(book: b, chapter: c, verse: v, text: ch[v - 1])) }
             }
@@ -147,7 +147,7 @@ final class Bible: @unchecked Sendable {
             lastBook = b
             lastChapter = verses.last?.chapter
         }
-        guard !out.isEmpty else { throw Problem(message: "Give a reference, like John 3:16.") }
+        guard !out.isEmpty else { throw Problem(message: tr("Give a reference, like John 3:16.")) }
         return out
     }
 

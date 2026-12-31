@@ -42,6 +42,7 @@ enum BugfixSelfTest {
             editModeChanges(check)
             await securityGuards(check)
             await compatibility(check)
+            languages(check)
             r["failed"] = r.filter { ($0.value as? Bool) == false }.map(\.key).sorted()
             Store.shared.saveNow()
             if let d = try? JSONSerialization.data(withJSONObject: r, options: [.prettyPrinted, .sortedKeys]) {
@@ -52,6 +53,29 @@ enum BugfixSelfTest {
     }
 
     private static func slide(_ s: String) -> Slide { .text(s) }
+
+    // Translated text: values go in where the translation puts them, and English reads as it did.
+    private static func languages(_ check: (String, Bool) -> Void) {
+        let n = 8080, name = "100% %@"
+        check("lang.key", TranslatedText(stringInterpolation: {
+            var i = TranslatedText.StringInterpolation(literalCapacity: 0, interpolationCount: 0)
+            i.appendLiteral("Port "); i.appendInterpolation(n); return i
+        }()).key == "Port %@")
+        check("lang.numbersPlain", tr("Port \(n) of \(name)") == "Port 8080 of 100% %@")
+        check("lang.order", TranslatedText.fill("%2$@ / %1$@", ["a", "b"]) == "b / a")
+        check("lang.leftOut", TranslatedText.fill("%1$@ 章", ["3", "s"]) == "3 章")
+        check("lang.otherPercent", TranslatedText.fill("%.1f 50% %@", ["x"]) == "%.1f 50% x")
+        check("lang.tooFewValues", TranslatedText.fill("%@%@%3$@", ["x"]) == "x")
+        check("lang.unknownStays", trKnown("zz not in any language file") == "zz not in any language file")
+        check("lang.meaningFallsBack", tr("zz word", meaning: "zz") == "zz word" && trKnown("zz word", meaning: "zz") == "zz word")
+        check("lang.status", trStatus("Listening on 5005").hasSuffix("5005") && !trStatus("Listening on 5005").contains("%@"))
+        check("lang.codes", AppLanguage.from("zh-Hant-TW") == .traditionalChinese && AppLanguage.from("zh-TW") == .traditionalChinese
+              && AppLanguage.from("en-US") == .english && AppLanguage.from("zh-Hans-CN") == .english && AppLanguage.from("fr") == .english)
+        // This build has no preferences of its own, so nothing is picked.
+        check("lang.startsInEnglish", Bundle.main.bundleIdentifier != nil || AppLanguage.chosen == .english)
+        // The phone remote's command words are what the app understands, whatever the language.
+        check("lang.remoteCommands", ["clear all", "clear props", "next", "hide stage"].allSatisfy { RemotePage.localized.contains("data-c=\"\($0)\"") })
+    }
 
     // Bug 1: the live cue stays on its slide when the presentation changes.
     private static func cuesFollowEdits(_ check: (String, Bool) -> Void) async {

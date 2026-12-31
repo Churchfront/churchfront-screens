@@ -23,3 +23,4 @@ Helpers for working on the app. None of them is part of a build.
 | `lightkey_osc_test.swift` | Headless test for Lightkey cues sent over OSC. |
 | `connector_test.py <cuescreens-mcp>` | Checks that the Claude connector lists its tools without opening the app. |
 | `run_selftests.sh [SUITE ...]` | Runs the debug build's self-tests on a throwaway library (default `BUGFIX`) and prints what failed. |
+| `check_translations.py` | Finds text in the app that has no translation, or one whose values don't fit. |

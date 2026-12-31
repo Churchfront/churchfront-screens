@@ -77,7 +77,7 @@ enum ProPresenterPlaylists {
         var lines: [String] = []
         for entry in read(workspace: workspace) {
             guard !store.show.playlists.contains(where: { $0.name.caseInsensitiveCompare(entry.name) == .orderedSame }) else {
-                lines.append("Playlist \(entry.name): already here, left alone"); continue
+                lines.append(tr("Playlist \(entry.name): already here, left alone")); continue
             }
             var pl = Playlist(name: entry.name)
             var missing: [String] = []
@@ -99,7 +99,7 @@ enum ProPresenterPlaylists {
             store.editShow { $0.playlists.append(pl) }
             let count = pl.items.filter { if case .presentation = $0.kind { return true } else { return false } }.count
             let holders = pl.items.filter { if case .placeholder = $0.kind { return true } else { return false } }.count
-            var line = "Playlist \(entry.name): \(count) presentations, \(pl.items.count - count - holders) headers, \(holders) placeholders"
+            var line = tr("Playlist \(entry.name): \(count) presentations, \(pl.items.count - count - holders) headers, \(holders) placeholders")
             if !missing.isEmpty { line += "; not found: \(missing.joined(separator: ", "))" }
             lines.append(line)
         }

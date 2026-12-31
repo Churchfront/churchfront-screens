@@ -12,8 +12,8 @@ final class TestPatterns {
         case grid, bars, ramp, white, black, name
         var title: String {
             switch self {
-            case .grid: "Alignment grid"; case .bars: "Color bars"; case .ramp: "Gray ramp"
-            case .white: "White"; case .black: "Black"; case .name: "Screen name"
+            case .grid: tr("Alignment grid"); case .bars: tr("Color bars"); case .ramp: tr("Gray ramp")
+            case .white: tr("White"); case .black: tr("Black"); case .name: tr("Screen name")
             }
         }
     }

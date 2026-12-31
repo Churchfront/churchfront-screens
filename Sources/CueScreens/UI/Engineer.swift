@@ -11,7 +11,7 @@ struct EngineerWorkspace: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            PageNav(title: "Setup", footnote: "App settings (library, account, connections) stay in Settings.") {
+            PageNav(title: tr("Setup"), footnote: tr("App settings (library, account, connections) stay in Settings.")) {
                 ForEach(UIState.EngineerPage.allCases) { p in
                     let st = status(p)
                     Button { ui.engineerPage = p } label: {
@@ -19,7 +19,7 @@ struct EngineerWorkspace: View {
                             Circle().fill(st.tone == .off ? .clear : (st.tone == .warn ? Signal.warning : Signal.success))
                                 .overlay(Circle().stroke(st.tone == .off ? Signal.lineStrong : .clear))
                                 .frame(width: 8, height: 8)
-                            Text(p.rawValue).font(Signal.sans(13, ui.engineerPage == p ? .semibold : .regular))
+                            Text(trKnown(p.rawValue)).font(Signal.sans(13, ui.engineerPage == p ? .semibold : .regular))
                             Spacer(minLength: 4)
                             Text(st.note).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).lineLimit(1)
                         }
@@ -52,27 +52,27 @@ struct EngineerWorkspace: View {
         switch p {
         case .videoOut:
             let n = store.show.screens.filter { $0.enabled && $0.output != .none }.count
-            return ("\(n) on", n > 0 ? .good : .off)
+            return (tr("\(n) on"), n > 0 ? .good : .off)
         case .videoIn:
-            return (Broadcast.shared.enabled ? "stream on" : "inputs", Broadcast.shared.enabled ? .good : .off)
+            return (Broadcast.shared.enabled ? tr("stream on") : tr("inputs"), Broadcast.shared.enabled ? .good : .off)
         case .audio:
             let out = AudioOutput.shared
-            if out.missing { return ("not connected", .warn) }
-            return (out.chosenName.lowercased().contains("dante") ? "Dante" : (out.chosenName.isEmpty ? "Mac" : "set"), .good)
+            if out.missing { return (tr("not connected"), .warn) }
+            return (out.chosenName.lowercased().contains("dante") ? tr("Dante") : (out.chosenName.isEmpty ? tr("Mac") : tr("set")), .good)
         case .midi:
-            return (c.midiEnabled ? "listening" : "off", c.midiEnabled ? .good : .off)
+            return (c.midiEnabled ? tr("listening") : tr("off"), c.midiEnabled ? .good : .off)
         case .network:
             let on = NetworkPage.list.filter { (ControlServices.shared.status[$0.key] ?? "").lowercased().hasPrefix("listening") || ($0.key == "Sync" && c.syncEnabled) }.count
-            return ("\(on) on", c.remotePassword.isEmpty ? .warn : (on > 0 ? .good : .off))
+            return (tr("\(on) on"), c.remotePassword.isEmpty ? .warn : (on > 0 ? .good : .off))
         case .sync:
             let any = c.followPlayback || c.midiSectionsEnabled || c.guideEnabled || c.vocalEnabled
-            return (any ? "following" : "off", any ? .good : .off)
+            return (any ? tr("following") : tr("off"), any ? .good : .off)
         }
     }
 
     private func embedded<Content: View>(eyebrow: String, title: String, subtitle: String, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(eyebrow: "Setup", title: title, subtitle: subtitle).padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 4)
+            PageHeader(eyebrow: tr("Setup"), title: title, subtitle: subtitle).padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 4)
             content().environment(\.embeddedPage, true)
         }
     }
@@ -84,13 +84,13 @@ enum EngineerText {
     static func output(_ t: OutputTarget) -> String {
         let d = DeckLinkOutputs.shared
         switch t {
-        case .none: return "Not patched"
-        case .window: return "A window on this Mac"
-        case .display(let s): return "Display: " + (DisplayInfo.find(s)?.name ?? "\(DisplayInfo.name(of: s)) (not connected)")
-        case .decklink(let i, let mode, let key): return "SDI · \(d.name(i)) · \(mode)" + (key ? " · fill and key" : "")
-        case .decklinkFillKey(let f, let k, let mode): return "SDI · fill \(d.name(f)), key \(d.name(k)) · \(mode)"
-        case .ndi(let name, let alpha): return "NDI · \(name)" + (alpha ? " with alpha" : "")
-        case .decklinkGroup(let tiles): return "SDI · " + tiles.map { d.name($0.device) }.joined(separator: " + ")
+        case .none: return tr("Not patched")
+        case .window: return tr("A window on this Mac")
+        case .display(let s): return tr("Display: ") + (DisplayInfo.find(s)?.name ?? tr("\(DisplayInfo.name(of: s)) (not connected)"))
+        case .decklink(let i, let mode, let key): return tr("SDI · \(d.name(i)) · \(mode)") + (key ? tr(" · fill and key") : "")
+        case .decklinkFillKey(let f, let k, let mode): return tr("SDI · fill \(d.name(f)), key \(d.name(k)) · \(mode)")
+        case .ndi(let name, let alpha): return tr("NDI · \(name)") + (alpha ? tr(" with alpha") : "")
+        case .decklinkGroup(let tiles): return tr("SDI · ") + tiles.map { d.name($0.device) }.joined(separator: " + ")
         }
     }
 }
@@ -132,23 +132,23 @@ struct VideoOutPage: View {
             // A screen keyed on the card sends its key out of the paired port: two along on a Duo 2 or Quad 2.
             for s in store.show.screens {
                 if case .decklink(let d, let m, true) = s.output, d % 4 < 2, d + 2 == i, !store.show.screens.contains(where: { DeckLinkOutputs.uses($0.output, i) }) {
-                    feeds.append((s, "key, from the card's keyer")); format = m
+                    feeds.append((s, tr("key, from the card's keyer"))); format = m
                 }
             }
             for s in store.show.screens where DeckLinkOutputs.uses(s.output, i) {
                 switch s.output {
-                case .decklink(_, let m, let k): feeds.append((s, k ? "fill" : "")); format = m
-                case .decklinkFillKey(let f, _, let m): feeds.append((s, f == i ? "fill" : "key")); format = m
+                case .decklink(_, let m, let k): feeds.append((s, k ? tr("fill") : "")); format = m
+                case .decklinkFillKey(let f, _, let m): feeds.append((s, f == i ? tr("fill") : tr("key", meaning: "video"))); format = m
                 case .decklinkGroup(let tiles):
                     if let t = tiles.first(where: { $0.device == i }) { feeds.append((s, "x \(t.x) w \(t.w)")); format = t.mode }
                 default: break
                 }
             }
             let running = feeds.contains { deckLink.running[$0.0.id] != nil }
-            let status: (String, StatusChip.Tone) = feeds.isEmpty ? ("Free", .off) : (running ? ("Sending", .good) : (feeds.allSatisfy { !$0.0.enabled } ? ("Screen off", .off) : ("Idle", .warn)))
+            let status: (String, StatusChip.Tone) = feeds.isEmpty ? (tr("Free"), .off) : (running ? (tr("Sending"), .good) : (feeds.allSatisfy { !$0.0.enabled } ? (tr("Screen off"), .off) : (tr("Idle"), .warn)))
             let connected = deckLink.devices.contains { $0.index == i }
-            return Row(id: .deck(i), kind: "SDI", name: "DeckLink \(i)", label: connected ? deckLink.name(i) : "Not found on this Mac",
-                       feeds: feeds, format: format, status: connected ? status : ("Missing", .bad))
+            return Row(id: .deck(i), kind: tr("SDI"), name: tr("DeckLink \(i)"), label: connected ? deckLink.name(i) : tr("Not found on this Mac"),
+                       feeds: feeds, format: format, status: connected ? status : (tr("Missing"), .bad))
         }
     }
 
@@ -156,14 +156,14 @@ struct VideoOutPage: View {
         store.show.screens.compactMap { s in
             switch s.output {
             case .ndi(let name, let alpha):
-                return Row(id: .screen(s.id), kind: "NDI", name: name, label: alpha ? "NDI send, with alpha" : "NDI send",
-                           feeds: [(s, "")], format: "\(s.width) × \(s.height)", status: s.enabled ? ("Sending", .good) : ("Screen off", .off))
+                return Row(id: .screen(s.id), kind: tr("NDI"), name: name, label: alpha ? tr("NDI send, with alpha") : tr("NDI send"),
+                           feeds: [(s, "")], format: "\(s.width) × \(s.height)", status: s.enabled ? (tr("Sending"), .good) : (tr("Screen off"), .off))
             case .display(let d):
                 let found = DisplayInfo.find(d) != nil
-                return Row(id: .screen(s.id), kind: "HDMI", name: DisplayInfo.find(d)?.name ?? DisplayInfo.name(of: d), label: "Display",
-                           feeds: [(s, "")], format: "\(s.width) × \(s.height)", status: found ? (s.enabled ? ("On", .good) : ("Screen off", .off)) : ("Not connected", .bad))
+                return Row(id: .screen(s.id), kind: tr("HDMI"), name: DisplayInfo.find(d)?.name ?? DisplayInfo.name(of: d), label: tr("Display"),
+                           feeds: [(s, "")], format: "\(s.width) × \(s.height)", status: found ? (s.enabled ? (tr("On"), .good) : (tr("Screen off"), .off)) : (tr("Not connected"), .bad))
             case .window:
-                return Row(id: .screen(s.id), kind: "Window", name: "Window", label: "A window on this Mac", feeds: [(s, "")], format: "\(s.width) × \(s.height)", status: ("On", .good))
+                return Row(id: .screen(s.id), kind: tr("Window"), name: tr("Window"), label: tr("A window on this Mac"), feeds: [(s, "")], format: "\(s.width) × \(s.height)", status: (tr("On"), .good))
             default: return nil
             }
         }
@@ -175,28 +175,28 @@ struct VideoOutPage: View {
         HStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    PageHeader(eyebrow: "Setup", title: "Video out", subtitle: "Every output port and the screen that feeds it. Patches go to the room at once.") {
+                    PageHeader(eyebrow: tr("Setup"), title: tr("Video out"), subtitle: tr("Every output port and the screen that feeds it. Patches go to the room at once.")) {
                         Button("All screen settings…") { allSettings = true }
                     }
                     HStack(spacing: 10) {
                         let sending = (deckRows + otherRows).filter { $0.status.1 == .good }.count
-                        StatTile(label: "Sending", value: "\(sending)", unit: "ports", note: formats, tone: sending > 0 ? .good : nil)
-                        StatTile(label: "Free", value: "\(deckRows.filter { $0.feeds.isEmpty }.count)", unit: "SDI ports",
-                                 note: deckRows.filter { $0.feeds.isEmpty }.map(\.name).joined(separator: ", ").ifEmpty("None"))
-                        StatTile(label: "Not patched", value: "\(unpatched.count)", unit: "screens", note: unpatched.map { $0.name + ($0.enabled ? "" : " (off)") }.joined(separator: ", ").ifEmpty("Every screen has a port"),
+                        StatTile(label: tr("Sending"), value: "\(sending)", unit: tr("ports"), note: formats, tone: sending > 0 ? .good : nil)
+                        StatTile(label: tr("Free"), value: "\(deckRows.filter { $0.feeds.isEmpty }.count)", unit: tr("SDI ports"),
+                                 note: deckRows.filter { $0.feeds.isEmpty }.map(\.name).joined(separator: ", ").ifEmpty(tr("None")))
+                        StatTile(label: tr("Not patched"), value: "\(unpatched.count)", unit: tr("screens"), note: unpatched.map { $0.name + ($0.enabled ? "" : tr(" (off)")) }.joined(separator: ", ").ifEmpty(tr("Every screen has a port")),
                                  tone: unpatched.contains(where: \.enabled) ? .warn : nil)
-                        StatTile(label: "Hardware", value: "\(cardCount)", unit: cardCount == 1 ? "card" : "cards", note: deckLink.available ? "Desktop Video ok" : (deckLink.lastError ?? "No Blackmagic card found"))
+                        StatTile(label: tr("Hardware"), value: "\(cardCount)", unit: cardCount == 1 ? tr("card") : tr("cards"), note: deckLink.available ? tr("Desktop Video ok") : (deckLink.lastError ?? tr("No Blackmagic card found")))
                     }
                     if !deckRows.isEmpty { cards }
                     if !deckLink.available && deckLink.devices.isEmpty {
-                        Notice(tone: .warning, title: "No Blackmagic card found", text: deckLink.lastError ?? "Install Blackmagic Desktop Video and connect the card. Displays and NDI still work.")
+                        Notice(tone: .warning, title: tr("No Blackmagic card found"), text: deckLink.lastError ?? tr("Install Blackmagic Desktop Video and connect the card. Displays and NDI still work."))
                     }
-                    KitPanel(title: "Ports", padded: false) {
+                    KitPanel(title: tr("Ports"), padded: false) {
                         VStack(spacing: 0) {
                             header
-                            if !deckRows.isEmpty { groupLabel("Blackmagic SDI", note: "\(deckLink.devices.count) found") }
+                            if !deckRows.isEmpty { groupLabel(tr("Blackmagic SDI"), note: tr("\(deckLink.devices.count) found")) }
                             ForEach(deckRows) { row($0) }
-                            if !otherRows.isEmpty { groupLabel("Displays, NDI and windows", note: nil) }
+                            if !otherRows.isEmpty { groupLabel(tr("Displays, NDI and windows"), note: nil) }
                             ForEach(otherRows) { row($0) }
                         }
                     }
@@ -204,7 +204,7 @@ struct VideoOutPage: View {
                         HStack(spacing: 8) {
                             Text("NOT PATCHED").font(Signal.sans(11, .bold)).tracking(1).foregroundStyle(Signal.warning)
                             ForEach(unpatched) { s in
-                                Text(s.name + (s.enabled ? "" : " (off)")).font(Signal.sans(12))
+                                Text(s.name + (s.enabled ? "" : tr(" (off)"))).font(Signal.sans(12))
                                     .foregroundStyle(s.enabled ? Signal.ink : Signal.inkSubtle)
                                     .padding(.horizontal, 10).frame(height: 24)
                                     .overlay(RoundedRectangle(cornerRadius: Signal.rSM).strokeBorder(s.enabled ? Signal.warning : Signal.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
@@ -220,7 +220,7 @@ struct VideoOutPage: View {
         .onAppear { deckLink.refreshDevices() }
         .sheet(isPresented: $allSettings) {
             VStack(spacing: 0) {
-                HStack { PageHeader(eyebrow: "Video out", title: "All screen settings"); Button("Done") { allSettings = false }.keyboardShortcut(.defaultAction) }
+                HStack { PageHeader(eyebrow: tr("Video out"), title: tr("All screen settings")); Button("Done") { allSettings = false }.keyboardShortcut(.defaultAction) }
                     .padding(20)
                 Hairline()
                 ScreenSetupView().environment(\.embeddedPage, true)
@@ -228,7 +228,7 @@ struct VideoOutPage: View {
             .frame(width: 980, height: 720)
             .background(Signal.bg)
         }
-        .confirmationDialog("Unpatch \(unpatching?.name ?? "this screen")?", isPresented: Binding(get: { unpatching != nil }, set: { if !$0 { unpatching = nil } })) {
+        .confirmationDialog("Unpatch \(unpatching?.name ?? tr("this screen"))?", isPresented: Binding(get: { unpatching != nil }, set: { if !$0 { unpatching = nil } })) {
             Button("Unpatch", role: .destructive) {
                 if let id = unpatching?.id { store.editShow { s in if let i = s.screens.firstIndex(where: { $0.id == id }) { s.screens[i].output = .none } }; OutputWindows.shared.sync() }
                 unpatching = nil
@@ -238,14 +238,14 @@ struct VideoOutPage: View {
 
     private var formats: String {
         let f = Set(deckRows.filter { !$0.feeds.isEmpty }.map(\.format)).sorted()
-        return f.isEmpty ? "Nothing sending" : (f.count == 1 ? "All at \(f[0])" : f.joined(separator: ", "))
+        return f.isEmpty ? tr("Nothing sending") : (f.count == 1 ? tr("All at \(f[0])") : f.joined(separator: ", "))
     }
     private var cardCount: Int { max(1, Int(ceil(Double((deckRows.map { portIndex($0.id) }.max() ?? 0) + 1) / 4))) }
     private func portIndex(_ p: Port) -> Int { if case .deck(let i) = p { return i }; return 0 }
 
     /// The Blackmagic ports as jacks, four to a card (Duo 2, Quad 2), coloured by what they're doing.
     private var cards: some View {
-        KitPanel(title: "The cards on this Mac", note: "Click a jack to pick its port") {
+        KitPanel(title: tr("The cards on this Mac"), note: tr("Click a jack to pick its port")) {
             HStack(alignment: .top, spacing: 14) {
                 ForEach(0..<cardCount, id: \.self) { card in
                     VStack(alignment: .leading, spacing: 10) {
@@ -280,13 +280,13 @@ struct VideoOutPage: View {
                 .frame(width: 30, height: 30)
                 .background(Circle().fill(on ? Signal.accentSoft : .clear).padding(-4))
                 Text(String(portIndex(r.id))).font(Signal.mono(10)).foregroundStyle(Signal.inkMuted)
-                Text(free ? "Free" : r.feeds.map { $0.0.name }.first ?? "").font(Signal.sans(10)).foregroundStyle(free ? Signal.inkSubtle : Signal.ink)
+                Text(free ? tr("Free") : r.feeds.map { $0.0.name }.first ?? "").font(Signal.sans(10)).foregroundStyle(free ? Signal.inkSubtle : Signal.ink)
                     .lineLimit(2).multilineTextAlignment(.center).frame(width: 66)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(r.name + (free ? ", free" : ": " + r.feeds.map { $0.0.name }.joined(separator: ", ")))
+        .help(r.name + (free ? tr(", free") : ": " + r.feeds.map { $0.0.name }.joined(separator: ", ")))
     }
 
     private var header: some View {
@@ -365,7 +365,7 @@ struct PortInspector: View {
     var body: some View {
         InspectorColumn {
             if let row {
-                InspectorTitle(eyebrow: row.kind + " port", title: row.name)
+                InspectorTitle(eyebrow: row.kind + tr(" port"), title: row.name)
                 if let s = row.feeds.first?.0 {
                     ScreenComposite(screenID: s.id)
                         .aspectRatio(CGFloat(s.width) / CGFloat(max(1, s.height)), contentMode: .fit)
@@ -374,13 +374,13 @@ struct PortInspector: View {
                         .overlay(alignment: .bottomLeading) { Text("What \(s.name) shows now").font(Signal.sans(10, .semibold)).padding(5).background(Signal.bg.opacity(0.8)).padding(6) }
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    FieldRow("Label") { Text(row.label) }
-                    FieldRow("Format") { Text(row.format.isEmpty ? "None" : row.format).font(Signal.mono(12)) }
-                    FieldRow("Signal") { StatusChip(row.status.0, row.status.1) }
+                    FieldRow(tr("Label")) { Text(row.label) }
+                    FieldRow(tr("Format")) { Text(row.format.isEmpty ? tr("None") : row.format).font(Signal.mono(12)) }
+                    FieldRow(tr("Signal")) { StatusChip(row.status.0, row.status.1) }
                 }
                 if let s = row.feeds.first?.0 {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionLabel("Test this port", trailing: TestPatterns.shared.active[s.id].map { "\($0.title) on" })
+                        SectionLabel(tr("Test this port"), trailing: TestPatterns.shared.active[s.id].map { tr("\($0.title) on") })
                         HStack(spacing: 6) {
                             ForEach(TestPatterns.Kind.allCases.prefix(4), id: \.self) { k in
                                 Button(k.title) { TestPatterns.shared.set(s.id, TestPatterns.shared.active[s.id] == k ? nil : k) }.controlSize(.small)
@@ -392,7 +392,7 @@ struct PortInspector: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionLabel("Fed by")
+                    SectionLabel(tr("Fed by"))
                     if row.feeds.isEmpty { Text("Nothing. Patch a screen to this port.").font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle) }
                     ForEach(Array(row.feeds.enumerated()), id: \.offset) { _, f in
                         HStack(spacing: 8) {
@@ -405,7 +405,7 @@ struct PortInspector: View {
                     if case .deck(let i) = row.id {
                         Menu("Patch a screen to DeckLink \(i)") {
                             ForEach(store.show.screens) { s in
-                                Button(s.name + (s.output == .none ? "" : " (moves from \(EngineerText.output(s.output)))")) { patch(s.id, deck: i) }
+                                Button(s.name + (s.output == .none ? "" : tr(" (moves from \(EngineerText.output(s.output)))"))) { patch(s.id, deck: i) }
                             }
                         }
                         .fixedSize()
@@ -414,7 +414,7 @@ struct PortInspector: View {
                     }
                 }
             } else {
-                EmptyNote(text: "Pick a port to see what feeds it and to patch a screen to it.")
+                EmptyNote(text: tr("Pick a port to see what feeds it and to patch a screen to it."))
             }
         }
     }

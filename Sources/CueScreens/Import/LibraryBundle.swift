@@ -81,7 +81,7 @@ enum LibraryBundle {
             for item in pl.items {
                 guard case .presentation(let id) = item.kind else { continue }
                 if let p = store.presentation(id) { takePresentation(p) }
-                else { r.notes.append("\(pl.name): an item's presentation is no longer in the library.") }
+                else { r.notes.append(tr("\(pl.name): an item's presentation is no longer in the library.")) }
             }
         }
         func takePresentation(_ p: Presentation) {
@@ -95,13 +95,13 @@ enum LibraryBundle {
             for a in actions {
                 switch a {
                 case .triggerSlide(let id, _):
-                    if let p = store.presentation(id) { takePresentation(p) } else { r.notes.append("\(where_): \(a.title) points at a presentation no longer in the library.") }
+                    if let p = store.presentation(id) { takePresentation(p) } else { r.notes.append(tr("\(where_): \(a.title) points at a presentation no longer in the library.")) }
                 case .triggerPlaylistItem(let id, _, _):
-                    if let pl = store.playlist(id) { takePlaylist(pl) } else { r.notes.append("\(where_): \(a.title) points at a playlist no longer in the library.") }
+                    if let pl = store.playlist(id) { takePlaylist(pl) } else { r.notes.append(tr("\(where_): \(a.title) points at a playlist no longer in the library.")) }
                 case .macro(let id):
                     if let m = store.show.macros.first(where: { $0.id == id }) {
                         if seen.insert(m.id).inserted { payload.macros.append(m); takeActions(m.actions, at: "Macro \(m.name)") }
-                    } else { r.notes.append("\(where_): Run macro points at a macro no longer in the library.") }
+                    } else { r.notes.append(tr("\(where_): Run macro points at a macro no longer in the library.")) }
                 case .toggleProp(let id):
                     if let x = store.show.props.first(where: { $0.id == id }), seen.insert(id).inserted { payload.props.append(x) }
                 case .showMessage(let id, _):
@@ -182,7 +182,7 @@ enum LibraryBundle {
             }
         }
         for m in payload.macros {
-            for a in m.actions { if let need = machineNeed(a, payload.names) { r.notes.append("Macro \(m.name): \(need)") } }
+            for a in m.actions { if let need = machineNeed(a, payload.names) { r.notes.append(tr("Macro \(m.name): \(need)")) } }
         }
 
         r.playlists = payload.playlists.map(\.name)
@@ -192,14 +192,14 @@ enum LibraryBundle {
 
     /// What a command needs from the Mac it runs on, said for the operator; nil when it travels as it is.
     private static func machineNeed(_ a: Action, _ names: [String: String]) -> String? {
-        func named(_ id: UUID, _ kind: String) -> String { names[id.uuidString].map { "the \(kind) \($0)" } ?? "a \(kind)" }
+        func named(_ id: UUID, _ kind: String) -> String { names[id.uuidString].map { tr("the \(trKnown(kind)) \($0)") } ?? trKnown("a \(kind)") }
         switch a {
-        case .setLook(let id): return "Change look needs \(named(id, "look")) on that Mac."
+        case .setLook(let id): return tr("Change look needs \(named(id, "look")) on that Mac.")
         case .setStageLayout(let screen, let layout):
-            return "Stage layout needs \(named(layout, "stage layout"))" + (screen.map { " and \(named($0, "screen"))" } ?? "") + " on that Mac."
-        case .canvasMedia(let id, _): return "\(a.title) needs \(named(id, "canvas")) on that Mac."
+            return tr("Stage layout needs \(named(layout, "stage layout"))") + (screen.map { tr(" and \(named($0, "screen"))") } ?? "") + tr(" on that Mac.")
+        case .canvasMedia(let id, _): return tr("\(a.title) needs \(named(id, "canvas")) on that Mac.")
         case .sendMIDI, .sendTCP, .sendUDP, .sendOSC, .sendRossTalk, .http:
-            return "\(a.title) sends to another device; check it reaches the right one there."
+            return tr("\(a.title) sends to another device; check it reaches the right one there.")
         default: return nil
         }
     }
@@ -276,12 +276,12 @@ enum LibraryBundle {
                 arrangementFor[p.id] = resolved
                 let before = changedHere[found.id] ?? found
                 for a in here.arrangements where !before.arrangements.contains(where: { $0.id == a.id }) {
-                    r.notes.append("\(here.name): added the arrangement \(a.name) so the playlist plays it as planned.")
+                    r.notes.append(tr("\(here.name): added the arrangement \(a.name) so the playlist plays it as planned."))
                 }
                 if here != before { changedHere[here.id] = here }
                 let commands = { (x: Presentation) in x.groups.flatMap(\.slides).flatMap(\.actions) }
                 if !commands(p).isEmpty, commands(p) != commands(here) {
-                    r.notes.append("\(here.name): the song here is used as it is, so the file's slide commands (\(commands(p).map(\.title).joined(separator: ", "))) did not come in.")
+                    r.notes.append(tr("\(here.name): the song here is used as it is, so the file's slide commands (\(commands(p).map(\.title).joined(separator: ", "))) did not come in."))
                 }
                 r.reused.append(p.name)
             } else {
@@ -292,7 +292,7 @@ enum LibraryBundle {
                 pMap[p.id] = copy.id
                 sourceOf[copy.id] = p.id
                 added.append(copy)
-                r.notes.append("\(p.name): the song here does not have every section the playlist plays, so the file's version came in as \(copy.name). The song here is unchanged.")
+                r.notes.append(tr("\(p.name): the song here does not have every section the playlist plays, so the file's version came in as \(copy.name). The song here is unchanged."))
             }
         }
 
@@ -310,7 +310,7 @@ enum LibraryBundle {
             let src = sourceOf[added[i].id] ?? added[i].id
             if let t = added[i].themeID {
                 added[i].themeID = themeHere(t)
-                if added[i].themeID == nil { r.notes.append("\(added[i].name): its theme was not in the file; it follows this library's \(added[i].kind.title) theme.") }
+                if added[i].themeID == nil { r.notes.append(tr("\(added[i].name): its theme was not in the file; it follows this library's \(added[i].kind.title) theme.")) }
             }
             if added[i].themeID == nil, let inherited = payload.inheritedThemes[src.uuidString],
                let t = payload.themes.first(where: { $0.id == inherited }),
@@ -490,7 +490,7 @@ enum LibraryBundle {
                                  names: [String: String]) -> (Action, String?) {
         let store = Store.shared
         let show = store.show
-        func missing(_ what: String) -> String { "\(a.title) needs \(what), which is not in this library. It does nothing until it is set." }
+        func missing(_ what: String) -> String { tr("\(a.title) needs \(what), which is not in this library. It does nothing until it is set.") }
         func named(_ id: UUID) -> String? { names[id.uuidString] }
         func find<T>(_ id: UUID, _ list: [T], _ ident: (T) -> UUID, _ name: (T) -> String) -> UUID? {
             if list.contains(where: { ident($0) == id }) { return id }
@@ -500,44 +500,44 @@ enum LibraryBundle {
         switch a {
         case .triggerSlide(let id, let i):
             if let to = pMap[id] ?? (store.presentation(id) != nil ? id : nil) { return (.triggerSlide(presentation: to, index: i), nil) }
-            return (a, missing("its presentation"))
+            return (a, missing(tr("its presentation")))
         case .triggerPlaylistItem(let id, let i, let s):
             if let to = plMap[id] ?? (store.playlist(id) != nil ? id : nil) { return (.triggerPlaylistItem(playlist: to, item: i, slide: s), nil) }
-            return (a, missing("its playlist"))
+            return (a, missing(tr("its playlist")))
         case .macro(let id):
             if let to = idMap[id] ?? (show.macros.contains { $0.id == id } ? id : nil) { return (.macro(to), nil) }
-            return (a, missing("its macro"))
+            return (a, missing(tr("its macro")))
         case .toggleProp(let id):
             if let to = idMap[id] ?? (show.props.contains { $0.id == id } ? id : nil) { return (.toggleProp(to), nil) }
-            return (a, missing("its overlay"))
+            return (a, missing(tr("its overlay")))
         case .showMessage(let id, let v):
             if let to = idMap[id] ?? (show.messages.contains { $0.id == id } ? id : nil) { return (.showMessage(to, v), nil) }
-            return (a, missing("its message"))
+            return (a, missing(tr("its message")))
         case .startTimer(let id), .stopTimer(let id), .resetTimer(let id):
-            guard let to = idMap[id] ?? (show.timers.contains { $0.id == id } ? id : nil) else { return (a, missing("its timer")) }
+            guard let to = idMap[id] ?? (show.timers.contains { $0.id == id } ? id : nil) else { return (a, missing(tr("its timer"))) }
             if case .startTimer = a { return (.startTimer(to), nil) }
             if case .stopTimer = a { return (.stopTimer(to), nil) }
             return (.resetTimer(to), nil)
         case .playAudioPlaylist(let id):
             if let to = idMap[id] ?? (show.audioPlaylists.contains { $0.id == id } ? id : nil) { return (.playAudioPlaylist(to), nil) }
-            return (a, missing("its music"))
+            return (a, missing(tr("its music")))
         case .setLook(let id):
             if let to = find(id, show.looks, { $0.id }, { $0.name }) { return (.setLook(to), nil) }
-            return (a, missing(named(id).map { "the look \($0)" } ?? "a look"))
+            return (a, missing(named(id).map { tr("the look \($0)") } ?? tr("a look")))
         case .setStageLayout(let screen, let layout):
             guard let l = find(layout, show.stageLayouts, { $0.id }, { $0.name }) else {
-                return (a, missing(named(layout).map { "the stage layout \($0)" } ?? "a stage layout"))
+                return (a, missing(named(layout).map { tr("the stage layout \($0)") } ?? tr("a stage layout")))
             }
             guard let screen else { return (.setStageLayout(screen: nil, layout: l), nil) }
             guard let s = find(screen, show.screens, { $0.id }, { $0.name }) else {
-                return (a, missing(named(screen).map { "the screen \($0)" } ?? "a screen"))
+                return (a, missing(named(screen).map { tr("the screen \($0)") } ?? tr("a screen")))
             }
             return (.setStageLayout(screen: s, layout: l), nil)
         case .canvasMedia(let id, let m):
             if let to = find(id, show.canvases, { $0.id }, { $0.name }) { return (.canvasMedia(canvas: to, media: m), nil) }
-            return (a, missing(named(id).map { "the canvas \($0)" } ?? "a canvas"))
+            return (a, missing(named(id).map { tr("the canvas \($0)") } ?? tr("a canvas")))
         case .sendMIDI, .sendTCP, .sendUDP, .sendOSC, .sendRossTalk, .http:
-            return (a, "\(a.title) sends to another device; check it reaches the right one here before the service.")
+            return (a, tr("\(a.title) sends to another device; check it reaches the right one here before the service."))
         default:
             return (a, nil)
         }
@@ -598,7 +598,7 @@ enum LibraryBundle {
 
     /// "Song A, slide 3 (Welcome)": where a command lives, for the operator.
     private static func place(_ p: Presentation, _ n: Int, _ s: Slide) -> String {
-        "\(p.name), slide \(n + 1)" + (s.label.isEmpty ? "" : " (\(s.label))")
+        tr("\(p.name), slide \(n + 1)") + (s.label.isEmpty ? "" : " (\(s.label))")
     }
 
     /// "Sunday", then "Sunday 2", "Sunday 3" while taken.

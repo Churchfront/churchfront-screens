@@ -6,7 +6,7 @@ struct TextEffectsInspector: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Caps("Effects")
+            Caps(tr("Effects"))
             Picker("Capitals", selection: $style.capitalization) {
                 ForEach(Capitalization.allCases, id: \.self) { Text($0.title).tag($0) }
             }
@@ -16,7 +16,7 @@ struct TextEffectsInspector: View {
                 ForEach(ListStyle.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .help("A bullet or number before each paragraph")
-            row("Letter spacing") {
+            row(tr("Letter spacing")) {
                 Slider(value: $style.tracking, in: -10...40)
                 Text("\(Int(style.tracking))").font(Signal.mono(11)).frame(width: 28, alignment: .trailing)
             }
@@ -35,9 +35,9 @@ struct TextEffectsInspector: View {
                             Button("Long and faint") { var s = TextShadow(); s.blur = 30; s.y = 14; s.color = RGBA(r: 0, g: 0, b: 0, a: 0.5); style.shadowStyle = s }
                         }.fixedSize()
                     }
-                    row("Softness") { Slider(value: sh.blur, in: 0...60) }
-                    row("Across") { Slider(value: sh.x, in: -40...40) }
-                    row("Down") { Slider(value: sh.y, in: -40...40) }
+                    row(tr("Softness")) { Slider(value: sh.blur, in: 0...60) }
+                    row(tr("Across")) { Slider(value: sh.x, in: -40...40) }
+                    row(tr("Down")) { Slider(value: sh.y, in: -40...40) }
                 }
                 .padding(.leading, 18)
             }
@@ -47,7 +47,7 @@ struct TextEffectsInspector: View {
             if let g = style.glow {
                 VStack(alignment: .leading, spacing: 6) {
                     ColorPicker("Color", selection: Binding(get: { g.color.color }, set: { style.glow?.color = RGBA($0) }))
-                    row("Size") { Slider(value: Binding(get: { g.radius }, set: { style.glow?.radius = $0 }), in: 2...60) }
+                    row(tr("Size")) { Slider(value: Binding(get: { g.radius }, set: { style.glow?.radius = $0 }), in: 2...60) }
                 }
                 .padding(.leading, 18)
             }
@@ -57,7 +57,7 @@ struct TextEffectsInspector: View {
             if let g = style.gradient {
                 VStack(alignment: .leading, spacing: 6) {
                     ColorPicker("Fades to", selection: Binding(get: { g.color.color }, set: { style.gradient?.color = RGBA($0) }))
-                    row("Angle") {
+                    row(tr("Angle")) {
                         Slider(value: Binding(get: { g.angle }, set: { style.gradient?.angle = $0.rounded() }), in: 0...360)
                         Text("\(Int(g.angle))°").font(Signal.mono(11)).frame(width: 34, alignment: .trailing)
                     }
@@ -74,8 +74,8 @@ struct TextEffectsInspector: View {
                     Picker("Direction", selection: Binding(get: { sc.direction }, set: { style.scroll?.direction = $0 })) {
                         ForEach(TextScroll.Direction.allCases, id: \.self) { Text($0.title).tag($0) }
                     }.pickerStyle(.segmented)
-                    row("Speed") { Slider(value: Binding(get: { sc.speed }, set: { style.scroll?.speed = $0 }), in: 20...600) }
-                    row("Gap") { Slider(value: Binding(get: { sc.gap }, set: { style.scroll?.gap = $0 }), in: 0...1200) }
+                    row(tr("Speed")) { Slider(value: Binding(get: { sc.speed }, set: { style.scroll?.speed = $0 }), in: 20...600) }
+                    row(tr("Gap")) { Slider(value: Binding(get: { sc.gap }, set: { style.scroll?.gap = $0 }), in: 0...1200) }
                 }
                 .padding(.leading, 18)
             }
@@ -87,8 +87,8 @@ struct TextEffectsInspector: View {
             if let b = style.lineBox {
                 VStack(alignment: .leading, spacing: 6) {
                     ColorPicker("Color", selection: Binding(get: { b.color.color }, set: { style.lineBox?.color = RGBA($0) }))
-                    row("Padding") { Slider(value: Binding(get: { b.padding }, set: { style.lineBox?.padding = $0 }), in: 0...60) }
-                    row("Corners") { Slider(value: Binding(get: { b.radius }, set: { style.lineBox?.radius = $0 }), in: 0...40) }
+                    row(tr("Padding")) { Slider(value: Binding(get: { b.padding }, set: { style.lineBox?.padding = $0 }), in: 0...60) }
+                    row(tr("Corners")) { Slider(value: Binding(get: { b.radius }, set: { style.lineBox?.radius = $0 }), in: 0...40) }
                 }
                 .padding(.leading, 18)
             }
@@ -117,7 +117,7 @@ struct TextBuildInspector: View {
         VStack(alignment: .leading, spacing: 10) {
             if !embedded {
                 HStack {
-                    Caps("Build")
+                    Caps(tr("Build"))
                     Spacer()
                     previewButton
                 }
@@ -138,28 +138,28 @@ struct TextBuildInspector: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(8).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 6).fill(Signal.surfaceRaised))
-                row("When") {
+                row(tr("When")) {
                     Picker("", selection: b.start) { ForEach(TextAnimation.Start.allCases, id: \.self) { Text($0.title).tag($0) } }
                         .pickerStyle(.segmented).labelsHidden()
                         .help("With the slide: it plays by itself. Each Next: every press of Next brings in the next piece before the slide moves on.")
                 }
-                row("Comes in") {
+                row(tr("Comes in")) {
                     Picker("", selection: b.unit) { ForEach(TextAnimation.Unit.allCases, id: \.self) { Text($0.title).tag($0) } }.labelsHidden()
                 }
-                row("Effect") {
+                row(tr("Effect")) {
                     Picker("", selection: b.effect) { ForEach(TextAnimation.Effect.allCases, id: \.self) { Text($0.title).tag($0) } }.labelsHidden()
                 }
                 if a.unit != .all {
-                    row("Order") {
+                    row(tr("Order")) {
                         Picker("", selection: b.order) { ForEach(TextAnimation.Order.allCases, id: \.self) { Text($0.title).tag($0) } }.labelsHidden()
                     }
                 }
-                Caps("Timing").padding(.top, 4)
-                seconds(a.unit == .all ? "Takes" : "Each piece", b.duration, 0.05...3)
-                if a.unit != .all && a.start == .withSlide { seconds("Between", b.stagger, 0...1) }
-                if a.start == .withSlide { seconds("Wait first", b.delay, 0...5) }
-                Caps("Once it's in").padding(.top, 4)
-                row("Keeps moving") {
+                Caps(tr("Timing")).padding(.top, 4)
+                seconds(a.unit == .all ? tr("Takes") : tr("Each piece"), b.duration, 0.05...3)
+                if a.unit != .all && a.start == .withSlide { seconds(tr("Between"), b.stagger, 0...1) }
+                if a.start == .withSlide { seconds(tr("Wait first"), b.delay, 0...5) }
+                Caps(tr("Once it's in")).padding(.top, 4)
+                row(tr("Keeps moving")) {
                     Picker("", selection: b.motion) { ForEach(TextAnimation.Motion.allCases, id: \.self) { Text($0.title).tag($0) } }.labelsHidden()
                 }
                 if a.motion != .none {
@@ -194,8 +194,8 @@ struct TextBuildInspector: View {
     }
 
     private var title: String {
-        guard let a = animation else { return "No build" }
-        return TextAnimation.presets.first { $0.1 == a }?.0 ?? "Custom"
+        guard let a = animation else { return tr("No build") }
+        return TextAnimation.presets.first { $0.1 == a }?.0 ?? tr("Custom")
     }
 
     static func nearest(_ v: Double) -> Double {
@@ -216,37 +216,37 @@ extension TextAnimation {
     var sentence: String {
         let verb: String
         switch effect {
-        case .fade: verb = "Fades in"; case .rise: verb = "Rises in"; case .drop: verb = "Drops in"
-        case .slideLeft: verb = "Slides in from the right"; case .slideRight: verb = "Slides in from the left"
-        case .zoom: verb = "Zooms in"; case .pop: verb = "Pops in"; case .blur: verb = "Comes into focus"
-        case .typewriter: verb = "Types on"; case .maskReveal: verb = "Wipes on"; case .zoomBlur: verb = "Zooms into focus"
+        case .fade: verb = tr("Fades in"); case .rise: verb = tr("Rises in"); case .drop: verb = tr("Drops in")
+        case .slideLeft: verb = tr("Slides in from the right"); case .slideRight: verb = tr("Slides in from the left")
+        case .zoom: verb = tr("Zooms in"); case .pop: verb = tr("Pops in"); case .blur: verb = tr("Comes into focus")
+        case .typewriter: verb = tr("Types on"); case .maskReveal: verb = tr("Wipes on"); case .zoomBlur: verb = tr("Zooms into focus")
         }
         let pieces: String
         switch unit {
-        case .character: pieces = "letter by letter"; case .word: pieces = "word by word"
-        case .line: pieces = "line by line"; case .all: pieces = "all at once"
+        case .character: pieces = tr("letter by letter"); case .word: pieces = tr("word by word")
+        case .line: pieces = tr("line by line"); case .all: pieces = tr("all at once")
         }
         let order = unit == .all || self.order == .forward ? "" : " (\(self.order.title.lowercased()))"
         let when: String
         switch start {
-        case .withSlide: when = delay > 0.01 ? String(format: "%.1f s after the slide goes live", delay) : "as the slide goes live"
+        case .withSlide: when = delay > 0.01 ? String(format: tr("%.1f s after the slide goes live"), delay) : tr("as the slide goes live")
         case .onClick:
             switch unit {
-            case .all: when = "when you press Next"
-            case .character: when = "one letter each time you press Next"
-            case .word: when = "one word each time you press Next"
-            case .line: when = "one line each time you press Next"
+            case .all: when = tr("when you press Next")
+            case .character: when = tr("one letter each time you press Next")
+            case .word: when = tr("one word each time you press Next")
+            case .line: when = tr("one line each time you press Next")
             }
         }
         var s = start == .onClick && unit != .all ? "\(verb) \(when)\(order)" : "\(verb) \(pieces)\(order) \(when)"
-        if motion != .none { s += ", then keeps moving (\(motion.title.lowercased()))" }
+        if motion != .none { s += tr(", then keeps moving (\(motion.title.lowercased()))") }
         s += "."
-        if buildOut { s += " Builds out as the slide leaves." }
+        if buildOut { s += tr(" Builds out as the slide leaves.") }
         return s
     }
 
     /// A few words for badges: "Rise, by word" or "Fade, each Next".
     var short: String {
-        start == .onClick ? "\(effect.title), each Next" : "\(effect.title), \(unit.title.lowercased())"
+        start == .onClick ? tr("\(effect.title), each Next") : "\(effect.title), \(unit.title.lowercased())"
     }
 }

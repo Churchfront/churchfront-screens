@@ -8,7 +8,7 @@ import SwiftUI
     }
     static func deckLinkNote() -> String {
         let d = DeckLinkOutputs.shared
-        if !d.builtWithSDK { return "This build has no Blackmagic driver. See Vendor/DeckLinkSDK/README.md." }
+        if !d.builtWithSDK { return tr("This build has no Blackmagic driver. See Vendor/DeckLinkSDK/README.md.") }
         if let e = d.lastError { return e }
         return d.running.values.joined(separator: "\n")
     }

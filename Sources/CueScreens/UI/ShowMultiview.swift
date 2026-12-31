@@ -26,7 +26,7 @@ struct ShowMultiview: View {
     var body: some View {
         GeometryReader { geo in
             VStack(spacing: 0) {
-                PanelHeader(title: "Outputs", trailing: AnyView(screenPicker))
+                PanelHeader(title: tr("Outputs"), trailing: AnyView(screenPicker))
                 // The tiles' width is fixed from the space outside the scroll view, with room kept for a
                 // classic scroll bar. Letting the bar narrow the tiles made them shorter, which hid the bar,
                 // which made them taller again: a layout loop AppKit aborts on (every launch crashed
@@ -140,13 +140,13 @@ struct ShowMultiview: View {
 
     private func outputName(_ s: ScreenConfig) -> String {
         switch s.output {
-        case .none: "off"
-        case .window: "window"
-        case .display: "display"
-        case .decklink(_, _, let key): key ? "fill + key" : "SDI"
-        case .decklinkFillKey: "fill + key"
-        case .decklinkGroup(let t): "SDI × \(t.count)"
-        case .ndi(_, let alpha): alpha ? "NDI + alpha" : "NDI"
+        case .none: tr("off")
+        case .window: tr("window")
+        case .display: tr("display")
+        case .decklink(_, _, let key): key ? tr("fill + key") : tr("SDI")
+        case .decklinkFillKey: tr("fill + key")
+        case .decklinkGroup(let t): tr("SDI × \(t.count)")
+        case .ndi(_, let alpha): alpha ? tr("NDI + alpha") : tr("NDI")
         }
     }
 

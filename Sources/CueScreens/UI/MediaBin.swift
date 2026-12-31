@@ -24,14 +24,14 @@ struct BrowserModeSwitch: View {
             ForEach(UIState.Bottom.visible, id: \.self) { b in
                 let on = ui.bottom == b
                 Button { ui.bottom = b } label: {
-                    Text(b.rawValue).font(Signal.sans(12, on ? .semibold : .regular))
+                    Text(trKnown(b.rawValue)).font(Signal.sans(12, on ? .semibold : .regular))
                         .foregroundStyle(on ? Signal.ink : Signal.inkMuted)
                         .padding(.horizontal, 10).frame(height: 24)
                         .background(RoundedRectangle(cornerRadius: Signal.rSM).fill(on ? Signal.surfaceRaised : .clear))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("Browse \(b.rawValue.lowercased())")
+                .help("Browse \(trKnown(b.rawValue).lowercased())")
             }
         }
     }
@@ -128,7 +128,7 @@ func askForName(_ title: String, _ text: String, _ value: String) -> String? {
     let f = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
     f.stringValue = value
     a.accessoryView = f
-    a.addButton(withTitle: "OK"); a.addButton(withTitle: "Cancel")
+    a.addButton(withTitle: tr("OK")); a.addButton(withTitle: tr("Cancel"))
     a.window.initialFirstResponder = f
     guard a.runModal() == .alertFirstButtonReturn else { return nil }
     let v = f.stringValue.trimmingCharacters(in: .whitespaces)
@@ -214,13 +214,13 @@ struct MediaPane: View {
     private var sidebar: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 1) {
-                BrowserCaption(title: "Library")
-                BrowserRow(icon: "photo.on.rectangle", title: "Media bin", selected: source == .bin,
+                BrowserCaption(title: tr("Library"))
+                BrowserRow(icon: "photo.on.rectangle", title: tr("Media bin"), selected: source == .bin,
                            count: store.show.media.filter { $0.kind != .audio }.count)
                     .onTapGesture { select(.bin) }
-                BrowserRow(icon: "video", title: "Cameras and inputs", selected: source == .inputs)
+                BrowserRow(icon: "video", title: tr("Cameras and inputs"), selected: source == .inputs)
                     .onTapGesture { select(.inputs) }
-                BrowserCaption(title: "Collections", action: { newCollection() }, actionHelp: "New collection")
+                BrowserCaption(title: tr("Collections"), action: { newCollection() }, actionHelp: tr("New collection"))
                 ForEach(store.show.mediaCollections) { c in
                     BrowserRow(icon: "square.stack", title: c.name, selected: source == .collection(c.id), count: c.items.count)
                         .onTapGesture { select(.collection(c.id)) }
@@ -233,7 +233,7 @@ struct MediaPane: View {
                             }
                         }
                 }
-                BrowserCaption(title: "Folders", action: linkFolder, actionHelp: "Show a folder here")
+                BrowserCaption(title: tr("Folders"), action: linkFolder, actionHelp: tr("Show a folder here"))
                 if store.show.mediaFolders.isEmpty {
                     Text("Show a folder like Computer Graphics Media here").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).padding(.horizontal, 10)
                 }
@@ -271,7 +271,7 @@ struct MediaPane: View {
             .buttonStyle(.plain).help("Show videos or images, thumbnail size, list")
             .popover(isPresented: $viewOptions, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Picker("Show", selection: $kind) { ForEach(Kind.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+                    Picker("Show", selection: $kind) { ForEach(Kind.allCases, id: \.self) { Text(trKnown($0.rawValue)).tag($0) } }
                         .pickerStyle(.segmented)
                     Picker("As", selection: $asList) { Text("Thumbnails").tag(false); Text("List").tag(true) }
                         .pickerStyle(.segmented)
@@ -299,7 +299,7 @@ struct MediaPane: View {
         switch source {
         case .bin: Text("Media bin").font(Signal.sans(12, .semibold))
         case .inputs: Text("Cameras and inputs").font(Signal.sans(12, .semibold))
-        case .collection(let id): Text(store.show.mediaCollections.first { $0.id == id }?.name ?? "Collection").font(Signal.sans(12, .semibold))
+        case .collection(let id): Text(store.show.mediaCollections.first { $0.id == id }?.name ?? tr("Collection")).font(Signal.sans(12, .semibold))
         case .folder(let p):
             let root = store.show.mediaFolders.first { p.hasPrefix($0.path) }
             let parts = crumbs(p, root: root)
@@ -373,12 +373,12 @@ struct MediaPane: View {
     }
 
     private var emptyText: String {
-        if !search.isEmpty { return "Nothing called \"\(search)\" here" }
+        if !search.isEmpty { return tr("Nothing called \"\(search)\" here") }
         switch source {
-        case .bin: return "Drop images and videos here, or show a folder from this Mac on the left"
-        case .inputs: return "No cameras, capture cards or NDI sources found"
-        case .collection: return "Drag media from the bin or a folder onto this collection"
-        case .folder: return "No images or videos in this folder"
+        case .bin: return tr("Drop images and videos here, or show a folder from this Mac on the left")
+        case .inputs: return tr("No cameras, capture cards or NDI sources found")
+        case .collection: return tr("Drag media from the bin or a folder onto this collection")
+        case .folder: return tr("No images or videos in this folder")
         }
     }
 
@@ -466,7 +466,7 @@ struct MediaPane: View {
             .overlay(RoundedRectangle(cornerRadius: 3).stroke(isLive(m) ? Signal.program : .clear, lineWidth: 2))
             Text(m.name).font(Signal.sans(12, isLive(m) ? .semibold : .regular)).lineLimit(1)
             Spacer(minLength: 8)
-            Text(m.kind.rawValue.capitalized).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).frame(width: 60, alignment: .leading)
+            Text(trKnown(m.kind.rawValue.capitalized)).font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).frame(width: 60, alignment: .leading)
             Text(library.duration(m).map(MediaLibrary.time) ?? "").font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle).frame(width: 56, alignment: .trailing)
             HStack(spacing: 4) {
                 if m.loop && m.kind == .video { Image(systemName: "repeat") }
@@ -612,8 +612,8 @@ struct MediaPane: View {
     private func linkFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = true
-        panel.prompt = "Show in Churchfront Screens"
-        panel.message = "Its pictures, videos and sounds show in the browser where they are. Nothing is copied."
+        panel.prompt = tr("Show in Churchfront Screens")
+        panel.message = tr("Its pictures, videos and sounds show in the browser where they are. Nothing is copied.")
         guard panel.runModal() == .OK else { return }
         for u in panel.urls where !store.show.mediaFolders.contains(where: { $0.path == u.path }) {
             store.editShow { $0.mediaFolders.append(MediaFolder(path: u.path)) }
@@ -622,7 +622,7 @@ struct MediaPane: View {
     }
 
     @discardableResult private func newCollection() -> UUID? {
-        guard let name = askForName("New collection", "Name it for a series, a service or a kind of media.", "Collection \(store.show.mediaCollections.count + 1)") else { return nil }
+        guard let name = askForName(tr("New collection"), tr("Name it for a series, a service or a kind of media."), "Collection \(store.show.mediaCollections.count + 1)") else { return nil }
         let c = ItemCollection(name: name)
         store.editShow { $0.mediaCollections.append(c) }
         select(.collection(c.id))
@@ -631,7 +631,7 @@ struct MediaPane: View {
 
     private func rename(_ id: UUID) {
         guard let c = store.show.mediaCollections.first(where: { $0.id == id }),
-              let name = askForName("Rename collection", "", c.name) else { return }
+              let name = askForName(tr("Rename collection"), "", c.name) else { return }
         store.editShow { s in if let i = s.mediaCollections.firstIndex(where: { $0.id == id }) { s.mediaCollections[i].name = name } }
     }
 
@@ -639,7 +639,7 @@ struct MediaPane: View {
     private func playOnScreen(_ m: MediaRef, _ screenID: UUID) {
         var canvasID = store.show.screens.first { $0.id == screenID }?.canvasID
         if canvasID == nil {
-            let name = store.show.screens.first { $0.id == screenID }?.name ?? "Screen"
+            let name = store.show.screens.first { $0.id == screenID }?.name ?? tr("Screen")
             let c = MediaCanvas(name: name, width: 1920, height: 1080)
             store.editShow { s in
                 s.canvases.append(c)

@@ -6,9 +6,9 @@ enum GateState: String, Codable, CaseIterable {
 
     var title: String {
         switch self {
-        case .open: "Open"
-        case .locked: "Locked"
-        case .hidden: "Hidden"
+        case .open: tr("Open", meaning: "not locked")
+        case .locked: tr("Locked")
+        case .hidden: tr("Hidden")
         }
     }
     var icon: String {
@@ -39,40 +39,40 @@ enum ShowGate: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .serviceTab: "Service tab"
-        case .switchPlaylist: "Switch playlist"
-        case .editPlaylist: "Edit the service"
-        case .libraryTab: "Library tab"
-        case .editLibrary: "Edit the library"
-        case .ask: "Ask tab"
-        case .lookMenu: "Look menu"
-        case .screensButton: "Screens button"
-        case .outputsSwitch: "Outputs switch"
-        case .layerClears: "Layer clears"
-        case .monitors: "Monitors"
-        case .fireSlides: "Fire slides"
-        case .editSlides: "Edit slides"
-        case .bottomDock: "Service, media and audio"
-        case .outputPreviews: "Output previews"
-        case .timers: "Timers"
-        case .messages: "Messages"
-        case .overlays: "Overlays"
-        case .macros: "Macros"
-        case .stage: "Stage"
-        case .sync: "Sync"
-        case .record: "Record"
+        case .serviceTab: tr("Service tab")
+        case .switchPlaylist: tr("Switch playlist")
+        case .editPlaylist: tr("Edit the service")
+        case .libraryTab: tr("Library tab")
+        case .editLibrary: tr("Edit the library")
+        case .ask: tr("Ask tab")
+        case .lookMenu: tr("Look menu")
+        case .screensButton: tr("Screens button")
+        case .outputsSwitch: tr("Outputs switch")
+        case .layerClears: tr("Layer clears")
+        case .monitors: tr("Monitors")
+        case .fireSlides: tr("Fire slides")
+        case .editSlides: tr("Edit slides")
+        case .bottomDock: tr("Service, media and audio")
+        case .outputPreviews: tr("Output previews")
+        case .timers: tr("Timers")
+        case .messages: tr("Messages")
+        case .overlays: tr("Overlays")
+        case .macros: tr("Macros")
+        case .stage: tr("Stage")
+        case .sync: tr("Sync")
+        case .record: tr("Record")
         }
     }
 
     /// What a lock stops, for the help text.
     var detail: String {
         switch self {
-        case .switchPlaylist: "choosing another playlist, here or in the Library"
-        case .editPlaylist: "adding, removing, reordering and renaming service items"
-        case .editLibrary: "new, import, delete, duplicate, change type and default themes"
-        case .fireSlides: "clicking a slide to put it on screen"
-        case .editSlides: "editing, pasting, duplicating, deleting and dropping onto slides"
-        case .layerClears: "clearing one layer at a time (Clear all always works)"
+        case .switchPlaylist: tr("choosing another playlist, here or in the Library")
+        case .editPlaylist: tr("adding, removing, reordering and renaming service items")
+        case .editLibrary: tr("new, import, delete, duplicate, change type and default themes")
+        case .fireSlides: tr("clicking a slide to put it on screen")
+        case .editSlides: tr("editing, pasting, duplicating, deleting and dropping onto slides")
+        case .layerClears: tr("clearing one layer at a time (Clear all always works)")
         default: title.lowercased()
         }
     }

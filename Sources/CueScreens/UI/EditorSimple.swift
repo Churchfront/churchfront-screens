@@ -49,14 +49,14 @@ struct FormatBar: View {
                 if !shapeTargets.isEmpty && textTargets.isEmpty { shapeTools }
                 else if textTargets.isEmpty && picked.isEmpty { EmptyView() }
                 else if textTargets.isEmpty {
-                    Text(picked.count == 1 ? "\(picked[0].kind == .media || picked[0].kind == .image ? "Picture or video" : "Object") picked: drag to move, handles to size" : "\(picked.count) objects picked")
+                    Text(picked.count == 1 ? "\(picked[0].kind == .media || picked[0].kind == .image ? tr("Picture or video") : tr("Object")) picked: drag to move, handles to size" : "\(picked.count) objects picked")
                         .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
                 }
                 else { textTools }
                 Spacer(minLength: 8)
                 if let note { Text(note).font(Signal.sans(10)).foregroundStyle(Signal.inkSubtle).lineLimit(1) }
                 if !selection.isEmpty { group {
-                    iconButton("trash", on: false, help: "Delete what is picked (Delete key)") {
+                    iconButton("trash", on: false, help: tr("Delete what is picked (Delete key)")) {
                         slide.elements.removeAll { selection.contains($0.id) && !$0.locked }
                         selection = selection.filter { id in slide.elements.contains { $0.id == id } }
                     }
@@ -94,8 +94,8 @@ struct FormatBar: View {
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("Font and size")
         }
         group {
-            iconButton("bold", on: st.weight >= 600, help: "Bold") { edit { $0.weight = $0.weight >= 600 ? 400 : 700 } }
-            iconButton("italic", on: st.italic, help: "Italic") { edit { $0.italic.toggle() } }
+            iconButton("bold", on: st.weight >= 600, help: tr("Bold")) { edit { $0.weight = $0.weight >= 600 ? 400 : 700 } }
+            iconButton("italic", on: st.italic, help: tr("Italic")) { edit { $0.italic.toggle() } }
             ColorPicker("", selection: Binding(get: { st.color.color }, set: { c in edit { $0.color = RGBA(c) } }))
                 .labelsHidden().frame(width: 30).help("Text colour")
         }
@@ -159,7 +159,7 @@ struct FormatBar: View {
     // MARK: Option rows
 
     @ViewBuilder private func outlineRow(_ st: TextStyle) -> some View {
-        Caps("Outline")
+        Caps(tr("Outline"))
         Text("Thickness")
         Slider(value: Binding(get: { st.outline }, set: { v in edit { $0.outline = v } }), in: 0...16).frame(width: 140)
             .help("How thick the outline around the words is")
@@ -174,7 +174,7 @@ struct FormatBar: View {
     @ViewBuilder private func barRow(_ st: TextStyle) -> some View {
         let box = st.lineBox ?? LineBox()
         let wholeBox = picked.first?.fill != nil
-        Caps("Bar")
+        Caps(tr("Bar"))
         Picker("", selection: Binding(get: { st.lineBox != nil ? 1 : (wholeBox ? 2 : 0) }, set: { v in
             switch v {
             case 1: edit { $0.lineBox = $0.lineBox ?? LineBox() }; setBoxFill(nil)
@@ -284,7 +284,7 @@ struct FormatBar: View {
                 }
             }
         }
-        note = "Every slide of \(presentation.name) has it"
+        note = tr("Every slide of \(presentation.name) has it")
     }
 
     private func saveToTheme() {
@@ -295,7 +295,7 @@ struct FormatBar: View {
             s.themes[i].text.outline = st.outline; s.themes[i].text.outlineColor = st.outlineColor
             s.themes[i].text.lineBox = st.lineBox; s.themes[i].text.shadow = st.shadow
         }
-        note = "Saved to \(store.baseTheme(for: presentation).name)"
+        note = tr("Saved to \(store.baseTheme(for: presentation).name)")
     }
 
     // MARK: Bits
@@ -443,7 +443,7 @@ struct LayersPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Caps("Layers").padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 4)
+            Caps(tr("Layers")).padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 4)
             if slide.elements.isEmpty && slide.media == nil {
                 Text("Nothing on this slide yet. Add text, a shape or media from the top.")
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).padding(.horizontal, 12)
@@ -474,7 +474,7 @@ struct LayersPanel: View {
     private func row(_ e: SlideElement) -> some View {
         let hidden = e.opacity <= 0.001
         return HStack(spacing: 7) {
-            Image(systemName: icon(e)).font(.system(size: 11)).foregroundStyle(Signal.inkSubtle).frame(width: 16)
+            Image(systemName: icon(e)).latinSymbol().font(.system(size: 11)).foregroundStyle(Signal.inkSubtle).frame(width: 16)
             Text(name(e)).font(Signal.sans(11)).lineLimit(1).foregroundStyle(hidden ? Signal.inkSubtle : Signal.ink)
             Spacer(minLength: 4)
             Button { edit(e.id) { $0.opacity = hidden ? 1 : 0 } } label: {
@@ -513,10 +513,10 @@ struct LayersPanel: View {
         switch e.kind {
         case .text:
             let first = e.text.split(separator: "\n").first.map(String.init) ?? ""
-            return first.isEmpty ? "Text" : first
+            return first.isEmpty ? tr("Text") : first
         case .shape: return e.shape.title
-        case .image: return "Picture"
-        case .media: return e.media?.name ?? "Media"
+        case .image: return tr("Picture")
+        case .media: return e.media?.name ?? tr("Media")
         }
     }
 }

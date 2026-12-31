@@ -12,7 +12,7 @@ struct ModeSwitch: View {
             ForEach(UIState.Mode.visible) { m in
                 let on = ui.mode == m
                 Button { ui.mode = m } label: {
-                    Text(m.rawValue.uppercased())
+                    Text(trKnown(m.rawValue, meaning: "mode").uppercased())
                         .font(Signal.sans(10.5, .bold)).tracking(10.5 * 0.08)
                         .lineLimit(1).fixedSize()
                         .foregroundStyle(on ? Signal.accent : Signal.inkSubtle)
@@ -22,7 +22,7 @@ struct ModeSwitch: View {
                 }
                 .buttonStyle(.plain)
                 .help(m.help)
-                .accessibilityLabel(m.rawValue)
+                .accessibilityLabel(trKnown(m.rawValue, meaning: "mode"))
             }
         }
         .padding(3)
@@ -131,7 +131,7 @@ struct StatusChip: View {
         case .live: (Signal.onDanger, Signal.program)
         case .off: (Signal.inkSubtle, Signal.surfaceRaised)
         }
-        Text(text.uppercased())
+        Text(trStatus(text).uppercased())
             .font(Signal.sans(10, .bold)).tracking(0.9)
             .foregroundStyle(fg)
             .padding(.horizontal, 8).frame(height: 22)
@@ -261,4 +261,10 @@ extension EnvironmentValues {
         get { self[EmbeddedPageKey.self] }
         set { self[EmbeddedPageKey.self] = newValue }
     }
+}
+
+extension View {
+    /// Draws a symbol the way it looks in English. In Chinese the system swaps "textformat" for the word for
+    /// "format", which reads as a wrong label beside a text layer.
+    func latinSymbol() -> some View { environment(\.locale, Locale(identifier: "en")) }
 }

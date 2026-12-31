@@ -206,7 +206,7 @@ final class AudioDeck {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 if core.lastAlive < asked {
-                    self.problem = "The audio output isn't answering. Check System Settings, Sound, Output (a remote desktop's audio device can hold it)."
+                    self.problem = tr("The audio output isn't answering. Check System Settings, Sound, Output (a remote desktop's audio device can hold it).")
                     Live.shared.log(self.problem ?? "")
                 } else {
                     self.problem = nil

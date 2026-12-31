@@ -97,7 +97,7 @@ struct BibleSheet: View {
         let saved = BibleTools.save(p, addToService: addToService)
         if show { Live.shared.perform(.triggerSlide(presentation: saved.id, index: 0)) }
         UIState.shared.presentationID = saved.id
-        note = "\(saved.name): \(saved.groups.reduce(0) { $0 + $1.slides.count }) slides" + (addToService ? ", added to \(store.currentPlaylist?.name ?? "the service")" : "") + (show ? ", on screen" : "") + "."
+        note = tr("\(saved.name): \(saved.groups.reduce(0) { $0 + $1.slides.count }) slides") + (addToService ? tr(", added to \(store.currentPlaylist?.name ?? tr("the service"))") : "") + (show ? tr(", on screen") : "") + "."
         if !show { dismiss() }
     }
 }

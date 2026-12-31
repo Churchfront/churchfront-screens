@@ -212,10 +212,10 @@ final class UIState {
         }
         var help: String {
             switch self {
-            case .operate: "Show: run the service (Control-Command-1)"
-            case .program: "Edit: slides, macros, looks and canvases (Control-Command-2)"
-            case .broadcast: "Stream: the live stream from this Mac (Control-Command-3)"
-            case .engineer: "Setup: video, audio, MIDI and network ins and outs (Control-Command-4)"
+            case .operate: tr("Show: run the service (Control-Command-1)")
+            case .program: tr("Edit: slides, macros, looks and canvases (Control-Command-2)")
+            case .broadcast: tr("Stream: the live stream from this Mac (Control-Command-3)")
+            case .engineer: tr("Setup: video, audio, MIDI and network ins and outs (Control-Command-4)")
             }
         }
     }

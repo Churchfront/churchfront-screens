@@ -8,24 +8,24 @@ import UniformTypeIdentifiers
 /// previews in Show mode.
 extension Action {
     @MainActor var stepTag: String {
-        if isLighting { return "Lights" }
+        if isLighting { return tr("Lights") }
         switch self {
-        case .setLook: return "Look"
-        case .setStageLayout, .stageMessage, .hideStageMessage: return "Stage"
-        case .canvasMedia, .spanCanvas: return "Screens"
-        case .playMedia(let m): return m.kind == .audio ? "Audio" : "Media"
-        case .pauseMedia, .resumeMedia: return "Media"
-        case .playAudioPlaylist, .nextTrack, .stopAudio: return "Music"
-        case .startTimer, .stopTimer, .resetTimer: return "Timer"
-        case .toggleProp: return "Overlay"
-        case .showMessage, .hideMessage: return "Message"
-        case .clearAll, .clear, .clearToLogo: return "Clear"
-        case .wait: return "Wait"
-        case .macro: return "Macro"
-        case .next, .previous, .nextItem, .previousItem, .triggerSlide, .triggerPlaylistItem, .triggerGroup: return "Slides"
-        case .showMode: return "Mode"
-        case .sendMIDI: return "MIDI"
-        case .sendTCP, .sendUDP, .sendOSC, .sendRossTalk, .http: return "Send"
+        case .setLook: return tr("Look")
+        case .setStageLayout, .stageMessage, .hideStageMessage: return tr("Stage")
+        case .canvasMedia, .spanCanvas: return tr("Screens")
+        case .playMedia(let m): return m.kind == .audio ? tr("Audio") : tr("Media")
+        case .pauseMedia, .resumeMedia: return tr("Media")
+        case .playAudioPlaylist, .nextTrack, .stopAudio: return tr("Music")
+        case .startTimer, .stopTimer, .resetTimer: return tr("Timer")
+        case .toggleProp: return tr("Overlay")
+        case .showMessage, .hideMessage: return tr("Message")
+        case .clearAll, .clear, .clearToLogo: return tr("Clear")
+        case .wait: return tr("Wait")
+        case .macro: return tr("Macro")
+        case .next, .previous, .nextItem, .previousItem, .triggerSlide, .triggerPlaylistItem, .triggerGroup: return tr("Slides")
+        case .showMode: return tr("Mode")
+        case .sendMIDI: return tr("MIDI")
+        case .sendTCP, .sendUDP, .sendOSC, .sendRossTalk, .http: return tr("Send")
         }
     }
 
@@ -40,33 +40,33 @@ extension Action {
 
     @MainActor var sentence: String {
         let s = Store.shared.show
-        func canvasName(_ id: UUID) -> String { s.canvases.first { $0.id == id }?.name ?? "A canvas" }
+        func canvasName(_ id: UUID) -> String { s.canvases.first { $0.id == id }?.name ?? tr("A canvas") }
         switch self {
-        case .setLook(let id): return "Every screen to the \(s.looks.first { $0.id == id }?.name ?? "chosen") look"
+        case .setLook(let id): return tr("Every screen to the \(s.looks.first { $0.id == id }?.name ?? tr("chosen")) look")
         case .setStageLayout(let screen, let id):
-            let where_ = screen.flatMap { sid in s.screens.first { $0.id == sid }?.name } ?? "Stage"
-            return "\(where_) shows the \(s.stageLayouts.first { $0.id == id }?.name ?? "chosen") layout"
+            let where_ = screen.flatMap { sid in s.screens.first { $0.id == sid }?.name } ?? tr("Stage")
+            return tr("\(where_) shows the \(s.stageLayouts.first { $0.id == id }?.name ?? tr("chosen")) layout")
         case .canvasMedia(let c, let m):
-            if let m { return "\(canvasName(c)) plays \(m.name)" + (m.loop ? ", looping" : "") }
-            return "\(canvasName(c)) goes back to the main media"
+            if let m { return tr("\(canvasName(c)) plays \(m.name)") + (m.loop ? tr(", looping") : "") }
+            return tr("\(canvasName(c)) goes back to the main media")
         case .spanCanvas(let c, let on):
-            return on == false ? "\(canvasName(c)): each screen its own media" : "\(canvasName(c)): media across its screens"
-        case .playMedia(let m): return "Play \(m.name)" + (m.loop ? ", looping" : "")
-        case .playAudioPlaylist(let id): return "Play the \(s.audioPlaylists.first { $0.id == id }?.name ?? "chosen") music"
-        case .stopAudio: return "Fade out the music"
-        case .nextTrack: return "Skip to the next song in the music"
-        case .clear(let l): return "Clear the \(l.title.lowercased()) layer"
-        case .clearAll: return "Clear every layer"
-        case .clearToLogo: return "Clear to the logo"
-        case .wait(let t): return "Wait \(t == t.rounded() ? String(Int(t)) : String(format: "%.1f", t)) s"
-        case .stageMessage(let m): return "Stage message: \(m)"
+            return on == false ? tr("\(canvasName(c)): each screen its own media") : tr("\(canvasName(c)): media across its screens")
+        case .playMedia(let m): return tr("Play \(m.name)") + (m.loop ? tr(", looping") : "")
+        case .playAudioPlaylist(let id): return tr("Play the \(s.audioPlaylists.first { $0.id == id }?.name ?? tr("chosen")) music")
+        case .stopAudio: return tr("Fade out the music")
+        case .nextTrack: return tr("Skip to the next song in the music")
+        case .clear(let l): return tr("Clear the \(l.title.lowercased()) layer")
+        case .clearAll: return tr("Clear every layer")
+        case .clearToLogo: return tr("Clear to the logo")
+        case .wait(let t): return tr("Wait \(t == t.rounded() ? String(Int(t)) : String(format: "%.1f", t)) s")
+        case .stageMessage(let m): return tr("Stage message: \(m)")
         case .triggerSlide(let pid, let i):
-            return "\(Store.shared.presentation(pid)?.name ?? "A presentation"), slide \(i + 1) goes up"
+            return tr("\(Store.shared.presentation(pid)?.name ?? tr("A presentation")), slide \(i + 1) goes up")
         case .triggerPlaylistItem(let pl, let item, let i):
             guard let list = Store.shared.playlist(pl), list.items.indices.contains(item) else { return named }
-            if case .presentation(let pid) = list.items[item].kind, let p = Store.shared.presentation(pid) { return "\(p.name), slide \(i + 1) goes up" }
+            if case .presentation(let pid) = list.items[item].kind, let p = Store.shared.presentation(pid) { return tr("\(p.name), slide \(i + 1) goes up") }
             return named
-        case .triggerGroup(let g): return "Jump to \(g)"
+        case .triggerGroup(let g): return tr("Jump to \(g)")
         default: return named
         }
     }
@@ -110,7 +110,7 @@ struct StepTag: View {
 struct StepList: View {
     @Binding var actions: [Action]
     var numbered = true
-    var empty = "Nothing yet."
+    var empty = tr("Nothing yet.")
     var excludeMacro: UUID? = nil
     @State private var editing: Int?
     @State private var dropTarget: Int?

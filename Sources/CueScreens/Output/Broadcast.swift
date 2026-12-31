@@ -135,12 +135,12 @@ final class Broadcast {
     func targets() throws -> [(Destination, String)] {
         try destinations.sorted { $0.rawValue < $1.rawValue }.map { d in
             let server = (d == .custom ? customServer : d.server).trimmingCharacters(in: .whitespaces)
-            guard !server.isEmpty else { throw Problem("Give the RTMP address for the custom destination.") }
+            guard !server.isEmpty else { throw Problem(tr("Give the RTMP address for the custom destination.")) }
             // ffmpeg would also write to files or extra outputs given another kind of address (security review).
-            guard Self.isStreamAddress(server) else { throw Problem("The stream address has to start with rtmp:// or rtmps://.") }
+            guard Self.isStreamAddress(server) else { throw Problem(tr("The stream address has to start with rtmp:// or rtmps://.")) }
             let key = Keychain.get(Self.keyAccount + "." + d.rawValue)
-            if d != .custom && (key ?? "").isEmpty { throw Problem("Add the \(d.rawValue) stream key first.") }
-            if let key, !Self.isSafeKey(key) { throw Problem("The \(d.rawValue) stream key has characters a stream key can't have.") }
+            if d != .custom && (key ?? "").isEmpty { throw Problem(tr("Add the \(d.rawValue) stream key first.")) }
+            if let key, !Self.isSafeKey(key) { throw Problem(tr("The \(d.rawValue) stream key has characters a stream key can't have.")) }
             return (d, key.map { server.hasSuffix("/") ? server + $0 : server + "/" + $0 } ?? server)
         }
     }
@@ -186,7 +186,7 @@ final class Broadcast {
 
     private func ensurePipeline() throws {
         guard compositor == nil else { return }
-        guard let s = screen else { throw Problem("There's no screen to send. Add one in Screen Setup.") }
+        guard let s = screen else { throw Problem(tr("There's no screen to send. Add one in Screen Setup.")) }
         let c = FrameCompositor(screenID: s.id, width: 1920, height: 1080, frameRate: Double(enabled ? preset.fps : 30), keying: false)
         c.start()
         compositor = c
@@ -249,20 +249,20 @@ final class Broadcast {
     func startStreaming(key given: String? = nil) throws {
         guard !streaming else { return }
         guard let ff = Self.ffmpeg else {
-            throw Problem("Streaming needs ffmpeg on this Mac (brew install ffmpeg), or ffmpeg placed beside Churchfront Screens.")
+            throw Problem(tr("Streaming needs ffmpeg on this Mac (brew install ffmpeg), or ffmpeg placed beside Churchfront Screens."))
         }
         var urls: [String]
         if enabled {
             // Broadcast mode sends to every destination that's on, from one encode.
-            guard streamScreen != nil else { throw Problem("Pick the stream screen in Stream, Setup first.") }
+            guard streamScreen != nil else { throw Problem(tr("Pick the stream screen in Stream, Setup first.")) }
             let t = try targets()
-            guard !t.isEmpty else { throw Problem("Turn on at least one destination.") }
+            guard !t.isEmpty else { throw Problem(tr("Turn on at least one destination.")) }
             urls = t.map(\.1)
         } else {
             let key = given ?? Keychain.get(Self.keyAccount + "." + destination.rawValue)
             let server = destination == .custom ? customServer : destination.server
-            guard !server.isEmpty else { throw Problem("Give the RTMP address for a custom destination.") }
-            if destination != .custom && key == nil { throw Problem("Add the \(destination.rawValue) stream key first.") }
+            guard !server.isEmpty else { throw Problem(tr("Give the RTMP address for a custom destination.")) }
+            if destination != .custom && key == nil { throw Problem(tr("Add the \(destination.rawValue) stream key first.")) }
             urls = [key.map { server.hasSuffix("/") ? server + $0 : server + "/" + $0 } ?? server]
         }
         try ensurePipeline()
@@ -335,7 +335,7 @@ final class Recorder: FrameSink, AudioSink, @unchecked Sendable {
         } else {
             audioIn = nil
         }
-        guard writer.startWriting() else { throw writer.error ?? Broadcast.Problem("Couldn't start the recording.") }
+        guard writer.startWriting() else { throw writer.error ?? Broadcast.Problem(tr("Couldn't start the recording.")) }
     }
 
     private func now() -> CMTime { CMClockGetTime(CMClockGetHostTimeClock()) }
@@ -428,7 +428,7 @@ final class Streamer: FrameSink, @unchecked Sendable {
         process.standardError = err
         process.terminationHandler = { p in
             let msg = String(data: err.fileHandleForReading.availableData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            if p.terminationStatus != 0 { onFail(msg.isEmpty ? "ffmpeg stopped (\(p.terminationStatus))" : String(msg.suffix(300))) }
+            if p.terminationStatus != 0 { onFail(msg.isEmpty ? tr("ffmpeg stopped (\(p.terminationStatus))") : String(msg.suffix(300))) }
         }
         try process.run()
     }

@@ -84,7 +84,7 @@ enum Importer {
                 r.playlists += b.playlists
                 r.added += b.added
                 r.skipped += b.reused
-                r.failed += b.missing.map { "\(url.lastPathComponent): \($0) was missing" }
+                r.failed += b.missing.map { tr("\(url.lastPathComponent): \($0) was missing") }
                 r.notes += b.notes
             } catch {
                 r.failed.append("\(url.lastPathComponent): \(error.localizedDescription)")
@@ -96,9 +96,9 @@ enum Importer {
     /// One line for the operator: what came in.
     static func summary(_ r: Result) -> String {
         var parts: [String] = []
-        if !r.playlists.isEmpty { parts.append("Added \(r.playlists.count == 1 ? "the playlist \(r.playlists[0])" : "\(r.playlists.count) playlists").") }
-        parts.append("Added \(r.added.count). Skipped \(r.skipped.count) already in the library. \(r.failed.count) could not be read.")
-        if !r.notes.isEmpty { parts.append("Check \(r.notes.count == 1 ? "one thing" : "\(r.notes.count) things") before the service.") }
+        if !r.playlists.isEmpty { parts.append(tr("Added \(r.playlists.count == 1 ? tr("the playlist \(r.playlists[0])") : tr("\(r.playlists.count) playlists")).")) }
+        parts.append(tr("Added \(r.added.count). Skipped \(r.skipped.count) already in the library. \(r.failed.count) could not be read."))
+        if !r.notes.isEmpty { parts.append(tr("Check \(r.notes.count == 1 ? tr("one thing") : tr("\(r.notes.count) things")) before the service.")) }
         return parts.joined(separator: " ")
     }
 
@@ -206,8 +206,8 @@ struct PraiseChartsSearch: View {
                                 HStack(alignment: .firstTextBaseline) {
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(s.title).font(Brand.font(12, .semibold))
-                                        Text([s.artist, s.key.map { "key \($0)" }, s.bpm.isEmpty ? nil : "\(s.bpm) bpm",
-                                              s.ownsChords ? "chords in your library" : "lyrics only"]
+                                        Text([s.artist, s.key.map { tr("key \($0)") }, s.bpm.isEmpty ? nil : tr("\(s.bpm) bpm"),
+                                              s.ownsChords ? tr("chords in your library") : tr("lyrics only")]
                                                 .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                             .font(Brand.font(11)).foregroundStyle(Brand.dim)
                                     }
@@ -226,9 +226,9 @@ struct PraiseChartsSearch: View {
     private func search() {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return }
-        searching = true; status = "Searching"
+        searching = true; status = tr("Searching")
         Task { @MainActor in
-            do { songs = try await PraiseCharts.search(q); status = songs.isEmpty ? "Nothing on PraiseCharts for \(q)." : "" }
+            do { songs = try await PraiseCharts.search(q); status = songs.isEmpty ? tr("Nothing on PraiseCharts for \(q).") : "" }
             catch { status = error.localizedDescription }
             searching = false
         }

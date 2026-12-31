@@ -20,10 +20,10 @@ struct BroadcastTool: View {
             // The sound input is set in Settings, Audio; here it's shown, with the way there.
             HStack(spacing: 6) {
                 Text("Sound").foregroundStyle(Signal.inkMuted)
-                Text(b.audioDeviceID.flatMap { id in Broadcast.audioDevices.first { $0.uniqueID == id }?.localizedName } ?? (b.audioDeviceID == nil ? "None" : "Not connected"))
+                Text(b.audioDeviceID.flatMap { id in Broadcast.audioDevices.first { $0.uniqueID == id }?.localizedName } ?? (b.audioDeviceID == nil ? tr("None") : tr("Not connected")))
                     .font(Signal.sans(12, .semibold)).lineLimit(1)
                 Spacer(minLength: 0)
-                OpenSettingsButton(title: "Change", page: .audio)
+                OpenSettingsButton(title: tr("Change"), page: .audio)
             }
             if b.audioDeviceID != nil && (b.recording || b.streaming) {
                 LevelMeter(levels: b.inputLevels).frame(height: 12).help("The sound going into the recording or stream")
@@ -31,7 +31,7 @@ struct BroadcastTool: View {
 
             Hairline()
             HStack {
-                PillButton(title: b.recording ? "Stop recording" : "Record", active: b.recording) {
+                PillButton(title: b.recording ? tr("Stop recording") : tr("Record"), active: b.recording) {
                     do { b.recording ? b.stopRecording() : try b.startRecording(); error = nil } catch { self.error = error.localizedDescription }
                 }
                 Spacer()
@@ -43,7 +43,7 @@ struct BroadcastTool: View {
 
             Hairline()
             Picker("Stream to", selection: Binding(get: { b.destination }, set: { b.destination = $0 })) {
-                ForEach(Broadcast.Destination.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Broadcast.Destination.allCases) { Text(trKnown($0.rawValue)).tag($0) }
             }
             .disabled(b.streaming)
             if b.destination == .custom {
@@ -56,18 +56,18 @@ struct BroadcastTool: View {
             .disabled(b.streaming)
             HStack {
                 if b.streaming {
-                    PillButton(title: "End stream", active: true) { b.stopStreaming() }
+                    PillButton(title: tr("End stream"), active: true) { b.stopStreaming() }
                 } else if confirmLive {
-                    PillButton(title: "Go live now", prominent: true) {
+                    PillButton(title: tr("Go live now"), prominent: true) {
                         confirmLive = false
                         do { try b.startStreaming(); error = nil } catch { self.error = error.localizedDescription }
                     }
-                    PillButton(title: "Cancel", quiet: true) { confirmLive = false }
+                    PillButton(title: tr("Cancel"), quiet: true) { confirmLive = false }
                 } else {
-                    PillButton(title: "Go live") { confirmLive = true }
+                    PillButton(title: tr("Go live")) { confirmLive = true }
                 }
                 Spacer()
-                if let t = b.streamStarted, b.streaming { Text("LIVE " + elapsed(t)).font(Signal.mono(13)).foregroundStyle(Signal.program) }
+                if let t = b.streamStarted, b.streaming { Text(tr("LIVE ") + elapsed(t)).font(Signal.mono(13)).foregroundStyle(Signal.program) }
             }
             if Broadcast.ffmpeg == nil {
                 Text("Streaming needs ffmpeg on this Mac (brew install ffmpeg).").font(Signal.sans(11)).foregroundStyle(Signal.warning)

@@ -107,7 +107,7 @@ struct MediaEditorSheet: View {
             HStack(spacing: 10) {
                 Button("Set in here") { draft.inPoint = preview.time; if let o = draft.outPoint, o <= draft.inPoint { draft.outPoint = nil } }
                 Button("Set out here") { if preview.time > draft.inPoint + 0.1 { draft.outPoint = preview.time } }
-                Text("Plays " + time(draft.inPoint) + " to " + time(draft.outPoint ?? preview.duration))
+                Text(tr("Plays ") + time(draft.inPoint) + tr(" to ") + time(draft.outPoint ?? preview.duration))
                     .font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
                 Spacer()
                 if draft.inPoint > 0.01 || draft.outPoint != nil {
@@ -122,14 +122,14 @@ struct MediaEditorSheet: View {
 
     private var pictureControls: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Caps("Picture")
+            Caps(tr("Picture"))
             Picker("", selection: $draft.scaling) {
                 ForEach(MediaAdjust.Scaling.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented).labelsHidden()
-            row("Zoom", $draft.zoom, 0.5...4, "%.2f×")
-            row("Left / right", $draft.offsetX, -frameSize.width...frameSize.width, "%.0f")
-            row("Up / down", $draft.offsetY, -frameSize.height...frameSize.height, "%.0f")
+            row(tr("Zoom"), $draft.zoom, 0.5...4, "%.2f×")
+            row(tr("Left / right"), $draft.offsetX, -frameSize.width...frameSize.width, "%.0f")
+            row(tr("Up / down"), $draft.offsetY, -frameSize.height...frameSize.height, "%.0f")
             HStack {
                 Toggle("Flip across", isOn: $draft.flipH).toggleStyle(.checkbox)
                 Toggle("Flip upside down", isOn: $draft.flipV).toggleStyle(.checkbox)
@@ -142,21 +142,21 @@ struct MediaEditorSheet: View {
 
     private var colorControls: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Caps("Color")
-            row("Brightness", $draft.brightness, -0.5...0.5, "%+.2f")
-            row("Contrast", $draft.contrast, 0.5...1.5, "%.2f")
-            row("Saturation", $draft.saturation, 0...2, "%.2f")
-            row("Blur", $draft.blur, 0...40, "%.0f")
+            Caps(tr("Color"))
+            row(tr("Brightness"), $draft.brightness, -0.5...0.5, "%+.2f")
+            row(tr("Contrast"), $draft.contrast, 0.5...1.5, "%.2f")
+            row(tr("Saturation"), $draft.saturation, 0...2, "%.2f")
+            row(tr("Blur"), $draft.blur, 0...40, "%.0f")
             Text("Blur and darken a busy background so the words read.").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
         }
     }
 
     private var playbackControls: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Caps("Playback")
-            row("Speed", $draft.speed, 0.25...2, "%.2f×")
+            Caps(tr("Playback", meaning: "playing"))
+            row(tr("Speed"), $draft.speed, 0.25...2, "%.2f×")
             Toggle("Muted", isOn: $muted).toggleStyle(.checkbox).font(Signal.sans(12))
-            if !muted { row("Volume", $draft.volume, 0...1, "%.0f%%", percent: true) }
+            if !muted { row(tr("Volume"), $draft.volume, 0...1, "%.0f%%", percent: true) }
             HStack {
                 Text("At the end").font(Signal.sans(12))
                 Picker("", selection: Binding(get: { draft.end ?? (media.loop ? .loop : .hold) }, set: { draft.end = $0 })) {

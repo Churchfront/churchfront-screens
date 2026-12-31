@@ -286,13 +286,13 @@ final class VocalFollow {
 
     private func start() {
         runningWith = signature
-        guard #available(macOS 26, *) else { status = "Needs macOS 26 (Apple's on-device speech recognition)"; return }
+        guard #available(macOS 26, *) else { status = tr("Needs macOS 26 (Apple's on-device speech recognition)"); return }
         let h = GuideHearing()
         h.contextWords = []
         h.metersGuide = false
         h.onLevel = { pk in VocalFollow.level = max(VocalFollow.level, pk); InputMeter.vocal.add(peak: pk) }
         hearing = h
-        status = "Getting speech recognition ready"
+        status = tr("Getting speech recognition ready")
         let device = settings.vocalDevice, channel = settings.vocalChannel
         Task { @MainActor in
             do {
@@ -307,14 +307,14 @@ final class VocalFollow {
                 try h.startInput(deviceUID: device, channel: channel)
                 guard self.hearing === h else { await h.cancel(); return }
                 self.running = true
-                let name = device.isEmpty ? "the default input" : (AudioInputs.inputs().first { $0.uid == device }?.name ?? "the chosen input")
-                self.status = "Listening to \(name), " + (channel == 0 ? "all channels" : "channel \(channel)")
+                let name = device.isEmpty ? tr("the default input") : (AudioInputs.inputs().first { $0.uid == device }?.name ?? tr("the chosen input"))
+                self.status = tr("Listening to \(name), ") + (channel == 0 ? tr("all channels") : tr("channel \(channel)"))
                 Live.shared.log("Singer: \(self.status.prefix(1).lowercased() + self.status.dropFirst())")
                 self.tick = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
                     MainActor.assumeIsolated { VocalFollow.shared.check() }
                 }
             } catch {
-                self.status = "Can't hear the singer: \(error.localizedDescription)"
+                self.status = tr("Can't hear the singer: \(error.localizedDescription)")
                 Live.shared.log("Singer: \(self.status)")
                 await h.cancel()
                 if self.hearing === h { self.hearing = nil }
@@ -333,7 +333,7 @@ final class VocalFollow {
     private func sync() -> Bool {
         let live = Live.shared
         guard let cue = live.slide, let p = live.presentation(for: cue), p.kind == .song else {
-            follower = nil; followingID = nil; state = "Waiting for a song"; return false
+            follower = nil; followingID = nil; state = tr("Waiting for a song"); return false
         }
         if followingID != p.id || follower == nil {
             let slides = p.ordered().map { VocalFollower.normalise($0.slide.plainText) }
@@ -353,8 +353,8 @@ final class VocalFollow {
         }
         if let f = follower {
             let words = f.slides.indices.contains(f.index) ? f.slides[f.index].count : 0
-            state = "\(p.name) · slide \(f.index + 1)" + (words == 0 ? " · blank" : " · \(f.progress) of \(words) words") + (f.locked ? " · locked" : " · listening")
-                + String(format: " · heard %.1f s late, %.2f s a word", latency, wordGap)
+            state = tr("\(p.name) · slide \(f.index + 1)") + (words == 0 ? tr(" · blank") : tr(" · \(f.progress) of \(words) words")) + (f.locked ? tr(" · locked") : tr(" · listening"))
+                + String(format: tr(" · heard %.1f s late, %.2f s a word"), latency, wordGap)
         }
         return true
     }
@@ -411,7 +411,7 @@ final class VocalFollow {
         let words = Array((settled + guess).suffix(VocalFollower.tailWords))
         tail = words
         guard sync() else { findSong(); return }
-        if case .go(let j) = follower?.place(words, at: t) { put(j, why: "heard \u{201C}\(words.suffix(3).joined(separator: " "))\u{201D}") }
+        if case .go(let j) = follower?.place(words, at: t) { put(j, why: tr("heard \u{201C}\(words.suffix(3).joined(separator: " "))\u{201D}")) }
     }
 
     /// No song is up: the last four words heard, in one slide of one song in the service on screen, put
@@ -436,8 +436,8 @@ final class VocalFollow {
         foundProgress = (pid, h.slide, h.words)
         live.perform(.triggerPlaylistItem(playlist: plID, item: h.item, slide: h.slide), source: "singer")
         tail = []
-        let name = store.presentation(pid)?.name ?? "the song"
-        lastMove = "Found \(name), slide \(h.slide + 1)"
+        let name = store.presentation(pid)?.name ?? tr("the song")
+        lastMove = tr("Found \(name), slide \(h.slide + 1)")
         Live.shared.log("Singer: found \(name), slide \(h.slide + 1) (heard \u{201C}\(t.joined(separator: " "))\u{201D})")
     }
 
@@ -446,7 +446,7 @@ final class VocalFollow {
         if pk > 0.015 { lastLoud = Date() }                       // about -36 dB
         guard sync(), #available(macOS 26, *), let h = hearing as? GuideHearing else { return }
         let quiet = Date().timeIntervalSince(lastLoud) > 0.6
-        if case .go(let j) = follower?.tick(now: h.heardSeconds, quiet: quiet) { put(j, why: "singing stopped") }
+        if case .go(let j) = follower?.tick(now: h.heardSeconds, quiet: quiet) { put(j, why: tr("singing stopped")) }
     }
 
     private func put(_ j: Int, why: String) {
@@ -458,7 +458,7 @@ final class VocalFollow {
         } else {
             live.perform(.triggerSlide(presentation: cue.presentationID, index: j), source: "singer")
         }
-        lastMove = "Slide \(j + 1): \(why)"
+        lastMove = tr("Slide \(j + 1): \(why)")
         Live.shared.log("Singer: slide \(j + 1) (\(why))")
     }
 }

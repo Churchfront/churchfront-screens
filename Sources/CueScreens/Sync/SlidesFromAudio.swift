@@ -27,7 +27,7 @@ enum SlidesFromAudio {
                      progress: @escaping @MainActor (String) -> Void = { _ in }) async throws -> Outcome {
         let (words, _) = try await LyricTiming.listen(picked, progress: progress)
         guard words.count >= minimumWords else {
-            throw Failure(text: "Only \(words.count) words were heard in \(title)'s audio, too few to make its slides. A recording of the song, or a lead vocal stem, works best.")
+            throw Failure(text: tr("Only \(words.count) words were heard in \(title)'s audio, too few to make its slides. A recording of the song, or a lead vocal stem, works best."))
         }
         // Lines: a breath (a gap of 0.7 s), or a long run of words, ends a line.
         var lines: [[LyricTiming.Word]] = []
@@ -95,7 +95,7 @@ enum SlidesFromAudio {
         p.timeline = r.cues
         p.timelineFromMap = false
         Store.shared.update(p)
-        let note = "Made \(p.name) from its audio: \(words.count) words heard, \(lines.count) lines, \(p.groups.count) groups" + (cleaned ? ", cleaned up by Claude" : "") + ". Check the words before Sunday."
+        let note = tr("Made \(p.name) from its audio: \(words.count) words heard, \(lines.count) lines, \(p.groups.count) groups") + (cleaned ? tr(", cleaned up by Claude") : "") + tr(". Check the words before Sunday.")
         Live.shared.log(note)
         return Outcome(presentation: p, words: words.count, lines: lines.count, cleanedUp: cleaned, note: note)
     }

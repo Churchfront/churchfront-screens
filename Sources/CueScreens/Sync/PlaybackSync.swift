@@ -92,8 +92,8 @@ final class PlaybackSync {
             l.stateUpdateHandler = { [weak self] st in
                 Task { @MainActor in
                     switch st {
-                    case .ready: self?.status = "Listening on \(port.rawValue)"
-                    case .failed(let e): self?.status = "Can't listen on \(port.rawValue): \(e.localizedDescription)"
+                    case .ready: self?.status = tr("Listening on \(port.rawValue)")
+                    case .failed(let e): self?.status = tr("Can't listen on \(port.rawValue): \(e.localizedDescription)")
                     default: break
                     }
                 }
@@ -103,7 +103,7 @@ final class PlaybackSync {
 
             openUDP(port: port.rawValue)
         } catch {
-            status = "Can't listen: \(error.localizedDescription)"
+            status = tr("Can't listen: \(error.localizedDescription)")
         }
         browse()
         DirectorFeed.shared.start()

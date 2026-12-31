@@ -61,29 +61,29 @@ struct AudioBin: View {
     private var sidebar: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 1) {
-                BrowserCaption(title: "Music playlists", action: newPlaylist, actionHelp: "New music playlist")
+                BrowserCaption(title: tr("Music playlists"), action: newPlaylist, actionHelp: tr("New music playlist"))
                 ForEach(store.show.audioPlaylists) { pl in
                     BrowserRow(icon: "music.note.list", title: pl.name, selected: source == .playlist(pl.id),
                                count: pl.tracks.count, live: deck.playlistID == pl.id)
                         .onTapGesture { select(.playlist(pl.id)) }
                         .onTapGesture(count: 2) { Live.shared.perform(.playAudioPlaylist(pl.id)) }
-                        .slideCommand(SlideCommand(title: "Play \(pl.name)", actions: [.playAudioPlaylist(pl.id)]))
+                        .slideCommand(SlideCommand(title: tr("Play \(pl.name)"), actions: [.playAudioPlaylist(pl.id)]))
                         .help("Double-click to play this playlist. Drag onto a slide to play it with that slide.")
                         .dropDestination(for: URL.self) { urls, _ in addTracks(pl.id, urls.compactMap { MediaLibrary.ref($0.path) }) }
                         .contextMenu {
                             Button("Play") { Live.shared.perform(.playAudioPlaylist(pl.id)) }
                             Button("Rename…") {
-                                if let n = askForName("Rename playlist", "", pl.name) { edit(pl.id) { $0.name = n } }
+                                if let n = askForName(tr("Rename playlist"), "", pl.name) { edit(pl.id) { $0.name = n } }
                             }
                             Divider()
                             Button("Delete playlist", role: .destructive) { store.editShow { $0.audioPlaylists.removeAll { $0.id == pl.id } } }
                         }
                 }
-                BrowserCaption(title: "Sounds")
-                BrowserRow(icon: "speaker.wave.2", title: "Sounds in the bin", selected: source == .sounds,
+                BrowserCaption(title: tr("Sounds"))
+                BrowserRow(icon: "speaker.wave.2", title: tr("Sounds in the bin"), selected: source == .sounds,
                            count: store.show.media.filter { $0.kind == .audio }.count)
                     .onTapGesture { select(.sounds) }
-                BrowserCaption(title: "Folders", action: linkFolder, actionHelp: "Show a folder here")
+                BrowserCaption(title: tr("Folders"), action: linkFolder, actionHelp: tr("Show a folder here"))
                 if store.show.mediaFolders.isEmpty {
                     Text("Show a music folder from this Mac here").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).padding(.horizontal, 10)
                 }
@@ -118,8 +118,8 @@ struct AudioBin: View {
 
     private var title: String {
         switch source {
-        case .playlist(let id): return store.show.audioPlaylists.first { $0.id == id }?.name ?? "Music"
-        case .sounds: return "Sounds in the bin"
+        case .playlist(let id): return store.show.audioPlaylists.first { $0.id == id }?.name ?? tr("Music")
+        case .sounds: return tr("Sounds in the bin")
         case .folder(let p): return (p as NSString).lastPathComponent
         }
     }
@@ -130,11 +130,11 @@ struct AudioBin: View {
                 Image(systemName: "music.note").foregroundStyle(Signal.program)
                 Text(m.name).font(Signal.sans(12, .semibold)).lineLimit(1)
                 Text(time(deck.position) + " / " + time(deck.duration)).font(Signal.mono(11)).foregroundStyle(Signal.inkMuted)
-                PillButton(title: "Next", height: 22) { Live.shared.perform(.nextTrack) }.disabled(deck.playlistID == nil)
+                PillButton(title: tr("Next"), height: 22) { Live.shared.perform(.nextTrack) }.disabled(deck.playlistID == nil)
                     .help("Skip to the next track in the music playlist")
-                PillButton(title: "Fade out", height: 22) { Live.shared.perform(.stopAudio) }
+                PillButton(title: tr("Fade out"), height: 22) { Live.shared.perform(.stopAudio) }
                     .help("Fade the music out and stop it")
-                    .slideCommand(SlideCommand(title: "Stop music", actions: [.stopAudio]))
+                    .slideCommand(SlideCommand(title: tr("Stop music"), actions: [.stopAudio]))
             } else {
                 Text("No music playing").font(Signal.sans(12)).foregroundStyle(Signal.inkSubtle)
             }
@@ -155,19 +155,19 @@ struct AudioBin: View {
         let out = AudioOutput.shared
         let chosen = out.resolvedUID
         let label: String = {
-            if out.missing { return "\(out.chosenName) not connected" }
+            if out.missing { return tr("\(out.chosenName) not connected") }
             if let u = chosen, let d = out.devices.first(where: { $0.uid == u }) { return d.name }
-            return "Mac default (\(out.defaultName))"
+            return tr("Mac default (\(out.defaultName))")
         }()
         return Menu {
             Button { out.choose(nil) } label: {
-                let t = "Mac default (\(out.defaultName))"
+                let t = tr("Mac default (\(out.defaultName))")
                 if out.chosenUID.isEmpty && out.chosenName.isEmpty { Label(t, systemImage: "checkmark") } else { Text(t) }
             }
             Divider()
             ForEach(out.devices) { d in
                 Button { out.choose(d) } label: {
-                    let t = d.channels == 2 ? d.name : "\(d.name) (\(d.channels) channels)"
+                    let t = d.channels == 2 ? d.name : tr("\(d.name) (\(d.channels) channels)")
                     if d.uid == chosen { Label(t, systemImage: "checkmark") } else { Text(t) }
                 }
             }
@@ -194,15 +194,15 @@ struct AudioBin: View {
     @ViewBuilder private var content: some View {
         switch source {
         case .playlist:
-            if let pl = current { playlistView(pl) } else { emptyView("Make a playlist for walk-in and post-service music. Drop music files here.") }
+            if let pl = current { playlistView(pl) } else { emptyView(tr("Make a playlist for walk-in and post-service music. Drop music files here.")) }
         case .sounds:
             let list = filtered(store.show.media.filter { $0.kind == .audio })
-            if list.isEmpty { emptyView("Sound effects and single tracks you add sit here. Drop audio files here.") }
+            if list.isEmpty { emptyView(tr("Sound effects and single tracks you add sit here. Drop audio files here.")) }
             else { trackList(list, playlistID: nil) }
         case .folder(let p):
             let l = library.listing(p)
             let dirs = l.folders, list = filtered(l.files.filter { $0.kind == .audio })
-            if dirs.isEmpty && list.isEmpty { emptyView("No music or sounds in this folder") }
+            if dirs.isEmpty && list.isEmpty { emptyView(tr("No music or sounds in this folder")) }
             else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
@@ -242,10 +242,10 @@ struct AudioBin: View {
                 Text("Crossfade").foregroundStyle(Signal.inkMuted)
                 Stepper("\(Int(pl.crossfade)) s", value: Binding(get: { pl.crossfade }, set: { v in edit(pl.id) { $0.crossfade = v } }), in: 0...12)
                     .help("Seconds each track fades into the next")
-                Text("\(pl.tracks.count) tracks" + total(pl.tracks)).foregroundStyle(Signal.inkSubtle)
+                Text(tr("\(pl.tracks.count) tracks") + total(pl.tracks)).foregroundStyle(Signal.inkSubtle)
                 Spacer()
                 Button("Add music…") { pick(pl.id) }.buttonStyle(.link)
-                PillButton(title: deck.playlistID == pl.id ? "Playing" : "Play", active: deck.playlistID == pl.id, height: 22) {
+                PillButton(title: deck.playlistID == pl.id ? tr("Playing") : tr("Play"), active: deck.playlistID == pl.id, height: 22) {
                     Live.shared.perform(.playAudioPlaylist(pl.id))
                 }
                 .disabled(pl.tracks.isEmpty)
@@ -254,7 +254,7 @@ struct AudioBin: View {
             .font(Signal.sans(11))
             .padding(.horizontal, 12).frame(height: 32)
             Hairline()
-            if pl.tracks.isEmpty { emptyView("Drop music files here, drag them from a folder on the left, or Add music") }
+            if pl.tracks.isEmpty { emptyView(tr("Drop music files here, drag them from a folder on the left, or Add music")) }
             else { trackList(filtered(pl.tracks), playlistID: pl.id) }
         }
     }
@@ -358,7 +358,7 @@ struct AudioBin: View {
     private func newPlaylist() { _ = newPlaylistID() }
 
     private func newPlaylistID() -> UUID? {
-        guard let name = askForName("New music playlist", "Walk-in, offering, post-service: music that plays on its own.", "Music \(store.show.audioPlaylists.count + 1)") else { return nil }
+        guard let name = askForName(tr("New music playlist"), tr("Walk-in, offering, post-service: music that plays on its own."), "Music \(store.show.audioPlaylists.count + 1)") else { return nil }
         let pl = AudioPlaylist(name: name)
         store.editShow { $0.audioPlaylists.append(pl) }
         select(.playlist(pl.id))
@@ -368,8 +368,8 @@ struct AudioBin: View {
     private func linkFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = true
-        panel.prompt = "Show in Churchfront Screens"
-        panel.message = "Its music and sounds show in the browser where they are. Nothing is copied."
+        panel.prompt = tr("Show in Churchfront Screens")
+        panel.message = tr("Its music and sounds show in the browser where they are. Nothing is copied.")
         guard panel.runModal() == .OK else { return }
         for u in panel.urls where !store.show.mediaFolders.contains(where: { $0.path == u.path }) {
             store.editShow { $0.mediaFolders.append(MediaFolder(path: u.path)) }

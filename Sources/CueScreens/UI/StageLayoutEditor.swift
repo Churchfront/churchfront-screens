@@ -191,7 +191,7 @@ struct StageLayoutEditor: View {
         if let i = layout.items.firstIndex(where: { $0.id == selection }) {
             let item = $layout.items[i]
             VStack(alignment: .leading, spacing: 10) {
-                Caps("Item")
+                Caps(tr("Item"))
                 Picker("", selection: item.kind) {
                     ForEach(StageItemKind.allCases, id: \.self) { Text($0.title).tag($0) }
                 }.labelsHidden()
@@ -217,28 +217,28 @@ struct StageLayoutEditor: View {
                     Stepper("", value: item.size, in: 10...400, step: 4).labelsHidden()
                     ColorPicker("", selection: Binding(get: { item.wrappedValue.color.color }, set: { item.wrappedValue.color = RGBA($0) })).labelsHidden()
                 }
-                Caps("Position")
+                Caps(tr("Position"))
                 BoxEditor(box: item.box)
                 HStack(spacing: 6) {
-                    PillButton(title: "Centre") { item.wrappedValue.box.x = (canvasSize.width - item.wrappedValue.box.w) / 2 }
-                    PillButton(title: "Full width") { item.wrappedValue.box.x = 40; item.wrappedValue.box.w = canvasSize.width - 80 }
+                    PillButton(title: tr("Centre")) { item.wrappedValue.box.x = (canvasSize.width - item.wrappedValue.box.w) / 2 }
+                    PillButton(title: tr("Full width")) { item.wrappedValue.box.x = 40; item.wrappedValue.box.w = canvasSize.width - 80 }
                 }
                 HStack(spacing: 6) {
-                    PillButton(title: "To front") { let it = layout.items.remove(at: i); layout.items.append(it) }
-                    PillButton(title: "To back") { let it = layout.items.remove(at: i); layout.items.insert(it, at: 0) }
+                    PillButton(title: tr("To front")) { let it = layout.items.remove(at: i); layout.items.append(it) }
+                    PillButton(title: tr("To back")) { let it = layout.items.remove(at: i); layout.items.insert(it, at: 0) }
                 }
                 HStack(spacing: 6) {
-                    PillButton(title: "Duplicate") {
+                    PillButton(title: tr("Duplicate")) {
                         var c = layout.items[i]; c.id = UUID(); c.box.x += 40; c.box.y += 40
                         layout.items.append(c); selection = c.id
                     }
-                    PillButton(title: "Delete", quiet: true) { layout.items.remove(at: i); selection = nil }
+                    PillButton(title: tr("Delete"), quiet: true) { layout.items.remove(at: i); selection = nil }
                 }
             }
             .font(Signal.bodySm)
         } else {
             VStack(alignment: .leading, spacing: 8) {
-                Caps("Items")
+                Caps(tr("Items"))
                 ForEach(layout.items) { it in
                     Button { selection = it.id } label: {
                         HStack { Text(it.kind.title); Spacer() }.contentShape(Rectangle())

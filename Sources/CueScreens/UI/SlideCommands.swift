@@ -150,16 +150,16 @@ extension Action {
     @MainActor var named: String {
         let s = Store.shared.show
         switch self {
-        case .startTimer(let id): return "Start " + (s.timers.first { $0.id == id }?.name ?? "timer")
-        case .stopTimer(let id): return "Stop " + (s.timers.first { $0.id == id }?.name ?? "timer")
-        case .resetTimer(let id): return "Reset " + (s.timers.first { $0.id == id }?.name ?? "timer")
-        case .macro(let id): return s.macros.first { $0.id == id }?.name ?? "Macro"
-        case .toggleProp(let id): return "Overlay " + (s.props.first { $0.id == id }?.name ?? "")
-        case .showMessage(let id, _): return "Message " + (s.messages.first { $0.id == id }?.name ?? "")
-        case .setLook(let id): return "Look " + (s.looks.first { $0.id == id }?.name ?? "")
+        case .startTimer(let id): return tr("Start ") + (s.timers.first { $0.id == id }?.name ?? "timer")
+        case .stopTimer(let id): return tr("Stop ") + (s.timers.first { $0.id == id }?.name ?? "timer")
+        case .resetTimer(let id): return tr("Reset ") + (s.timers.first { $0.id == id }?.name ?? "timer")
+        case .macro(let id): return s.macros.first { $0.id == id }?.name ?? tr("Macro")
+        case .toggleProp(let id): return tr("Overlay ") + (s.props.first { $0.id == id }?.name ?? "")
+        case .showMessage(let id, _): return tr("Message ") + (s.messages.first { $0.id == id }?.name ?? "")
+        case .setLook(let id): return tr("Look ") + (s.looks.first { $0.id == id }?.name ?? "")
         case .setStageLayout(let screen, let id):
-            return "Stage " + (s.stageLayouts.first { $0.id == id }?.name ?? "layout") + (screen.flatMap { sid in s.screens.first { $0.id == sid }?.name }.map { " on \($0)" } ?? "")
-        case .playAudioPlaylist(let id): return "Music " + (s.audioPlaylists.first { $0.id == id }?.name ?? "")
+            return tr("Stage ") + (s.stageLayouts.first { $0.id == id }?.name ?? "layout") + (screen.flatMap { sid in s.screens.first { $0.id == sid }?.name }.map { tr(" on \($0)") } ?? "")
+        case .playAudioPlaylist(let id): return tr("Music ") + (s.audioPlaylists.first { $0.id == id }?.name ?? "")
         default: return title
         }
     }
@@ -183,7 +183,7 @@ struct SlideActionBadges: View {
                 }
             }
             .buttonStyle(.plain)
-            .hoverSteps("When this slide goes live", by: slide.cuesBy) { slide.actions }
+            .hoverSteps(tr("When this slide goes live"), by: slide.cuesBy) { slide.actions }
             .popover(isPresented: $open, arrowEdge: .bottom) {
                 SlideActionsList(presentationID: presentationID, slideID: slide.id).padding(12).frame(width: 300)
             }
@@ -203,7 +203,7 @@ struct SlideActionsList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Caps("When this slide goes live")
+            Caps(tr("When this slide goes live"))
             if let s = slide {
                 ForEach(Array(s.actions.enumerated()), id: \.offset) { i, a in
                     HStack(spacing: 8) {
@@ -228,7 +228,7 @@ struct SlideActionsList: View {
         case .startTimer(let t), .stopTimer(let t), .resetTimer(let t): id = t
         default: return nil
         }
-        let name = store.show.timers.first { $0.id == id }?.name ?? "Timer"
+        let name = store.show.timers.first { $0.id == id }?.name ?? tr("Timer")
         let kind: Int = { if case .startTimer = a { return 0 }; if case .stopTimer = a { return 1 }; return 2 }()
         return AnyView(HStack(spacing: 6) {
             Picker("", selection: Binding(get: { kind }, set: { k in
@@ -249,14 +249,14 @@ struct SlideActionsList: View {
 /// drag onto a slide (the Commands section of the Macros tab).
 struct CommandPalette: View {
     static let commands: [(String, Action)] = [
-        ("Next slide", .next), ("Previous slide", .previous),
-        ("Next playlist item", .nextItem), ("Previous playlist item", .previousItem),
-        ("Clear all", .clearAll), ("Clear to logo", .clearToLogo),
-        ("Clear slide", .clear(.slide)), ("Clear media", .clear(.media)),
-        ("Clear overlays", .clear(.props)), ("Clear announcements", .clear(.announcements)),
-        ("Hide message", .hideMessage), ("Hide stage message", .hideStageMessage),
-        ("Pause media", .pauseMedia), ("Resume media", .resumeMedia),
-        ("Next music track", .nextTrack), ("Stop music", .stopAudio),
+        (tr("Next slide"), .next), (tr("Previous slide"), .previous),
+        (tr("Next playlist item"), .nextItem), (tr("Previous playlist item"), .previousItem),
+        (tr("Clear all"), .clearAll), (tr("Clear to logo"), .clearToLogo),
+        (tr("Clear slide"), .clear(.slide)), (tr("Clear media"), .clear(.media)),
+        (tr("Clear overlays"), .clear(.props)), (tr("Clear announcements"), .clear(.announcements)),
+        (tr("Hide message"), .hideMessage), (tr("Hide stage message"), .hideStageMessage),
+        (tr("Pause media"), .pauseMedia), (tr("Resume media"), .resumeMedia),
+        (tr("Next music track"), .nextTrack), (tr("Stop music"), .stopAudio),
     ]
 
     var body: some View {
@@ -286,15 +286,15 @@ enum ActionCategory: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .screens: "Looks, stage and canvases"
-        case .clear: "Clears"
-        case .media: "Video and media"
-        case .music: "Music and audio"
-        case .timer: "Timers"
-        case .overlay: "Overlays and messages"
-        case .navigate: "Slides and waits"
-        case .macro: "Macros"
-        case .control: "MIDI and network"
+        case .screens: tr("Looks, stage and canvases")
+        case .clear: tr("Clears")
+        case .media: tr("Video and media")
+        case .music: tr("Music and audio")
+        case .timer: tr("Timers")
+        case .overlay: tr("Overlays and messages")
+        case .navigate: tr("Slides and waits")
+        case .macro: tr("Macros")
+        case .control: tr("MIDI and network")
         }
     }
 

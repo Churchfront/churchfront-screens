@@ -111,7 +111,7 @@ struct MixerPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Caps("Audio")
+                Caps(tr("Audio"))
                 Spacer()
                 Button { withAnimation(.easeOut(duration: 0.15)) { mixerOpen = false } } label: {
                     HStack(spacing: 3) { Image(systemName: "chevron.up").font(.system(size: 8, weight: .bold)); Text("Hide mixer") }
@@ -120,33 +120,33 @@ struct MixerPanel: View {
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 10) {
-                    group("In") {
-                        Strip(name: "Guide", device: guideMenu, levels: guide.running ? deck.guideLevels : (-80, -80),
-                              state: guide.running ? "Listening" : "Off", stateOn: guide.running,
-                              help: "The guide track from Playback, heard to follow the song sections. Set up in Settings > Automation.")
-                        Strip(name: "Singer", device: AnyView(label(singerName, menu: false)),
+                    group(tr("In")) {
+                        Strip(name: tr("Guide"), device: guideMenu, levels: guide.running ? deck.guideLevels : (-80, -80),
+                              state: guide.running ? tr("Listening") : tr("Off"), stateOn: guide.running,
+                              help: tr("The guide track from Playback, heard to follow the song sections. Set up in Settings > Automation."))
+                        Strip(name: tr("Singer"), device: AnyView(label(singerName, menu: false)),
                               levels: VocalFollow.shared.running ? deck.vocalLevels : (-80, -80),
-                              state: VocalFollow.shared.running ? "Listening" : "Off", stateOn: VocalFollow.shared.running,
-                              help: "The vocal mic Follow the singer hears (Settings > Audio): its channel, before anything else.")
-                        Strip(name: "Record", device: recordMenu, levels: broadcast.recording || broadcast.streaming ? broadcast.inputLevels : (-80, -80),
-                              state: broadcast.recording ? "Recording" : broadcast.streaming ? "Streaming" : "Off",
+                              state: VocalFollow.shared.running ? tr("Listening") : tr("Off"), stateOn: VocalFollow.shared.running,
+                              help: tr("The vocal mic Follow the singer hears (Settings > Audio): its channel, before anything else."))
+                        Strip(name: tr("Record"), device: recordMenu, levels: broadcast.recording || broadcast.streaming ? broadcast.inputLevels : (-80, -80),
+                              state: broadcast.recording ? tr("Recording") : broadcast.streaming ? tr("Streaming") : tr("Off"),
                               stateOn: broadcast.recording || broadcast.streaming,
-                              help: "The sound recorded and streamed with the program.")
+                              help: tr("The sound recorded and streamed with the program."))
                     }
                     Rectangle().fill(Signal.line).frame(width: 1).padding(.vertical, 18)
-                    group("Out") {
-                        Strip(name: "Music", device: AnyView(label(deck.playing?.name ?? "Audio playlists", menu: false)),
+                    group(tr("Out")) {
+                        Strip(name: tr("Music"), device: AnyView(label(deck.playing?.name ?? tr("Audio playlists"), menu: false)),
                               levels: deck.musicLevels, fader: Binding(get: { deck.volume }, set: { deck.volume = $0 }),
                               muted: Binding(get: { deck.musicMuted }, set: { deck.musicMuted = $0 }),
-                              help: "The audio bin: playlists and sound cues.")
-                        Strip(name: "Video", device: AnyView(label("Slides and media", menu: false)),
+                              help: tr("The audio bin: playlists and sound cues."))
+                        Strip(name: tr("Video"), device: AnyView(label(tr("Slides and media"), menu: false)),
                               levels: deck.videoLevels, fader: Binding(get: { deck.videoVolume }, set: { deck.videoVolume = $0 }),
                               muted: Binding(get: { deck.videoMuted }, set: { deck.videoMuted = $0 }),
-                              help: "Sound from videos on the media layer.")
-                        Strip(name: "Main", device: outputMenu, levels: deck.mainMuted ? (-80, -80) : deck.levels,
+                              help: tr("Sound from videos on the media layer."))
+                        Strip(name: tr("Main"), device: outputMenu, levels: deck.mainMuted ? (-80, -80) : deck.levels,
                               fader: Binding(get: { deck.master }, set: { deck.master = $0 }),
                               muted: Binding(get: { deck.mainMuted }, set: { deck.mainMuted = $0 }),
-                              help: "Everything Churchfront Screens sends, on its way to the output device.", main: true)
+                              help: tr("Everything Churchfront Screens sends, on its way to the output device."), main: true)
                     }
                 }
             }
@@ -178,7 +178,7 @@ struct MixerPanel: View {
     }
 
     private var outputName: String {
-        if output.missing || output.resolvedUID == nil { return output.chosenName.isEmpty ? "Mac default: \(output.defaultName)" : output.defaultName }
+        if output.missing || output.resolvedUID == nil { return output.chosenName.isEmpty ? tr("Mac default: \(output.defaultName)") : output.defaultName }
         let d = output.devices.first { $0.uid == output.resolvedUID }
         return (d?.name ?? output.chosenName) + ((d?.channels ?? 0) > 2 ? " · 1–2" : "")
     }
@@ -198,18 +198,18 @@ struct MixerPanel: View {
     /// The singer's input and channel, as a label.
     private var singerName: String {
         let c = store.show.control
-        let name = c.vocalDevice.isEmpty ? "Default input" : (ins.first { $0.uid == c.vocalDevice }?.name ?? "Not connected")
-        return name + (c.vocalChannel == 0 ? " · all" : " · ch \(c.vocalChannel)")
+        let name = c.vocalDevice.isEmpty ? tr("Default input") : (ins.first { $0.uid == c.vocalDevice }?.name ?? tr("Not connected"))
+        return name + (c.vocalChannel == 0 ? tr(" · all") : tr(" · ch \(c.vocalChannel)"))
     }
 
     private var guideMenu: AnyView {
         let c = store.show.control
-        let name = c.guideDevice.isEmpty ? "Default input" : (ins.first { $0.uid == c.guideDevice }?.name ?? "Not connected")
-        let ch = c.guideChannel == 0 ? "all" : "ch \(c.guideChannel)"
+        let name = c.guideDevice.isEmpty ? tr("Default input") : (ins.first { $0.uid == c.guideDevice }?.name ?? tr("Not connected"))
+        let ch = c.guideChannel == 0 ? tr("all") : tr("ch \(c.guideChannel)")
         return AnyView(Menu {
             Button(c.guideEnabled ? "Stop listening" : "Listen for the guide") { setGuide { $0.guideEnabled.toggle() } }
             Divider()
-            Button((c.guideDevice.isEmpty ? "✓ " : "") + "The Mac's default input") { setGuide { $0.guideDevice = "" } }
+            Button((c.guideDevice.isEmpty ? "✓ " : "") + tr("The Mac's default input")) { setGuide { $0.guideDevice = "" } }
             ForEach(ins) { d in
                 Button((d.uid == c.guideDevice ? "✓ " : "") + d.name) { setGuide { $0.guideDevice = d.uid } }
             }
@@ -229,9 +229,9 @@ struct MixerPanel: View {
     }
 
     private var recordMenu: AnyView {
-        let name = broadcast.audioDeviceID.flatMap { id in recordDevs.first { $0.id == id }?.name } ?? "No input"
+        let name = broadcast.audioDeviceID.flatMap { id in recordDevs.first { $0.id == id }?.name } ?? tr("No input")
         return AnyView(Menu {
-            Button((broadcast.audioDeviceID == nil ? "✓ " : "") + "No sound") { broadcast.audioDeviceID = nil }
+            Button((broadcast.audioDeviceID == nil ? "✓ " : "") + tr("No sound")) { broadcast.audioDeviceID = nil }
             ForEach(recordDevs, id: \.id) { d in
                 Button((d.id == broadcast.audioDeviceID ? "✓ " : "") + d.name) { broadcast.audioDeviceID = d.id }
             }
@@ -270,7 +270,7 @@ private struct Strip: View {
                         .background(RoundedRectangle(cornerRadius: 3).fill(muted.wrappedValue ? Signal.warning : Signal.surfaceRaised))
                 }.buttonStyle(.plain).help(muted.wrappedValue ? "Unmute \(name)" : "Mute \(name)")
             } else if let state {
-                Text(state).font(Signal.sans(9, .semibold)).lineLimit(1)
+                Text(trKnown(state)).font(Signal.sans(9, .semibold)).lineLimit(1)
                     .foregroundStyle(stateOn ? Signal.success : Signal.inkSubtle)
                     .padding(.horizontal, 5).frame(height: 16)
                     .background(RoundedRectangle(cornerRadius: 3).fill(Signal.surfaceRaised))

@@ -49,19 +49,19 @@ enum PlanningCenter {
         let testToken = Self.testToken
         guard let id = testToken?.first ?? Keychain.get(appIDKey), let secret = (testToken?.count == 2 ? testToken?.last : nil) ?? Keychain.get(secretKey),
               !id.isEmpty, !secret.isEmpty else {
-            throw Problem(message: "Planning Center isn't connected. Add a Personal Access Token in Settings, General, Planning Center.")
+            throw Problem(message: tr("Planning Center isn't connected. Add a Personal Access Token in Settings, General, Planning Center."))
         }
-        guard let url = URL(string: path.hasPrefix("http") ? path : base + path) else { throw Problem(message: "Bad address \(path).") }
+        guard let url = URL(string: path.hasPrefix("http") ? path : base + path) else { throw Problem(message: tr("Bad address \(path).")) }
         var req = URLRequest(url: url)
         req.timeoutInterval = 15
         req.setValue("Basic " + Data("\(id):\(secret)".utf8).base64EncodedString(), forHTTPHeaderField: "Authorization")
         req.setValue("Churchfront Screens", forHTTPHeaderField: "User-Agent")
         let (data, resp) = try await URLSession.shared.data(for: req)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        if code == 401 { throw Problem(message: "Planning Center didn't accept the token. Check the application ID and secret.") }
-        if code == 403 { throw Problem(message: "This Planning Center token can't see Services. Give it access to Services.") }
+        if code == 401 { throw Problem(message: tr("Planning Center didn't accept the token. Check the application ID and secret.")) }
+        if code == 403 { throw Problem(message: tr("This Planning Center token can't see Services. Give it access to Services.")) }
         guard (200..<300).contains(code), let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw Problem(message: "Planning Center answered \(code).")
+            throw Problem(message: tr("Planning Center answered \(code)."))
         }
         return obj
     }
@@ -95,11 +95,11 @@ enum PlanningCenter {
     /// A service type by id or name, the first when none is given.
     static func serviceType(_ v: String?) async throws -> ServiceType {
         let all = try await serviceTypes()
-        guard !all.isEmpty else { throw Problem(message: "This Planning Center account has no service types.") }
+        guard !all.isEmpty else { throw Problem(message: tr("This Planning Center account has no service types.")) }
         guard let v, !v.isEmpty else { return all[0] }
         if let t = all.first(where: { $0.id == v || $0.name.caseInsensitiveCompare(v) == .orderedSame }) { return t }
         if let t = all.first(where: { $0.name.lowercased().contains(v.lowercased()) }) { return t }
-        throw Problem(message: "No service type called \(v). There are: \(all.map(\.name).joined(separator: ", ")).")
+        throw Problem(message: tr("No service type called \(v). There are: \(all.map(\.name).joined(separator: ", "))."))
     }
 
     // MARK: Importing
@@ -113,7 +113,7 @@ enum PlanningCenter {
         let type = try await PlanningCenter.serviceType(serviceType)
         let plans = try await PlanningCenter.plans(type.id)
         guard let plan = planID.flatMap({ p in plans.first { $0.id == p } }) ?? plans.first else {
-            throw Problem(message: "\(type.name) has no upcoming plans.")
+            throw Problem(message: tr("\(type.name) has no upcoming plans."))
         }
         let obj = try await get("/services/v2/service_types/\(type.id)/plans/\(plan.id)/items?include=song,arrangement,key&per_page=100")
         var included: [String: [String: Any]] = [:]
@@ -171,16 +171,16 @@ enum PlanningCenter {
         var p: Presentation
         if let found = store.presentations.first(where: { ChordCharts.loose($0.name) == want }) {
             p = found
-            notes.append("in the library")
+            notes.append(tr("in the library"))
         } else if let lyrics = arrangement["lyrics"] as? String, !lyrics.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             p = Presentation(name: name, kind: .song)
             p.groups = LyricParser.parse(lyrics)
             p.themeID = nil   // follows its type's theme
             if let author = song["author"] as? String { p.ccli.author = author }
             if let n = song["ccli_number"] { p.ccli.songNumber = "\(n)" }
-            notes.append("built from Planning Center's lyrics")
+            notes.append(tr("built from Planning Center's lyrics"))
         } else {
-            return (nil, "not in the library, and Planning Center has no lyrics for it")
+            return (nil, tr("not in the library, and Planning Center has no lyrics for it"))
         }
         // Chords: Planning Center's chart, when the song has none yet.
         if !p.groups.contains(where: { $0.slides.contains { $0.chords != nil } }),
@@ -188,11 +188,11 @@ enum PlanningCenter {
             var c = ChordChart.parse(chart)
             if c.key == nil { c.key = arrangement["chord_chart_key"] as? String }
             let r = ChordChart.attach(c, to: p)
-            if r.matched > 0 { p = r.presentation; notes.append("chords on \(r.matched) of \(r.total) lines") }
+            if r.matched > 0 { p = r.presentation; notes.append(tr("chords on \(r.matched) of \(r.total) lines")) }
         }
         if let k = key?.trimmingCharacters(in: .whitespaces), !k.isEmpty, Transpose.pitch(k.replacingOccurrences(of: "m", with: "")) != nil {
             p.playKey = k
-            notes.append("plays in \(k)")
+            notes.append(tr("plays in \(k)"))
         }
         // The arrangement's sequence: ["Verse 1", "Chorus", "Verse 2", "Chorus"].
         if let seq = arrangement["sequence"] as? [String], !seq.isEmpty {
@@ -206,7 +206,7 @@ enum PlanningCenter {
                 let a = Arrangement(name: arrName, groupIDs: ids)
                 p.arrangements.append(a)
                 p.arrangementID = a.id
-                notes.append("arrangement \(arrName)")
+                notes.append(tr("arrangement \(arrName)"))
             }
         }
         store.update(p)

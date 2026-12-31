@@ -78,7 +78,7 @@ final class GuideHearing: @unchecked Sendable {
         let t = Self.transcriber(live: true)
         if let req = try await AssetInventory.assetInstallationRequest(supporting: [t]) { try await req.downloadAndInstall() }
         guard let fmt = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [t]) else {
-            throw NSError(domain: "CueScreens", code: 1, userInfo: [NSLocalizedDescriptionKey: "Speech recognition has no audio format on this Mac"])
+            throw NSError(domain: "CueScreens", code: 1, userInfo: [NSLocalizedDescriptionKey: tr("Speech recognition has no audio format on this Mac")])
         }
         let (stream, cont) = AsyncStream<AnalyzerInput>.makeStream()
         let a = SpeechAnalyzer(modules: [t])
@@ -163,16 +163,16 @@ final class GuideHearing: @unchecked Sendable {
         let input = e.inputNode
         if !deviceUID.isEmpty {
             guard var id = AudioInputs.deviceID(uid: deviceUID) else {
-                throw NSError(domain: "CueScreens", code: 2, userInfo: [NSLocalizedDescriptionKey: "The guide's audio input isn't connected"])
+                throw NSError(domain: "CueScreens", code: 2, userInfo: [NSLocalizedDescriptionKey: tr("The guide's audio input isn't connected")])
             }
             if let unit = input.audioUnit {
                 let st = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &id, UInt32(MemoryLayout<AudioDeviceID>.size))
-                if st != noErr { throw NSError(domain: "CueScreens", code: Int(st), userInfo: [NSLocalizedDescriptionKey: "Couldn't open the guide's audio input (\(st))"]) }
+                if st != noErr { throw NSError(domain: "CueScreens", code: Int(st), userInfo: [NSLocalizedDescriptionKey: tr("Couldn't open the guide's audio input (\(st))")]) }
             }
         }
         let fmt = input.outputFormat(forBus: 0)
         guard fmt.channelCount > 0, fmt.sampleRate > 0 else {
-            throw NSError(domain: "CueScreens", code: 3, userInfo: [NSLocalizedDescriptionKey: "The guide's audio input has no channels (is microphone access allowed?)"])
+            throw NSError(domain: "CueScreens", code: 3, userInfo: [NSLocalizedDescriptionKey: tr("The guide's audio input has no channels (is microphone access allowed?)")])
         }
         let meter = metersGuide
         input.installTap(onBus: 0, bufferSize: 1024, format: fmt) { [weak self] buf, _ in if meter { InputMeter.guide.add(buf) }; self?.push(buf, channel: channel) }

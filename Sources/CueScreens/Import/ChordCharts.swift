@@ -8,20 +8,20 @@ enum ChordCharts {
     static func attach(_ url: URL, to p: Presentation) throws -> Outcome {
         let chart = try ChordChart.read(url)
         guard !chart.lines.isEmpty else {
-            throw ImportError.unsupported("\(url.lastPathComponent) has no chords and words to line up")
+            throw ImportError.unsupported(tr("\(url.lastPathComponent) has no chords and words to line up"))
         }
         let r = ChordChart.attach(chart, to: p)
         guard r.matched > 0 else {
-            return Outcome(message: "None of \(p.name)'s lines are in \(url.lastPathComponent). Check it's the same song.")
+            return Outcome(message: tr("None of \(p.name)'s lines are in \(url.lastPathComponent). Check it's the same song."))
         }
         Store.shared.update(r.presentation)
-        let key = r.presentation.key.map { " in \($0)" } ?? ""
+        let key = r.presentation.key.map { tr(" in \($0)") } ?? ""
         // Fewer than two lines in three matched: the words on the slides and the chart differ, so say so instead of
         // moving on (10 of 29 lines, and nobody would know until Sunday).
         if r.total > 0, Double(r.matched) / Double(r.total) < 0.67 {
-            return Outcome(message: "Added chords\(key) to only \(r.matched) of \(r.total) lines in \(p.name). The slides' words and \(url.lastPathComponent) differ: check the lyrics against the chart before Sunday, since the lines without chords will have gaps on the band's chart.")
+            return Outcome(message: tr("Added chords\(key) to only \(r.matched) of \(r.total) lines in \(p.name). The slides' words and \(url.lastPathComponent) differ: check the lyrics against the chart before Sunday, since the lines without chords will have gaps on the band's chart."))
         }
-        return Outcome(message: "Added chords\(key) to \(r.matched) of \(r.total) lines in \(p.name).")
+        return Outcome(message: tr("Added chords\(key) to \(r.matched) of \(r.total) lines in \(p.name)."))
     }
 
     /// A chart for a song, looked for where charts live: this Mac's

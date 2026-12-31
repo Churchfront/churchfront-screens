@@ -149,7 +149,7 @@ enum RemoteAPI {
 
         if path == "/" || path == "/index.html" || path == "/remote" {
             guard req.method == "GET" || req.method == "HEAD" else { return .error(405, "method not allowed") }
-            return HTTPResponse(status: 200, contentType: "text/html; charset=utf-8", body: Data(RemotePage.html.utf8))
+            return HTTPResponse(status: 200, contentType: "text/html; charset=utf-8", body: Data(RemotePage.localized.utf8))
         }
         guard path.hasPrefix("/api/") else { return .error(404, "not found") }
 

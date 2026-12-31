@@ -13,7 +13,7 @@ struct ProgrammerInspector: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Segments(items: UIState.InspectorFocus.allCases.map { ($0, $0.rawValue) }, selection: $ui.inspector, spacing: 18)
+            Segments(items: UIState.InspectorFocus.allCases.map { ($0, trKnown($0.rawValue)) }, selection: $ui.inspector, spacing: 18)
                 .padding(.horizontal, 16)
                 .background(Signal.surfaceHeader)
             switch ui.inspector {
@@ -35,7 +35,7 @@ struct ProgrammerInspector: View {
                 MacroUses(id: id)
             }
         } else {
-            EmptyNote(text: "Click a macro in the drawer to edit its steps. Drag one onto a slide to run it when that slide goes live.")
+            EmptyNote(text: tr("Click a macro in the drawer to edit its steps. Drag one onto a slide to run it when that slide goes live."))
         }
     }
 }
@@ -61,7 +61,7 @@ struct MacroDrawer: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 6) {
-                chip("All", id: "")
+                chip(tr("All"), id: "")
                 ForEach(store.show.macroCollections) { c in chip(c.name, id: c.id.uuidString) }
                 Spacer(minLength: 12)
                 Text("Drag onto a slide. Click to edit.").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).lineLimit(1)
@@ -76,7 +76,7 @@ struct MacroDrawer: View {
                     ForEach(macros) { m in DrawerMacroTile(macro: m, selected: ui.inspector == .macro && ui.macroToEdit == m.id) }
                 }
                 .padding(12)
-                if macros.isEmpty { EmptyNote(text: store.show.macros.isEmpty ? "No macros yet. Make one with New macro, or ask Claude to set up the service's macros." : "No macro matches.") }
+                if macros.isEmpty { EmptyNote(text: store.show.macros.isEmpty ? tr("No macros yet. Make one with New macro, or ask Claude to set up the service's macros.") : tr("No macro matches.")) }
             }
         }
     }
@@ -151,25 +151,25 @@ struct LooksSidebar: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
-                SectionLabel("Looks").padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 4)
+                SectionLabel(tr("Looks")).padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 4)
                 ForEach(store.show.looks) { l in
-                    row(l.name, trailing: l.id == store.currentLook.id ? "live" : nil, selected: ui.lookCell?.look == l.id) {
+                    row(l.name, trailing: l.id == store.currentLook.id ? tr("live") : nil, selected: ui.lookCell?.look == l.id) {
                         let screen = ui.lookCell?.screen ?? store.show.screens.first(where: \.enabled)?.id
                         if let screen { ui.lookCell = .init(look: l.id, screen: screen) }
                     }
                 }
                 Button { addLook() } label: { Label("Add a look", systemImage: "plus") }
                     .buttonStyle(.borderless).font(Signal.sans(12, .semibold)).padding(.horizontal, 14).padding(.vertical, 6)
-                SectionLabel("Themes").padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 4)
+                SectionLabel(tr("Themes")).padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 4)
                 ForEach(store.show.themes) { t in
                     row(t.name, trailing: nil, selected: false) { DesignWindow.open(.themes(t.id)) }
                 }
-                SectionLabel("Stage layouts").padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 4)
+                SectionLabel(tr("Stage layouts")).padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 4)
                 ForEach(store.show.stageLayouts) { st in
                     row(st.name, trailing: nil, selected: false) { DesignWindow.open(.stage(st.id)) }
                 }
                 if !store.show.lowerThirds.isEmpty {
-                    SectionLabel("Lower thirds").padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 4)
+                    SectionLabel(tr("Lower thirds")).padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 4)
                 }
                 ForEach(store.show.lowerThirds) { lt in
                     row(lt.name, trailing: nil, selected: false) { DesignWindow.open(.lowerThird(lt.id)) }
@@ -212,8 +212,8 @@ struct LooksPage: View {
     var body: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
-                PageHeader(eyebrow: "Looks", title: "What each screen shows",
-                           subtitle: "A look decides what every screen shows. Pick a cell to change one screen in one look.") {
+                PageHeader(eyebrow: tr("Looks"), title: tr("What each screen shows"),
+                           subtitle: tr("A look decides what every screen shows. Pick a cell to change one screen in one look.")) {
                     legend
                 }
                 ScrollView([.vertical, .horizontal]) {
@@ -232,7 +232,7 @@ struct LooksPage: View {
                             GridRow {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(l.name).font(Signal.sans(13, .bold)).foregroundStyle(ui.lookCell?.look == l.id ? Signal.accent : Signal.ink)
-                                    if l.id == store.currentLook.id { StatusChip("Live", .live) }
+                                    if l.id == store.currentLook.id { StatusChip(tr("Live"), .live) }
                                     else { Button("Take live") { live.perform(.setLook(l.id)) }.buttonStyle(.borderless).font(Signal.sans(11)) }
                                 }
                                 .frame(width: 120, alignment: .leading)
@@ -310,11 +310,11 @@ struct LookPicture: View {
 
     static func styleName(_ s: ScreenConfig, _ sl: ScreenLook) -> String {
         let show = Store.shared.show
-        if sl.layers.isEmpty { return "Nothing" }
-        if s.role == .stage { return show.stageLayouts.first { $0.id == (sl.stageLayoutID ?? s.stageLayoutID) }?.name ?? "Stage layout" }
+        if sl.layers.isEmpty { return tr("Nothing") }
+        if s.role == .stage { return show.stageLayouts.first { $0.id == (sl.stageLayoutID ?? s.stageLayoutID) }?.name ?? tr("Stage layout") }
         if let lt = sl.lowerThirdID, let n = show.lowerThirds.first(where: { $0.id == lt })?.name { return n }
         if let t = sl.themeID, let n = show.themes.first(where: { $0.id == t })?.name { return n }
-        return "Presentation's theme"
+        return tr("Presentation's theme")
     }
 
     var body: some View {
@@ -364,9 +364,9 @@ struct LookCellInspector: View {
                let screen = store.show.screens.first(where: { $0.id == cell.screen }) {
                 let look = store.show.looks[li]
                 let sl = look.look(for: screen.id)
-                InspectorTitle(eyebrow: "Look: \(look.name)", title: screen.name)
+                InspectorTitle(eyebrow: tr("Look: \(look.name)"), title: screen.name)
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionLabel("Layers, bottom to top")
+                    SectionLabel(tr("Layers, bottom to top"))
                     ForEach(Layer.allCases) { layer in
                         HStack(spacing: 10) {
                             RoundedRectangle(cornerRadius: Signal.rXS).fill(LookPicture.tint(layer)).frame(width: 8, height: 8)
@@ -382,37 +382,37 @@ struct LookCellInspector: View {
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     if screen.role == .stage {
-                        FieldRow("Stage layout") {
+                        FieldRow(tr("Stage layout")) {
                             Picker("", selection: Binding(get: { sl.stageLayoutID }, set: { v in edit(li, screen.id) { $0.stageLayoutID = v } })) {
                                 Text("The screen's own").tag(UUID?.none)
                                 ForEach(store.show.stageLayouts) { Text($0.name).tag(Optional($0.id)) }
                             }.labelsHidden()
                         }
                     } else {
-                        FieldRow("Words theme") {
+                        FieldRow(tr("Words theme")) {
                             Picker("", selection: Binding(get: { sl.themeID }, set: { v in edit(li, screen.id) { $0.themeID = v } })) {
                                 Text("The presentation's").tag(UUID?.none)
                                 ForEach(store.show.themes) { Text($0.name).tag(Optional($0.id)) }
                             }.labelsHidden()
                         }
-                        FieldRow("Lower third") {
+                        FieldRow(tr("Lower third")) {
                             Picker("", selection: Binding(get: { sl.lowerThirdID }, set: { v in edit(li, screen.id) { $0.lowerThirdID = v } })) {
                                 Text("None").tag(UUID?.none)
                                 ForEach(store.show.lowerThirds) { Text($0.name).tag(Optional($0.id)) }
                             }.labelsHidden()
                         }
-                        FieldRow("Songs") {
+                        FieldRow(tr("Songs")) {
                             Toggle("Words only, no media", isOn: Binding(get: { sl.songsWordsOnly }, set: { v in edit(li, screen.id) { $0.songsWordsOnly = v } }))
                                 .toggleStyle(.checkbox)
                         }
-                        FieldRow("Media from") {
-                            Text(store.mediaCanvas(forScreen: screen.id)?.name.appending(" canvas") ?? "The main media layer")
+                        FieldRow(tr("Media from")) {
+                            Text(store.mediaCanvas(forScreen: screen.id)?.name.appending(tr(" canvas")) ?? tr("The main media layer"))
                                 .foregroundStyle(Signal.inkMuted)
                         }
                     }
                 }
                 HStack(spacing: 8) {
-                    if look.id == store.currentLook.id { StatusChip("Live now", .live) }
+                    if look.id == store.currentLook.id { StatusChip(tr("Live now"), .live) }
                     else { Button("Take this look live") { live.perform(.setLook(look.id)) } }
                     Spacer()
                     Button("Open in Design") { DesignWindow.open(.look(look.id)) }.buttonStyle(.borderless)
@@ -421,7 +421,7 @@ struct LookCellInspector: View {
                 Text("A look never changes which port a screen goes out on. That's patched in Setup.")
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle).fixedSize(horizontal: false, vertical: true)
             } else {
-                EmptyNote(text: "Pick a cell in the grid to change one screen in one look.")
+                EmptyNote(text: tr("Pick a cell in the grid to change one screen in one look."))
             }
         }
     }
@@ -445,16 +445,16 @@ struct CanvasSidebar: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
-                SectionLabel("Canvases").padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 4)
+                SectionLabel(tr("Canvases")).padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 4)
                 ForEach(store.show.canvases) { c in
                     row(c.name, trailing: "\(c.width) × \(c.height)", warn: false, selected: ui.canvasID == c.id) { ui.canvasID = c.id }
                 }
                 Button { addCanvas() } label: { Label("Add a canvas", systemImage: "plus") }
                     .buttonStyle(.borderless).font(Signal.sans(12, .semibold)).padding(.horizontal, 14).padding(.vertical, 6)
-                SectionLabel("Screens").padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 4)
+                SectionLabel(tr("Screens")).padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 4)
                 ForEach(store.show.screens) { s in
                     let unpatched = s.enabled && s.output == .none
-                    row(s.name, trailing: !s.enabled ? "Off" : (unpatched ? "Not patched" : (store.canvas(s.canvasID)?.name ?? (s.role == .stage ? "Stage" : "Own media"))),
+                    row(s.name, trailing: !s.enabled ? tr("Off") : (unpatched ? tr("Not patched") : (store.canvas(s.canvasID)?.name ?? (s.role == .stage ? tr("Stage") : tr("Own media")))),
                         warn: unpatched, selected: ui.canvasScreenID == s.id) {
                         ui.canvasScreenID = s.id
                         if let c = s.canvasID { ui.canvasID = c }
@@ -510,15 +510,15 @@ struct CanvasPage: View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 16) {
                 if let c = canvas {
-                    PageHeader(eyebrow: "Canvas", title: c.name, subtitle: "\(c.width) × \(c.height). Drag a screen to move it, drag its corner to resize it.")
+                    PageHeader(eyebrow: tr("Canvas"), title: c.name, subtitle: tr("\(c.width) × \(c.height). Drag a screen to move it, drag its corner to resize it."))
                     CanvasStage(canvasID: c.id)
                         .frame(maxWidth: .infinity)
                         .aspectRatio(CGFloat(c.width) / CGFloat(max(1, c.height)), contentMode: .fit)
                         .frame(maxHeight: 340)
                     playsOn(c)
                 } else {
-                    PageHeader(eyebrow: "Canvas", title: "No canvases yet",
-                               subtitle: "A canvas is one picture across several screens, like an LED wall made of panels. Add one in the sidebar.")
+                    PageHeader(eyebrow: tr("Canvas"), title: tr("No canvases yet"),
+                               subtitle: tr("A canvas is one picture across several screens, like an LED wall made of panels. Add one in the sidebar."))
                 }
                 Spacer(minLength: 0)
             }
@@ -532,13 +532,13 @@ struct CanvasPage: View {
 
     private func playsOn(_ c: MediaCanvas) -> some View {
         let own = live.canvasMedia[c.id]
-        return KitPanel(title: "Plays on this canvas", note: own.map { "Now: \($0.name)" } ?? "Now: the main media layer") {
+        return KitPanel(title: tr("Plays on this canvas"), note: own.map { tr("Now: \($0.name)") } ?? tr("Now: the main media layer")) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("With nothing of its own, \(c.name) stretches whatever is on the main media layer over every screen on it. Pick media here to play it across the canvas, or fire it from a slide with the Canvas step.")
                     .font(Signal.sans(12)).foregroundStyle(Signal.inkMuted).fixedSize(horizontal: false, vertical: true)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
-                        mediaTile(nil, title: "Main media layer", on: own == nil) { live.perform(.canvasMedia(canvas: c.id, media: nil)) }
+                        mediaTile(nil, title: tr("Main media layer"), on: own == nil) { live.perform(.canvasMedia(canvas: c.id, media: nil)) }
                         ForEach(store.show.media.filter { $0.kind == .video || $0.kind == .image }.prefix(24)) { m in
                             mediaTile(m, title: m.name, on: own?.path == m.path) { live.perform(.canvasMedia(canvas: c.id, media: m)) }
                         }
@@ -604,7 +604,7 @@ struct CanvasStage: View {
                 Text(names.joined(separator: " + ")).font(Signal.sans(12, .bold)).foregroundStyle(on ? Signal.accent : Signal.ink).lineLimit(2)
                 Text("x \(Int(p.x * Double(c.width))) y \(Int(p.y * Double(c.height))) · \(Int(p.w * Double(c.width))) × \(Int(p.h * Double(c.height)))")
                     .font(Signal.mono(10)).foregroundStyle(Signal.inkMuted)
-                if unpatched { StatusChip("Not patched", .warn) }
+                if unpatched { StatusChip(tr("Not patched"), .warn) }
             }
             .padding(8)
             // The resize corner.
@@ -653,32 +653,32 @@ struct CanvasScreenInspector: View {
         InspectorColumn {
             if let id = ui.canvasScreenID, let i = store.show.screens.firstIndex(where: { $0.id == id }) {
                 let s = store.show.screens[i]
-                InspectorTitle(eyebrow: s.canvasID.flatMap { store.canvas($0)?.name }.map { "Screen on \($0)" } ?? "Screen", title: s.name)
+                InspectorTitle(eyebrow: s.canvasID.flatMap { store.canvas($0)?.name }.map { tr("Screen on \($0)") } ?? tr("Screen"), title: s.name)
                 VStack(alignment: .leading, spacing: 10) {
-                    FieldRow("Name") { TextField("Name", text: bind(i, \.name)).textFieldStyle(.roundedBorder) }
-                    FieldRow("Kind") {
+                    FieldRow(tr("Name")) { TextField("Name", text: bind(i, \.name)).textFieldStyle(.roundedBorder) }
+                    FieldRow(tr("Kind")) {
                         Picker("", selection: bind(i, \.role)) { Text("Audience").tag(ScreenRole.audience); Text("Stage").tag(ScreenRole.stage) }
                             .labelsHidden().pickerStyle(.segmented)
                     }
-                    FieldRow("Size") {
+                    FieldRow(tr("Size")) {
                         HStack(spacing: 6) {
                             TextField("W", value: bind(i, \.width), format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 70)
                             Text("×").foregroundStyle(Signal.inkSubtle)
                             TextField("H", value: bind(i, \.height), format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 70)
                         }
                     }
-                    FieldRow("Canvas") {
+                    FieldRow(tr("Canvas")) {
                         Picker("", selection: bind(i, \.canvasID)) {
                             Text("None: its own media").tag(UUID?.none)
                             ForEach(store.show.canvases) { Text($0.name).tag(Optional($0.id)) }
                         }.labelsHidden()
                     }
-                    FieldRow("On") { Toggle("Enabled", isOn: bind(i, \.enabled)).toggleStyle(.checkbox) }
+                    FieldRow(tr("On")) { Toggle("Enabled", isOn: bind(i, \.enabled)).toggleStyle(.checkbox) }
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionLabel("Goes out on")
+                    SectionLabel(tr("Goes out on"))
                     HStack(spacing: 8) {
-                        if s.output == .none { StatusChip("Not patched", .warn) } else { StatusChip("Patched", .good) }
+                        if s.output == .none { StatusChip(tr("Not patched"), .warn) } else { StatusChip(tr("Patched"), .good) }
                         Text(EngineerText.output(s.output)).font(Signal.sans(12)).lineLimit(2)
                     }
                     Button("Patch in Setup") { ui.engineerPage = .videoOut; ui.mode = .engineer }
@@ -689,7 +689,7 @@ struct CanvasScreenInspector: View {
                 Text("Edit says what a screen is. Setup says which port it goes out on.")
                     .font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
             } else {
-                EmptyNote(text: "Pick a screen on the canvas or in the sidebar.")
+                EmptyNote(text: tr("Pick a screen on the canvas or in the sidebar."))
             }
         }
     }

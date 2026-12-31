@@ -28,13 +28,13 @@ enum SectionCues {
     @discardableResult
     static func call(_ name: String?, source: String) -> String {
         let sync = PlaybackSync.shared
-        guard Store.shared.show.control.followPlayback else { return "slides don't follow (Sync panel)" }
+        guard Store.shared.show.control.followPlayback else { return tr("slides don't follow (Sync panel)") }
         if sync.playing, !sync.directors.isEmpty || !sync.peers.isEmpty {
             if !warnedPlaying { warnedPlaying = true; Live.shared.log("\(source): a playback app is playing and leads the slides, so its calls are left out") }
-            return "left to the playback app"
+            return tr("left to the playback app")
         }
         warnedPlaying = false
-        guard let p = currentSong() else { return "no song open" }
+        guard let p = currentSong() else { return tr("no song open") }
         let starts = p.ordered().filter { $0.slideIndex == 0 }
         let liveIndex = Live.shared.slide?.presentationID == p.id ? (Live.shared.slide?.index ?? -1) : -1
         // Where the screen is, among the section starts.
@@ -42,11 +42,11 @@ enum SectionCues {
         let target: String
         if let name {
             guard let g = GuideCalls.group(for: name, in: starts.map(\.group.name), after: at) else {
-                return "\(p.name) has no \(name)"
+                return tr("\(p.name) has no \(name)")
             }
             target = g.name
         } else {
-            guard starts.indices.contains(at + 1) else { return "\(p.name) has no next section" }
+            guard starts.indices.contains(at + 1) else { return tr("\(p.name) has no next section") }
             target = starts[at + 1].group.name
         }
         let msg: [String: Any] = ["type": "section", "title": p.name, "presentation_id": p.id.uuidString,

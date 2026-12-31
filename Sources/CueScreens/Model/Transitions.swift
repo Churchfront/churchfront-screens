@@ -10,13 +10,13 @@ struct Transition: Codable, Hashable {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .cut: "Cut"
-            case .dissolve: "Dissolve"
-            case .dip: "Dip to black"
-            case .push: "Push"
-            case .cover: "Slide over"
-            case .wipe: "Wipe"
-            case .zoom: "Zoom"
+            case .cut: tr("Cut")
+            case .dissolve: tr("Dissolve")
+            case .dip: tr("Dip to black")
+            case .push: tr("Push")
+            case .cover: tr("Slide over")
+            case .wipe: tr("Wipe")
+            case .zoom: tr("Zoom")
             }
         }
         var hasDirection: Bool { self == .push || self == .cover || self == .wipe }
@@ -60,7 +60,7 @@ struct Transition: Codable, Hashable {
 
     /// "Dissolve 0.5 s", "Push left 0.8 s", "Cut".
     var summary: String {
-        if kind == .cut || seconds < 0.01 { return "Cut" }
+        if kind == .cut || seconds < 0.01 { return tr("Cut") }
         let d = String(format: duration.truncatingRemainder(dividingBy: 1) == 0 ? "%.0f s" : "%.1f s", duration)
         return kind.hasDirection ? "\(kind.title) \(direction.rawValue) \(d)" : "\(kind.title) \(d)"
     }
@@ -151,12 +151,12 @@ struct MediaAdjust: Codable, Hashable {
     enum Scaling: String, Codable, CaseIterable, Identifiable {
         case fill, fit, stretch
         var id: String { rawValue }
-        var title: String { switch self { case .fill: "Fill"; case .fit: "Fit"; case .stretch: "Stretch" } }
+        var title: String { switch self { case .fill: tr("Fill"); case .fit: tr("Fit"); case .stretch: tr("Stretch") } }
     }
     enum End: String, Codable, CaseIterable, Identifiable {
         case loop, hold, clear
         var id: String { rawValue }
-        var title: String { switch self { case .loop: "Loop"; case .hold: "Hold the last frame"; case .clear: "Clear the media layer" } }
+        var title: String { switch self { case .loop: tr("Loop"); case .hold: tr("Hold the last frame"); case .clear: tr("Clear the media layer") } }
     }
 
     var scaling: Scaling = .fill

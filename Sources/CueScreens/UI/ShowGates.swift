@@ -145,7 +145,7 @@ struct CustomizeShowBanner: View {
                 Button("Reset to standard") { Store.shared.editShow { $0.showProfile = ShowProfile() } }
                     .buttonStyle(.plain).font(Signal.sans(12)).foregroundStyle(Signal.inkMuted)
                     .help("Show mode as it came: presentation only, the rest hidden")
-                PillButton(title: "Done", prominent: true) { ui.finishCustomizing() }
+                PillButton(title: tr("Done"), prominent: true) { ui.finishCustomizing() }
                     .keyboardShortcut(.cancelAction)
                     .help("Finish customizing (Escape)")
             }

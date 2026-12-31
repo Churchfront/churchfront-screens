@@ -103,7 +103,7 @@ struct EditCommands: Commands {
             Button("Redo") { StandardEdit.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
         }
         CommandGroup(replacing: .pasteboard) {
-            Button("Cut") { StandardEdit.perform("cut:", slide: "x") }.keyboardShortcut("x")
+            Button(tr("Cut", meaning: "clipboard")) { StandardEdit.perform("cut:", slide: "x") }.keyboardShortcut("x")
             Button("Copy") { StandardEdit.perform("copy:", slide: "c") }.keyboardShortcut("c")
             Button("Paste") { StandardEdit.perform("paste:", slide: "v") }.keyboardShortcut("v")
             Button("Paste and Match Style") { NSApp.sendAction(#selector(NSTextView.pasteAsPlainText(_:)), to: nil, from: nil) }

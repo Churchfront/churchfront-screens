@@ -46,22 +46,22 @@ enum LibraryUpgrade {
 
         var title: String {
             switch self {
-            case .newer: "This library was saved by a newer version of Churchfront Screens"
-            case .unreadable: "Your library couldn't be read"
-            case .backupFailed: "Your library couldn't be backed up before upgrading it"
-            case .upgradeFailed: "Your library couldn't be upgraded"
+            case .newer: tr("This library was saved by a newer version of Churchfront Screens")
+            case .unreadable: tr("Your library couldn't be read")
+            case .backupFailed: tr("Your library couldn't be backed up before upgrading it")
+            case .upgradeFailed: tr("Your library couldn't be upgraded")
             }
         }
         var message: String {
             switch self {
             case .newer(let v, let app):
-                "The library is version \(v) and this copy of the app knows up to version \(app). Update Churchfront Screens to work on it. You can open it here without saving: some things may be missing, and nothing you change is kept."
+                tr("The library is version \(v) and this copy of the app knows up to version \(app). Update Churchfront Screens to work on it. You can open it here without saving: some things may be missing, and nothing you change is kept.")
             case .unreadable(let why):
-                "\(why) It may be a permission, a drive problem or a cloud file that hasn't downloaded. You can open it without saving, so nothing is written over; nothing you change is kept."
+                tr("\(why) It may be a permission, a drive problem or a cloud file that hasn't downloaded. You can open it without saving, so nothing is written over; nothing you change is kept.")
             case .backupFailed(let why):
-                "This version of the app stores the library a little differently, and it copies your library first. That copy failed: \(why) Nothing was changed. Check for free space and that the library's Backups folder can be written to, then open it again. You can open it without saving; nothing you change is kept."
+                tr("This version of the app stores the library a little differently, and it copies your library first. That copy failed: \(why) Nothing was changed. Check for free space and that the library's Backups folder can be written to, then open it again. You can open it without saving; nothing you change is kept.")
             case .upgradeFailed(let why):
-                "\(why) You can open it without saving; nothing you change is kept."
+                tr("\(why) You can open it without saving; nothing you change is kept.")
             }
         }
     }
@@ -70,11 +70,11 @@ enum LibraryUpgrade {
         case newer(Int), step(Int, String), notStorable(Int), unreadable(String), noBackup(String)
         var errorDescription: String? {
             switch self {
-            case .newer(let v): "It was made by a newer version of Churchfront Screens (format \(v)). Update the app to use it."
-            case .step(let from, let why): "The upgrade from version \(from) to \(from + 1) failed: \(why)"
-            case .notStorable(let from): "The upgrade from version \(from) to \(from + 1) gave something that can't be stored."
-            case .unreadable(let what): "\(what) couldn't be read."
-            case .noBackup(let why): "A backup of the library as it is now couldn't be made first. \(why)"
+            case .newer(let v): tr("It was made by a newer version of Churchfront Screens (format \(v)). Update the app to use it.")
+            case .step(let from, let why): tr("The upgrade from version \(from) to \(from + 1) failed: \(why)")
+            case .notStorable(let from): tr("The upgrade from version \(from) to \(from + 1) gave something that can't be stored.")
+            case .unreadable(let what): tr("\(what) couldn't be read.")
+            case .noBackup(let why): tr("A backup of the library as it is now couldn't be made first. \(why)")
             }
         }
     }
@@ -167,7 +167,7 @@ enum LibraryUpgrade {
     /// The same for a file of playlists from another Mac (LibraryBundle), which keeps its presentations in a list
     /// beside the lists show.json has.
     static func upgradedBundle(_ data: Data, steps: [Step] = steps) throws -> Data {
-        guard var o = object(data) else { throw Failure.unreadable("The file") }
+        guard var o = object(data) else { throw Failure.unreadable(tr("The file")) }
         let from = version(ofShow: data)
         guard from <= steps.count else { throw Failure.newer(from) }
         guard from < steps.count else { return data }
@@ -213,7 +213,7 @@ enum LibraryUpgrade {
         let marker = root.appendingPathComponent(markerName)
         if canWrite, fm.fileExists(atPath: marker.path) {
             do { try finishInterrupted(marker, root, &o) } catch {
-                o.refusal = .upgradeFailed("An earlier upgrade was interrupted, and the library couldn't be put back as it was: \(error.localizedDescription) The original is in the library's Backups folder.")
+                o.refusal = .upgradeFailed(tr("An earlier upgrade was interrupted, and the library couldn't be put back as it was: \(error.localizedDescription) The original is in the library's Backups folder."))
             }
         }
         if o.files.show == nil && o.files.presentations.isEmpty && o.files.unread.isEmpty { return o }      // a new library
@@ -223,7 +223,7 @@ enum LibraryUpgrade {
 
         let was = o.files
         do { o.files = try upgraded(was, steps: steps) } catch {
-            o.refusal = o.refusal ?? .upgradeFailed(error.localizedDescription + " Nothing was changed.")
+            o.refusal = o.refusal ?? .upgradeFailed(error.localizedDescription + tr(" Nothing was changed."))
             return o
         }
         guard canWrite, o.refusal == nil else { return o }
@@ -242,12 +242,12 @@ enum LibraryUpgrade {
             try fm.removeItem(at: marker)
         } catch {
             // Left for the next launch when the originals can't go back now: the marker stays.
-            var after = "It was put back as it was."
+            var after = tr("It was put back as it was.")
             do {
                 try putBack(backup, in: root)
                 if fm.fileExists(atPath: marker.path) { try fm.removeItem(at: marker) }
-            } catch { after = "It will be put back as it was, from \(backup.lastPathComponent) in the library's Backups folder, the next time it opens." }
-            o.refusal = .upgradeFailed("The upgraded library couldn't be written: \(error.localizedDescription) \(after)")
+            } catch { after = tr("It will be put back as it was, from \(backup.lastPathComponent) in the library's Backups folder, the next time it opens.") }
+            o.refusal = .upgradeFailed(tr("The upgraded library couldn't be written: \(error.localizedDescription) \(after)"))
             return o
         }
         o.originals = backup
@@ -265,7 +265,7 @@ enum LibraryUpgrade {
                 let kept = try Backups.keepOriginals(of: root, before: "an interrupted upgrade was undone")
                 try putBack(backup, in: root)
                 o.files = try read(root)
-                o.tell.append("The last upgrade of your library was interrupted, so the library was put back from the backup made just before it (\(m.backup)). If you worked on it since then, that work is in the backup \(kept.lastPathComponent).")
+                o.tell.append(tr("The last upgrade of your library was interrupted, so the library was put back from the backup made just before it (\(m.backup)). If you worked on it since then, that work is in the backup \(kept.lastPathComponent)."))
             }
         }
         try fm.removeItem(at: marker)
@@ -303,7 +303,7 @@ final class DropLog {
 
     /// "2 entries couldn't be read (playlists 2 items 3, macros 1)".
     static func sentence(_ paths: [String]) -> String {
-        "\(paths.count) \(paths.count == 1 ? "entry" : "entries") couldn't be read (\(paths.prefix(3).joined(separator: ", "))\(paths.count > 3 ? ", and more" : ""))"
+        tr("\(paths.count) \(paths.count == 1 ? "entry" : "entries") couldn't be read (\(paths.prefix(3).joined(separator: ", "))\(paths.count > 3 ? tr(", and more") : ""))")
     }
 }
 
@@ -318,11 +318,11 @@ enum LibraryNotice {
     static func show(for store: Store) {
         guard store.refusal != nil || !store.unreadNotes.isEmpty else { return }
         let a = NSAlert()
-        a.messageText = store.refusal?.title ?? "Something in your library needs a look"
-        let notes = store.unreadNotes.prefix(6) + (store.unreadNotes.count > 6 ? ["And \(store.unreadNotes.count - 6) more, in Settings, Library and Backups."] : [])
+        a.messageText = store.refusal?.title ?? tr("Something in your library needs a look")
+        let notes = store.unreadNotes.prefix(6) + (store.unreadNotes.count > 6 ? [tr("And \(store.unreadNotes.count - 6) more, in Settings, Library and Backups.")] : [])
         a.informativeText = ([store.refusal?.message].compactMap { $0 } + notes).joined(separator: "\n\n")
-        a.addButton(withTitle: store.refusal == nil ? "OK" : "Open Without Saving")
-        if store.refusal != nil { a.addButton(withTitle: "Quit") }
+        a.addButton(withTitle: store.refusal == nil ? tr("OK") : tr("Open Without Saving"))
+        if store.refusal != nil { a.addButton(withTitle: tr("Quit")) }
         func answer(_ r: NSApplication.ModalResponse) {
             guard r == .alertSecondButtonReturn else { return }
             quitting = true

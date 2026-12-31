@@ -9,6 +9,7 @@ enum Launch {
         let args = CommandLine.arguments
         if args.contains("--screens-guard") { runScreensGuard() }
         if args.contains("--screens-engine") { ScreensEngine.run() }
+        AppLanguage.startInEnglish()
         CueScreensApp.main()
     }
 }
@@ -115,28 +116,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return MainActor.assumeIsolated {
             let live = Live.shared
             var showing: [String] = []
-            if live.slide != nil { showing.append("slides") }
-            if live.announcement != nil { showing.append("announcements") }
-            if live.media != nil { showing.append("media") }
-            if live.audio != nil { showing.append("music") }
-            if !live.props.isEmpty { showing.append("overlays") }
-            if live.message != nil { showing.append("a message") }
+            if live.slide != nil { showing.append(tr("slides")) }
+            if live.announcement != nil { showing.append(tr("announcements")) }
+            if live.media != nil { showing.append(tr("media")) }
+            if live.audio != nil { showing.append(tr("music")) }
+            if !live.props.isEmpty { showing.append(tr("overlays")) }
+            if live.message != nil { showing.append(tr("a message")) }
             let a = NSAlert()
-            a.messageText = "Quit Churchfront Screens?"
-            let saved = Store.openedWithoutSaving ? "The library was opened without saving, so changes made since aren't kept." : "Your library is saved."
+            a.messageText = tr("Quit Churchfront Screens?")
+            let saved = Store.openedWithoutSaving ? tr("The library was opened without saving, so changes made since aren't kept.") : tr("Your library is saved.")
             a.informativeText = showing.isEmpty
                 ? saved
-                : "The screens are showing \(ListFormatter.localizedString(byJoining: showing)), and they'll go dark. \(saved)"
-            let cancel = a.addButton(withTitle: "Cancel")
-            let quit = a.addButton(withTitle: "Quit")
+                : tr("The screens are showing \(ListFormatter.localizedString(byJoining: showing)), and they'll go dark. \(saved)")
+            let cancel = a.addButton(withTitle: tr("Cancel"))
+            let quit = a.addButton(withTitle: tr("Quit"))
             cancel.keyEquivalent = "\r"
             quit.keyEquivalent = ""
             // Quit is drawn as the destructive choice, never the blue default, so Return keeps the screens up
             // (Quit showed as the default).
             quit.hasDestructiveAction = true
             a.window.defaultButtonCell = cancel.cell as? NSButtonCell
-            cancel.setAccessibilityLabel("Cancel")
-            quit.setAccessibilityLabel("Quit Churchfront Screens")
+            cancel.setAccessibilityLabel(tr("Cancel"))
+            quit.setAccessibilityLabel(tr("Quit Churchfront Screens"))
             NSApp.activate(ignoringOtherApps: true)
             return a.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
         }
@@ -422,21 +423,21 @@ struct ShowModeMenuItem: View {
 /// Help > CueScreens Help: the keys an operator uses and where to ask.
 struct HelpView: View {
     private let keys: [(String, String)] = [
-        ("Right Arrow, Down Arrow, Space", "Next slide"),
-        ("Left Arrow, Up Arrow", "Previous slide"),
-        ("Command Down Arrow, Command Up Arrow", "Next or previous playlist item"),
-        ("C, V, B, P, T, E, I", "Chorus, Verse, Bridge, Pre-Chorus, Tag, Ending, Intro"),
-        ("F1", "Clear all"),
-        ("F2 to F5", "Clear slide, media, overlays, messages"),
-        ("F6", "Clear to logo (choose the logo in Settings, General)"),
-        ("Command 1", "Hide or show every output"),
-        ("Command Z, Shift Command Z", "Undo and redo: in a text box, the slide editor, or the library (a deleted song, a playlist change)"),
-        ("Command C, X, V, D", "Copy, cut, paste or duplicate the selected slide"),
-        ("Delete", "Delete the selected slide (Command Z brings it back)"),
-        ("Command F", "Search the library"),
-        ("Double click the top bar", "Zoom the window, as System Settings, Desktop and Dock says"),
-        ("Command M", "Switch between Show mode and Edit mode"),
-        ("Command Comma", "Settings"),
+        (tr("Right Arrow, Down Arrow, Space"), tr("Next slide")),
+        (tr("Left Arrow, Up Arrow"), tr("Previous slide")),
+        (tr("Command Down Arrow, Command Up Arrow"), tr("Next or previous playlist item")),
+        ("C, V, B, P, T, E, I", tr("Chorus, Verse, Bridge, Pre-Chorus, Tag, Ending, Intro")),
+        ("F1", tr("Clear all")),
+        (tr("F2 to F5"), tr("Clear slide, media, overlays, messages")),
+        ("F6", tr("Clear to logo (choose the logo in Settings, General)")),
+        (tr("Command 1"), tr("Hide or show every output")),
+        (tr("Command Z, Shift Command Z"), tr("Undo and redo: in a text box, the slide editor, or the library (a deleted song, a playlist change)")),
+        (tr("Command C, X, V, D"), tr("Copy, cut, paste or duplicate the selected slide")),
+        (tr("Delete"), tr("Delete the selected slide (Command Z brings it back)")),
+        (tr("Command F"), tr("Search the library")),
+        (tr("Double click the top bar"), tr("Zoom the window, as System Settings, Desktop and Dock says")),
+        (tr("Command M"), tr("Switch between Show mode and Edit mode")),
+        (tr("Command Comma"), tr("Settings")),
     ]
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {

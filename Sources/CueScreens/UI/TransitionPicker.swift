@@ -140,10 +140,10 @@ struct TransitionBar: View {
 
     private func row(heading: Bool, faders: Bool) -> some View {
         HStack(spacing: 18) {
-            if heading { Caps("Transitions").fixedSize() }
-            LayerTransitionControl(title: "Words", transition: store.showBinding.slideTransition, fader: faders)
+            if heading { Caps(tr("Transitions")).fixedSize() }
+            LayerTransitionControl(title: tr("Words"), transition: store.showBinding.slideTransition, fader: faders)
             Hairline(vertical: true).frame(height: 16)
-            LayerTransitionControl(title: "Media", transition: store.showBinding.mediaTransition, fader: faders)
+            LayerTransitionControl(title: tr("Media"), transition: store.showBinding.mediaTransition, fader: faders)
         }
         .fixedSize()
     }
@@ -170,7 +170,7 @@ struct LayerTransitionControl: View {
                 transition.kind = k
                 if k != .cut, transition.duration < 0.1 { transition.duration = 0.5 }
             })) {
-                ForEach(kinds) { Text($0 == .dissolve ? "Fade" : $0.title).tag($0) }
+                ForEach(kinds) { Text($0 == .dissolve ? tr("Fade") : $0.title).tag($0) }
             }
             .pickerStyle(.segmented).labelsHidden().fixedSize()
             .help("Cut changes at once; Fade dissolves over the time set here")

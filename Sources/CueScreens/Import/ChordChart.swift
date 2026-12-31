@@ -39,7 +39,7 @@ enum ChordChart {
             }
         }
         guard lines.contains(where: { $0.contains("[") }) else {
-            throw NSError(domain: "ChordChart", code: 1, userInfo: [NSLocalizedDescriptionKey: "\(url.lastPathComponent) has no chords in it."])
+            throw NSError(domain: "ChordChart", code: 1, userInfo: [NSLocalizedDescriptionKey: tr("\(url.lastPathComponent) has no chords in it.")])
         }
         return Chart(key: nil, lines: lines)
     }

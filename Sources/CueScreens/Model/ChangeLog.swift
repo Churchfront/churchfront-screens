@@ -30,18 +30,18 @@ struct ChangeEntry: Identifiable {
         case "macros", "macroCollections": "macros"
         case "looks": "looks"
         case "themes", "typeThemes": "themes"
-        case "playlists", "playlistFolders": "the service order"
+        case "playlists", "playlistFolders": tr("the service order")
         case "timers": "timers"
         case "messages": "messages"
         case "props", "propCollections": "overlays"
-        case "stageLayouts": "stage layouts"
+        case "stageLayouts": tr("stage layouts")
         case "screens", "canvases": "screens"
-        case "audioPlaylists": "music playlists"
+        case "audioPlaylists": tr("music playlists")
         case "media", "mediaCollections", "mediaFolders": "media"
-        case "control", "mappings": "automation and control"
-        case "serviceTimes": "service times"
+        case "control", "mappings": tr("automation and control")
+        case "serviceTimes": tr("service times")
         case "transition", "slideTransition", "mediaTransition": "transitions"
-        case "lowerThirds": "lower thirds"
+        case "lowerThirds": tr("lower thirds")
         default: "settings"
         }
     }
@@ -51,12 +51,12 @@ struct ChangeEntry: Identifiable {
         let a = parts(old), b = parts(new)
         let keys = Set(a.keys).union(b.keys).filter { a[$0] != b[$0] }.subtracting(untouchable)
         let names = Array(Set(keys.map(partName))).sorted()
-        if names.isEmpty { return "Changed settings" }
+        if names.isEmpty { return tr("Changed settings") }
         if names.count == 1, names[0] == "macros" {
             let was = Dictionary(old.macros.map { ($0.id, $0) }, uniquingKeysWith: { x, _ in x })
             let changed = new.macros.filter { was[$0.id] != $0 }
-            if changed.count == 1 { return was[changed[0].id] == nil ? "Added the \(changed[0].name) macro" : "Changed the \(changed[0].name) macro" }
+            if changed.count == 1 { return was[changed[0].id] == nil ? tr("Added the \(changed[0].name) macro") : tr("Changed the \(changed[0].name) macro") }
         }
-        return "Changed " + (names.count > 2 ? names.prefix(2).joined(separator: ", ") + " and more" : names.joined(separator: " and "))
+        return tr("Changed ") + (names.count > 2 ? names.prefix(2).joined(separator: ", ") + tr(" and more") : names.joined(separator: tr(" and ")))
     }
 }

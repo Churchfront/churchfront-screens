@@ -1,0 +1,7 @@
+"NSCameraUsageDescription" = "當你選擇攝影機或擷取卡作為影像輸入時，Churchfront Screens 會將畫面顯示在螢幕上。";
+"NSLocalNetworkUsageDescription" = "Churchfront Screens 會監聽來自切換器、Stream Deck 和手機的 RossTalk、TCP、UDP、OSC 與遙控指令，並將指令傳送到你的其他設備。";
+"NSMicrophoneUsageDescription" = "當你按住麥克風按鈕時，Churchfront Screens 會聆聽，讓你用語音操作聚會；也會錄製或直播你所選音訊輸入的聲音。";
+"NSSpeechRecognitionUsageDescription" = "當你按住麥克風按鈕時，你說的話會在這台 Mac 上轉換成指令。";
+"Churchfront Screens song section" = "Churchfront Screens 歌曲段落";
+"Churchfront Screens slide" = "Churchfront Screens 投影片";
+"Churchfront Screens command" = "Churchfront Screens 指令";

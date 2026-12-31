@@ -124,7 +124,7 @@ final class DeckLinkOutputs {
         func want(_ k: Key, _ c: Config, _ s: ScreenConfig) {
             let uses = [c.device] + (c.keyDevice.map { [$0] } ?? [])
             if let taken = uses.first(where: { claimed.contains($0) }) {
-                lastError = "\(s.name): \(name(taken)) is already used by another screen."
+                lastError = tr("\(s.name): \(name(taken)) is already used by another screen.")
                 return
             }
             claimed.formUnion(uses)
@@ -203,12 +203,12 @@ final class DeckLinkOutputs {
 
     private func open(_ k: Key, _ config: Config, name: String) {
         guard builtWithSDK else {
-            lastError = "\(name): DeckLink output is not built into this copy of Churchfront Screens. See Vendor/DeckLinkSDK/README.md."
+            lastError = tr("\(name): DeckLink output is not built into this copy of Churchfront Screens. See Vendor/DeckLinkSDK/README.md.")
             failed[k] = config
             return
         }
         guard available else {
-            lastError = "\(name): the Blackmagic Desktop Video driver is not installed or no device is connected."
+            lastError = tr("\(name): the Blackmagic Desktop Video driver is not installed or no device is connected.")
             failed[k] = config
             return
         }
@@ -217,7 +217,7 @@ final class DeckLinkOutputs {
             guard let handle = dlb_open(Int32(device), config.mode, keyer ? 1 : 0, &w, &h) else {
                 var why = Self.bridgeError()
                 if keyer, let p = devices.first(where: { $0.index == device })?.keyingProfile {
-                    why += " Its \(p) profile can key: use Keying profile in Screens, or send fill and key to two outputs."
+                    why += tr(" Its \(p) profile can key: use Keying profile in Screens, or send fill and key to two outputs.")
                 }
                 lastError = "\(name): \(why)"
                 Live.shared.log("DeckLink: \(name) did not open: \(why)")
@@ -229,7 +229,7 @@ final class DeckLinkOutputs {
         let w: Int, h: Int
         if let keyDevice = config.keyDevice {
             guard keyDevice != config.device else {
-                lastError = "\(name): fill and key need two different outputs."
+                lastError = tr("\(name): fill and key need two different outputs.")
                 failed[k] = config
                 return
             }

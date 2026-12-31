@@ -48,7 +48,7 @@ struct ArrangementBuilder: View {
 
     private var toolbar: some View {
         HStack(spacing: 10) {
-            Caps("Arrangement")
+            Caps(tr("Arrangement"))
             Picker("", selection: $presentation.arrangementID) {
                 Text("Sections as written").tag(UUID?.none)
                 ForEach(presentation.arrangements) { Text($0.name).tag(Optional($0.id)) }

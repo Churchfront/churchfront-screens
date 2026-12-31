@@ -260,18 +260,18 @@ enum LyricTiming {
     @MainActor
     static func listen(_ picked: [URL], progress: @escaping @MainActor (String) -> Void) async throws -> (words: [Word], offset: Double?) {
         let srcs = sources(picked)
-        guard #available(macOS 26, *) else { throw TimingError("Timing from audio needs macOS 26 (Tahoe) or later on this Mac.") }
-        guard !srcs.isEmpty else { throw TimingError("No vocal stems, mixes or recordings there. Choose the song's stem folder or its recording.") }
+        guard #available(macOS 26, *) else { throw TimingError(tr("Timing from audio needs macOS 26 (Tahoe) or later on this Mac.")) }
+        guard !srcs.isEmpty else { throw TimingError(tr("No vocal stems, mixes or recordings there. Choose the song's stem folder or its recording.")) }
         var track: [Word] = [], recs: [[Word]] = []
         for (n, s) in srcs.enumerated() {
-            progress("Listening to \(s.url.deletingPathExtension().lastPathComponent) (\(n + 1) of \(srcs.count))")
+            progress(tr("Listening to \(s.url.deletingPathExtension().lastPathComponent) (\(n + 1) of \(srcs.count))"))
             let w = try await hear(s.url)
             if s.inTrackTime { track += w } else { recs.append(w) }
         }
         var off: Double? = nil
         for r in recs {
             if track.isEmpty { track += r; continue }
-            guard let o = offset(r, to: track) else { progress("The recording didn't line up with the stems, so it was left out"); continue }
+            guard let o = offset(r, to: track) else { progress(tr("The recording didn't line up with the stems, so it was left out")); continue }
             off = o
             track += r.map { Word(start: $0.start + o, end: $0.end + o, text: $0.text) }
         }
@@ -286,18 +286,18 @@ enum LyricTiming {
 
     @MainActor
     static func run(presentation id: UUID, picked: [URL], bpm: Double?, save: Bool = true, progress: @escaping @MainActor (String) -> Void) async throws -> Result {
-        guard Store.shared.presentation(id) != nil else { throw TimingError("That song isn't in the library.") }
+        guard Store.shared.presentation(id) != nil else { throw TimingError(tr("That song isn't in the library.")) }
         running += 1
         defer { running -= 1 }
         let (merged, off) = try await listen(picked, progress: progress)
-        guard !merged.isEmpty else { throw TimingError("No words were heard in that audio.") }
-        progress("Matching \(merged.count) words to the slides")
-        guard var p = Store.shared.presentation(id) else { throw TimingError("That song isn't in the library.") }
+        guard !merged.isEmpty else { throw TimingError(tr("No words were heard in that audio.")) }
+        progress(tr("Matching \(merged.count) words to the slides"))
+        guard var p = Store.shared.presentation(id) else { throw TimingError(tr("That song isn't in the library.")) }
         let lead = bpm.map { 30 / max(40, $0) } ?? 0.35          // half a beat early
         var r = timing(p, words: merged, lead: lead)
         r.offset = off
         // How loud the band plays, from the same audio, for CueLights' lighting.
-        progress("Measuring how the band builds")
+        progress(tr("Measuring how the band builds"))
         r.loudness = await Task.detached { SongLoudness.measure(picked, offset: off) }.value
         guard save else { return r }            // the caller decides where it goes (DirectorFeed.autoTime)
         p = Store.shared.presentation(id) ?? p   // as it is now: it may have been edited while the audio was measured

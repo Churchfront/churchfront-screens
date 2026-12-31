@@ -8,7 +8,7 @@ struct CueStackBar: View {
     var body: some View {
         HStack(spacing: 8) {
             Circle().fill(dot).frame(width: 6, height: 6)
-            Caps("Churchfront Cues", color: Signal.inkMuted)
+            Caps(tr("Churchfront Cues"), color: Signal.inkMuted)
             if ui.cueStackPanel, !link.show.isEmpty {
                 Text(link.show).font(Signal.sans(12, .semibold)).foregroundStyle(Signal.ink).lineLimit(1).truncationMode(.middle)
             }
@@ -49,12 +49,12 @@ struct CueStackPanel: View {
             CueStackBar()
             switch link.status {
             case .connected: connected
-            case .noShow: notice("Churchfront Cues is running with no show open.", button: ("Open Churchfront Cues", { link.reveal() }))
-            case .starting: notice("Starting Churchfront Cues…", button: nil)
+            case .noShow: notice(tr("Churchfront Cues is running with no show open."), button: (tr("Open Churchfront Cues"), { link.reveal() }))
+            case .starting: notice(tr("Starting Churchfront Cues…"), button: nil)
             case .notRunning:
-                notice(CueStackLink.appURL == nil ? "Churchfront Cues isn't installed on this Mac." : "Churchfront Cues isn't running.",
-                       button: CueStackLink.appURL == nil ? nil : ("Start Churchfront Cues", { link.launch() }),
-                       detail: "It opens with its last show, in the background: no window, no Dock icon.")
+                notice(CueStackLink.appURL == nil ? tr("Churchfront Cues isn't installed on this Mac.") : tr("Churchfront Cues isn't running."),
+                       button: CueStackLink.appURL == nil ? nil : (tr("Start Churchfront Cues"), { link.launch() }),
+                       detail: tr("It opens with its last show, in the background: no window, no Dock icon."))
             }
         }
         .background(Signal.surface)
@@ -104,7 +104,7 @@ struct CueStackPanel: View {
                     ForEach(link.lists) { l in Button(l.name) { link.chosenList = l.id } }
                 } label: {
                     HStack(spacing: 5) {
-                        Caps("List")
+                        Caps(tr("List"))
                         Text(link.lists.first { $0.id == link.listID }?.name ?? "").font(Signal.sans(12, .semibold)).lineLimit(1)
                         Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)).foregroundStyle(Signal.inkMuted)
                     }
@@ -114,16 +114,16 @@ struct CueStackPanel: View {
             }
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 6) {
-                    standbyLine("Current", CueStackTag.current, currentCue, empty: "Nothing yet", clear: currentCue == nil ? nil : { link.clearCurrent() })
-                    standbyLine("Next", CueStackTag.next, nextCue, empty: "Nothing on standby", clear: nil)
+                    standbyLine(tr("Current"), CueStackTag.current, currentCue, empty: tr("Nothing yet"), clear: currentCue == nil ? nil : { link.clearCurrent() })
+                    standbyLine(tr("Next"), CueStackTag.next, nextCue, empty: tr("Nothing on standby"), clear: nil)
                 }
                 Spacer(minLength: 4)
                 CueStackGoButton(flashing: link.goFlashing, enabled: link.nextID != nil) { link.go() }
             }
             HStack(spacing: 6) {
-                transport("Stop all", "stop.fill") { link.stopAll() }
-                transport("Pause all", "pause.fill") { link.pauseAll() }
-                transport("Resume", "play.fill") { link.resumeAll() }
+                transport(tr("Stop all"), "stop.fill") { link.stopAll() }
+                transport(tr("Pause all"), "pause.fill") { link.pauseAll() }
+                transport(tr("Resume"), "play.fill") { link.resumeAll() }
             }
             if let e = link.lastError { Text(e).font(Signal.sans(11)).foregroundStyle(Signal.warning) }
         }
@@ -233,8 +233,8 @@ struct CueStackRow: View {
                 .frame(width: 10)
             Text(cue.number).font(Signal.mono(11, .medium)).foregroundStyle(Signal.inkSubtle).frame(width: 30, alignment: .leading)
             HStack(spacing: 5) {
-                if isNext { CueStackTag(text: "Next", color: CueStackTag.next) }
-                else if current { CueStackTag(text: "Current", color: CueStackTag.current, clear: clearCurrent) }
+                if isNext { CueStackTag(text: tr("Next"), color: CueStackTag.next) }
+                else if current { CueStackTag(text: tr("Current"), color: CueStackTag.current, clear: clearCurrent) }
                 Text(cue.name).font(Signal.sans(12, isNext || current ? .semibold : .regular))
                     .foregroundStyle(cue.armed ? (isNext || current || run != nil ? Signal.ink : Signal.inkMuted) : Signal.inkSubtle)
                     .strikethrough(!cue.armed)

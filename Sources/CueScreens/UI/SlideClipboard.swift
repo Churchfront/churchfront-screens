@@ -97,7 +97,7 @@ struct NewSlideSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Caps("New slide")
+            Caps(tr("New slide"))
             Text(request.after == nil ? "Added at the end of the presentation." : "Added after the selected slide, in its group.")
                 .font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
             TextEditor(text: $text)
@@ -110,8 +110,8 @@ struct NewSlideSheet: View {
             Text("Leave a blank line to make more than one slide.").font(Signal.sans(11)).foregroundStyle(Signal.inkSubtle)
             HStack {
                 Spacer()
-                PillButton(title: "Cancel", quiet: true) { dismiss() }
-                PillButton(title: "Add", prominent: true) {
+                PillButton(title: tr("Cancel"), quiet: true) { dismiss() }
+                PillButton(title: tr("Add"), prominent: true) {
                     let blocks = text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n\n")
                         .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
                     let slides = blocks.isEmpty ? [SlideClipboard.newSlide("")] : blocks.map(SlideClipboard.newSlide)

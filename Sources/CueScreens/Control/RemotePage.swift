@@ -2,6 +2,28 @@ import Foundation
 
 /// The phone remote served at `/`. Self contained: no external resources.
 enum RemotePage {
+    /// The page in the app's language: the operator's phone has the same words as the Mac. Command words
+    /// (data-c) and what the API answers stay as they are.
+    static let localized: String = {
+        var page = html
+        for s in words {
+            let t = trKnown(s)
+            guard t != s, !t.contains(where: { "<>'\"\\".contains($0) }) else { continue }
+            for (a, b) in [(">", "<"), ("placeholder=\"", "\""), ("'", "'")] {
+                page = page.replacingOccurrences(of: a + s + b, with: a + t + b)
+            }
+        }
+        return page
+    }()
+
+    private static let words = [
+        "Nothing live", "Password", "Remote password", "Unlock", "Current", "Next", "Slides", "No presentation selected.", "Clear",
+        "Clear all", "Slide", "Media", "Overlays", "Messages", "Announcements", "Logo", "Looks", "Macros", "Stage message",
+        "Message for the stage display", "Send", "Hide stage message", "Previous", "Look", "Message", "Stage", "Announcement",
+        "Too many wrong passwords. Wait a minute, then try again.", "Not understood: ", "Not connected", "Current  ", "Next  ",
+        " of ", " (stopped)", "This presentation has no slides.", "None yet.",
+    ]
+
     static let html = #"""
 <!doctype html>
 <html lang="en">

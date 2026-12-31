@@ -33,7 +33,7 @@ struct PlaylistBin: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Caps("Playlists")
+                Caps(tr("Playlists"))
                 Spacer()
                 Button { newFolder() } label: { Image(systemName: "folder.badge.plus").font(.system(size: 11)) }
                     .buttonStyle(.plain).foregroundStyle(Signal.inkMuted).help("New folder")

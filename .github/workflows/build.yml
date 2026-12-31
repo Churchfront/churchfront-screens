@@ -23,6 +23,8 @@ jobs:
         run: LIMIT=600 zsh Tools/dev/run_selftests.sh
       - name: Claude connector lists tools without opening the app
         run: python3 Tools/dev/connector_test.py "$(swift build --show-bin-path)/cuescreens-mcp"
+      - name: Every text has a translation
+        run: python3 Tools/dev/check_translations.py
       - name: Release build
         run: swift build -c release
       - name: App bundle
