@@ -1224,19 +1224,19 @@ struct ShowConfig: Codable {
         playlists = c.decodeLossy([Playlist].self, forKey: .playlists) ?? []
         screens = c.decodeLossy([ScreenConfig].self, forKey: .screens) ?? []
         looks = c.decodeLossy([Look].self, forKey: .looks) ?? []
-        lookID = try? c.decode(UUID.self, forKey: .lookID)
+        lookID = c.lenient(UUID.self, .lookID)
         stageLayouts = c.decodeLossy([StageLayout].self, forKey: .stageLayouts) ?? []
         props = c.decodeLossy([Prop].self, forKey: .props) ?? []
         messages = c.decodeLossy([MessageDef].self, forKey: .messages) ?? []
         timers = c.decodeLossy([TimerDef].self, forKey: .timers) ?? []
         macros = c.decodeLossy([Macro].self, forKey: .macros) ?? []
         mappings = c.decodeLossy([ControlMapping].self, forKey: .mappings) ?? []
-        control = (try? c.decode(ControlSettings.self, forKey: .control)) ?? ControlSettings()
+        control = c.lenient(ControlSettings.self, .control) ?? ControlSettings()
         media = c.decodeLossy([MediaRef].self, forKey: .media) ?? []
-        logo = try? c.decode(MediaRef.self, forKey: .logo)
-        transition = (try? c.decode(Double.self, forKey: .transition)) ?? 0.4
-        slideTransition = (try? c.decode(Transition.self, forKey: .slideTransition)) ?? Transition(kind: .dissolve, duration: transition)
-        mediaTransition = (try? c.decode(Transition.self, forKey: .mediaTransition)) ?? Transition(kind: .dissolve, duration: max(transition, 0.6))
+        logo = c.lenient(MediaRef.self, .logo)
+        transition = c.lenient(Double.self, .transition) ?? 0.4
+        slideTransition = c.lenient(Transition.self, .slideTransition) ?? Transition(kind: .dissolve, duration: transition)
+        mediaTransition = c.lenient(Transition.self, .mediaTransition) ?? Transition(kind: .dissolve, duration: max(transition, 0.6))
         audioPlaylists = c.decodeLossy([AudioPlaylist].self, forKey: .audioPlaylists) ?? []
         macroCollections = c.decodeLossy([ItemCollection].self, forKey: .macroCollections) ?? []
         propCollections = c.decodeLossy([ItemCollection].self, forKey: .propCollections) ?? []
@@ -1246,11 +1246,11 @@ struct ShowConfig: Codable {
         mediaFolders = c.decodeLossy([MediaFolder].self, forKey: .mediaFolders) ?? []
         serviceTimes = c.decodeLossy([ServiceTime].self, forKey: .serviceTimes) ?? []
         playlistFolders = c.decodeLossy([ItemCollection].self, forKey: .playlistFolders) ?? []
-        actionColors = (try? c.decode([String: RGBA].self, forKey: .actionColors)) ?? [:]
-        softLoops = (try? c.decode([String].self, forKey: .softLoops)) ?? []
-        directorLinks = (try? c.decode([String: UUID].self, forKey: .directorLinks)) ?? [:]
-        typeThemes = try? c.decode([String: UUID].self, forKey: .typeThemes)
-        showProfile = (try? c.decode(ShowProfile.self, forKey: .showProfile)) ?? ShowProfile()
+        actionColors = c.lenient([String: RGBA].self, .actionColors) ?? [:]
+        softLoops = c.lenient([String].self, .softLoops) ?? []
+        directorLinks = c.lenient([String: UUID].self, .directorLinks) ?? [:]
+        typeThemes = c.lenient([String: UUID].self, .typeThemes)
+        showProfile = c.lenient(ShowProfile.self, .showProfile) ?? ShowProfile()
     }
 }
 

@@ -26,6 +26,7 @@ enum BugfixSelfTest {
             lenientDecoding(check)
             replaceByName(check)
             storeFailures(check)
+            UpgradeSelfTest.run(check)
             await usageTest1018(check)
             slideMoves(check)
             namedFiles(check)
@@ -275,18 +276,25 @@ enum BugfixSelfTest {
         check("13.unreadable.locked", s.showFileLocked)
         check("13.unreadable.notOverwritten", (try? Data(contentsOf: showFile)) == original)
         check("13.unreadable.noStarterLibrary", s.presentations.isEmpty)
+        // Without show.json there's no telling which version the library is, so its presentations aren't saved over either.
+        s.update(Presentation(name: "Should not be saved")); s.saveNow()
+        check("13.unreadable.nothingSaved", s.refusal != nil && (try? fm.contentsOfDirectory(atPath: root.appendingPathComponent("Presentations").path)) == [])
+        try? fm.removeItem(at: root)
 
         // A presentation that can't be written (the folder read only) stays dirty and saves once it can.
+        try? fm.createDirectory(at: root.appendingPathComponent("Presentations"), withIntermediateDirectories: true)
+        try? original.write(to: showFile)
+        let w = Store(root: root)
         let dir = root.appendingPathComponent("Presentations")
         try? fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: dir.path)
         let p = Presentation(name: "Unsaved", groups: [SlideGroup(name: "V", color: .white, slides: [.text("x")])])
-        let before = s.problems.count
-        s.update(p)
-        s.saveNow()
+        let before = w.problems.count
+        w.update(p)
+        w.saveNow()
         let file = dir.appendingPathComponent("Unsaved.json")   // named as in the app
-        check("16.failedSave.reported", s.problems.count > before && !fm.fileExists(atPath: file.path))
+        check("16.failedSave.reported", w.problems.count > before && !fm.fileExists(atPath: file.path))
         try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dir.path)
-        s.saveNow()
+        w.saveNow()
         check("16.failedSave.retried", fm.fileExists(atPath: file.path))
         try? fm.removeItem(at: root)
     }

@@ -24,7 +24,10 @@ enum LibraryBundle {
     private static let prefix = "cuescreens-bundle:"
 
     struct Payload: Codable {
-        var version = 2
+        var version = Payload.newest
+        static let newest = 2
+        /// The stored format of what is inside, as show.json records it (LibraryUpgrade).
+        var schemaVersion = LibraryUpgrade.current
         var playlists: [Playlist] = []
         var presentations: [Presentation] = []
         var themes: [Theme] = []
@@ -42,6 +45,7 @@ enum LibraryBundle {
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             version = (try? c.decode(Int.self, forKey: .version)) ?? 1
+            schemaVersion = (try? c.decode(Int.self, forKey: .schemaVersion)) ?? 0
             playlists = c.decodeLossy([Playlist].self, forKey: .playlists) ?? []
             presentations = c.decodeLossy([Presentation].self, forKey: .presentations) ?? []
             themes = c.decodeLossy([Theme].self, forKey: .themes) ?? []
@@ -208,13 +212,18 @@ enum LibraryBundle {
         let fm = FileManager.default
         let tmp = try ImageImport.unzip(url)
         defer { try? fm.removeItem(at: tmp) }
-        guard let data = try? Data(contentsOf: tmp.appendingPathComponent("cuescreens.json")),
-              var payload = try? JSONDecoder().decode(Payload.self, from: data) else {
-            throw ImportError.unreadable(url.lastPathComponent)
-        }
+        guard let raw = try? Data(contentsOf: tmp.appendingPathComponent("cuescreens.json")) else { throw ImportError.unreadable(url.lastPathComponent) }
+        // A file from an older version goes through the same steps as an older library; one from a newer version is refused.
+        let data = try LibraryUpgrade.upgradedBundle(raw)
+        let log = DropLog()
+        let dec = JSONDecoder(); dec.userInfo[DropLog.key] = log
+        guard var payload = try? dec.decode(Payload.self, from: data) else { throw ImportError.unreadable(url.lastPathComponent) }
+        guard payload.version <= Payload.newest else { throw LibraryUpgrade.Failure.newer(payload.version) }
 
         // Its media goes into a folder of its own in the library, made only if there is any.
         var r = Report()
+        let dropped = log.take()
+        if !dropped.isEmpty { r.notes.append("\(url.lastPathComponent): " + DropLog.sentence(dropped) + " and did not come in.") }
         var dir: URL?
         var placed: [String: String] = [:]
         mapMedia(&payload) { s in

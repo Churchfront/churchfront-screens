@@ -54,6 +54,41 @@ made-up text in tests, never real song lyrics.
 - Anything that listens on the network or sends to another computer is off in a new library, goes through
   `NetAccess`, and can't be switched on by the Claude connector.
 
+### Changing the stored format
+
+People open the library they have been building for years with each new version of the app. The library (`show.json` and
+the files in `Presentations`) has a version, `schemaVersion` in `show.json`, and
+`Sources/CueScreens/Model/LibraryUpgrade.swift` holds the steps that bring an older one up to date, one version at a
+time. The app copies the files into `Backups` before it writes an upgraded library, and an app that finds a library
+newer than it knows opens it without saving.
+
+**No step is needed** to add a key that has a sensible default when it's missing (decode it with one, as in
+`LenientDecoding.swift`), or to stop using a key.
+
+**Add a step** when an existing file would be read wrongly or lose something: a key or enum case renamed, moved,
+split or removed, a value whose type, unit or meaning changes. Add one as well, with nothing in it, when an older app
+saving the library would do damage: the new version number is what stops it.
+
+To add one:
+
+1. Append a `Step` to `LibraryUpgrade.steps`. The version is the number of steps, so it goes up by itself. Never
+   change, reorder or remove a step that has been in a release.
+2. Work on the raw JSON, not on the app's types (`Presentation`, `ShowConfig`), which will have moved on by the time
+   someone runs the step on an old library.
+3. Leave alone what is already in the new form, and anything that isn't the shape you expect. A step can meet both:
+   a damaged or missing `show.json` counts as version 0, and so does a library last saved by a copy of the app from before
+   versions.
+4. Throw when the step can't go on, and never force unwrap. After a throw nothing is written and the library opens without
+   saving; a crash would stop the app from opening at all.
+5. Change presentations in place. A step can't add or remove their files.
+6. The same steps run on old backups when they are restored and on `.cuescreens` files, where dates are numbers instead of
+   text and `show` holds only the lists the file carries. Change `LibraryBundle.Payload.newest` only when the
+   file's own layout changes.
+
+Then add a check to `Sources/CueScreens/SelfTests/UpgradeSelfTest.swift`: a small library in the old form
+(`library(version:)`, with made-up text) opened with `Store(root:)`, showing that what the step touches comes through,
+that the rest is unchanged, and that running the step on data already in the new form changes nothing.
+
 ### Working with other companies' software
 
 Build only from our own ideas and public information. Integrations use only what another company publishes for that

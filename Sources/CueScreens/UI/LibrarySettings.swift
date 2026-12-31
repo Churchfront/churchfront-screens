@@ -22,8 +22,12 @@ struct LibrarySettings: View {
                     Button(store.root.path) { NSWorkspace.shared.activateFileViewerSelecting([store.root]) }.buttonStyle(.link)
                 }
                 if Store.openedWithoutSaving {
-                    Label("Opened without saving: another Mac had this library open. Changes here aren't saved.", systemImage: "lock")
+                    Label(store.refusal.map { "Opened without saving. \($0.title). \($0.message)" }
+                          ?? "Opened without saving: another Mac had this library open. Changes here aren't saved.", systemImage: "lock")
                         .foregroundStyle(Signal.warning)
+                }
+                ForEach(store.unreadNotes, id: \.self) { n in
+                    Label(n, systemImage: "exclamationmark.triangle").foregroundStyle(Signal.warning)
                 }
                 HStack {
                     Button("Move Library…") { moveLibrary() }
@@ -39,7 +43,7 @@ struct LibrarySettings: View {
                     Text(backups.entries.first.map { Self.when.string(from: $0.date) } ?? "None yet")
                 }
                 HStack {
-                    Button("Back up now") { backups.backUp(note: "by hand"); note = "Backed up." }
+                    Button("Back up now") { note = backups.backUp(note: "by hand") == nil ? "Not backed up." : "Backed up." }
                     Button("Show backups in Finder") {
                         try? FileManager.default.createDirectory(at: backups.folder, withIntermediateDirectories: true)
                         NSWorkspace.shared.activateFileViewerSelecting([backups.folder])
@@ -56,7 +60,7 @@ struct LibrarySettings: View {
                     }
                 }
                 if backups.entries.count > 10 { Text("\(backups.entries.count - 10) older in Finder.").font(.caption).foregroundStyle(.secondary) }
-                Text("Every day Churchfront Screens saves a copy of your slides and settings (not media), keeping the last \(Backups.keep). Restoring makes a backup of now first, and Edit > Undo takes it back. Screens keep their outputs.")
+                Text("Every day Churchfront Screens saves a copy of your slides and settings (not media), keeping the last \(Backups.keep). The files as they were before an upgrade are kept as well, the last \(Backups.keepOriginals). Restoring makes a backup of now first, and Edit > Undo takes it back. Screens keep their outputs.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: { Text("Backups") }
 
@@ -81,7 +85,10 @@ struct LibrarySettings: View {
         .confirmationDialog("Restore the backup from \(restoring.map { Self.when.string(from: $0.date) } ?? "")?",
                             isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }), presenting: restoring) { e in
             Button("Restore") {
-                do { try backups.restore(e); note = "Restored. Edit > Undo takes it back." } catch { note = "Couldn't read that backup: \(error.localizedDescription)" }
+                do {
+                    let unread = try backups.restore(e)
+                    note = "Restored. Edit > Undo takes it back." + (unread.isEmpty ? "" : " Not in it: " + unread.joined(separator: "; "))
+                } catch { note = "Couldn't restore that backup: \(error.localizedDescription)" }
                 check()
             }
         } message: { e in
@@ -103,7 +110,8 @@ struct LibrarySettings: View {
             if missing {
                 Button("Locate…") { locate(m) }
             } else {
-                Button("Move to media folder…") { moveIn(m) }
+                // Not without saving: the file would move and the library would still point at the old place.
+                Button("Move to media folder…") { moveIn(m) }.disabled(Store.openedWithoutSaving)
             }
         }
     }

@@ -72,6 +72,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Watchdog.shared.start()
             if !ProcessInfo.processInfo.environment.keys.contains(where: { $0.hasPrefix("CUESCREENS_") && $0.hasSuffix("TEST") }) {
                 Backups.shared.start()               // slides and settings, daily
+                // Once the window is up: a library opened without saving, or anything in it that couldn't be read.
+                DispatchQueue.main.async { MainActor.assumeIsolated { LibraryNotice.show(for: Store.shared) } }
                 let gone = MediaCheck.missing().count
                 if gone > 0 { Live.shared.log("Media: \(gone) file\(gone == 1 ? " is" : "s are") missing. Settings, Library and Backups.") }
             }
@@ -109,6 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return .terminateNow
         }
         if ScreensEngineLink.relaunching { return .terminateNow }     // Relaunch: the screens hold
+        if MainActor.assumeIsolated({ LibraryNotice.quitting }) { return .terminateNow }     // already asked, about the library
         return MainActor.assumeIsolated {
             let live = Live.shared
             var showing: [String] = []
@@ -120,9 +123,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if live.message != nil { showing.append("a message") }
             let a = NSAlert()
             a.messageText = "Quit Churchfront Screens?"
+            let saved = Store.openedWithoutSaving ? "The library was opened without saving, so changes made since aren't kept." : "Your library is saved."
             a.informativeText = showing.isEmpty
-                ? "Your library is saved."
-                : "The screens are showing \(ListFormatter.localizedString(byJoining: showing)), and they'll go dark. Your library is saved."
+                ? saved
+                : "The screens are showing \(ListFormatter.localizedString(byJoining: showing)), and they'll go dark. \(saved)"
             let cancel = a.addButton(withTitle: "Cancel")
             let quit = a.addButton(withTitle: "Quit")
             cancel.keyEquivalent = "\r"

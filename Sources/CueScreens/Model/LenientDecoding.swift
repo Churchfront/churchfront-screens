@@ -26,16 +26,23 @@ private struct Lossy<T: Decodable>: Decodable {
     init(from decoder: Decoder) throws {
         // Through a single value container, so the decoder's date strategy applies to dates.
         value = try? decoder.singleValueContainer().decode(T.self)
+        if value == nil { DropLog.note(decoder) }
     }
 }
 
 extension KeyedDecodingContainer {
     /// The list at `key` with any entry that fails left out; nil when the key is missing or not a list.
     func decodeLossy<T: Decodable>(_ type: [T].Type, forKey key: Key) -> [T]? {
-        (try? decode([Lossy<T>].self, forKey: key)).map { $0.compactMap(\.value) }
+        guard let list = lenient([Lossy<T>].self, key) else { return nil }
+        return list.compactMap(\.value)
     }
     /// A value at `key`, or nil when it is missing or does not decode.
-    func lenient<T: Decodable>(_ type: T.Type, _ key: Key) -> T? { try? decode(T.self, forKey: key) }
+    /// One that is there but doesn't decode goes in the decoder's DropLog.
+    func lenient<T: Decodable>(_ type: T.Type, _ key: Key) -> T? {
+        if let v = try? decode(T.self, forKey: key) { return v }
+        if (try? decodeNil(forKey: key)) == false, let d = try? superDecoder(forKey: key) { DropLog.note(d) }
+        return nil
+    }
 }
 
 extension RGBA {

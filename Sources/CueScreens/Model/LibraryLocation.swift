@@ -88,7 +88,8 @@ enum LibraryLocation {
     static func copyLibrary(from src: URL, to dest: URL) throws {
         let fm = FileManager.default
         try fm.createDirectory(at: dest, withIntermediateDirectories: true)
-        for name in ["show.json", "Presentations", "Backups", "Media"] {
+        // The marker of an upgrade that couldn't be undone goes along, with the backup it names, so the copy is put right too.
+        for name in ["show.json", "Presentations", "Backups", "Media", LibraryUpgrade.markerName] {
             let s = src.appendingPathComponent(name), d = dest.appendingPathComponent(name)
             guard fm.fileExists(atPath: s.path), !fm.fileExists(atPath: d.path) else { continue }
             try fm.copyItem(at: s, to: d)

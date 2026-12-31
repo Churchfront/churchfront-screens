@@ -5,7 +5,7 @@ import Observation
 /// The library on disk:
 ///   ~/Documents/CueScreens/Presentations/<name>.json one per presentation, named as in the app (
 ///                                                    the id inside the file is what counts)
-///   ~/Documents/CueScreens/show.json                 everything else
+///   ~/Documents/CueScreens/show.json                 everything else, and the version of the format (LibraryUpgrade)
 ///   ~/Documents/CueScreens/Media/                    copied media, when asked
 /// The remote password is kept in UserDefaults, never in show.json.
 @Observable
@@ -25,8 +25,11 @@ final class Store {
     @ObservationIgnored private var fileNames: [UUID: String] = [:]
     @ObservationIgnored private var showDirty = false
     @ObservationIgnored private var saveTimer: Timer?
+    /// The upgrade steps this library is read with: the app's own, or a self-test's.
+    @ObservationIgnored private let steps: [LibraryUpgrade.Step]
 
-    init(root: URL? = nil) {
+    init(root: URL? = nil, steps: [LibraryUpgrade.Step] = LibraryUpgrade.steps) {
+        self.steps = steps
         if let root {
             self.root = root
         } else {
@@ -42,6 +45,11 @@ final class Store {
             }
         }
         load()
+        // The app's own library: nothing else that writes to it (backups, undo) may either.
+        if root == nil, refusal != nil {
+            Store.readOnly = true
+            Store.openedWithoutSaving = true
+        }
     }
 
     // MARK: Loading
@@ -67,39 +75,65 @@ final class Store {
         return changed ? (Data(text.utf8), true) : (data, false)
     }
 
+    /// A presentation file, decoded. Every other key can be missing, but one without an id isn't a presentation: it
+    /// would decode to an empty one, and be saved over.
+    static func presentation(from data: Data, _ dec: JSONDecoder) -> Presentation? {
+        struct Identity: Decodable { var id: UUID }
+        guard (try? dec.decode(Identity.self, from: data)) != nil else { return nil }
+        return try? dec.decode(Presentation.self, from: data)
+    }
+
     func load() {
         let fm = FileManager.default
-        try? fm.createDirectory(at: presentationsDir, withIntermediateDirectories: true)
-        try? fm.createDirectory(at: mediaDir, withIntermediateDirectories: true)
+        // An older library is backed up and upgraded here, before anything below can save over it.
+        unreadNotes = []; lossyShow = false; lossyFiles = []; refusal = nil
+        let opened = LibraryUpgrade.open(root, canWrite: canSave, steps: steps)
+        refusal = opened.refusal
+        unreadNotes = opened.tell
+        opened.log.forEach(log)
+        if let refusal { report("opened without saving. \(refusal.message)") }
+        if canSave {
+            try? fm.createDirectory(at: presentationsDir, withIntermediateDirectories: true)
+            try? fm.createDirectory(at: mediaDir, withIntermediateDirectories: true)
+        }
+        let dropped = DropLog()
         let dec = JSONDecoder()
         dec.dateDecodingStrategy = .iso8601
+        dec.userInfo[DropLog.key] = dropped
+        /// Where an entry that was left out can still be found.
+        let kept = opened.originals.map { "What was left out is in the backup \($0.lastPathComponent)." }
+            ?? (canSave ? "What was left out stays in the file, and a backup is made before the file is saved over." : "The file is left as it is.")
 
         // A show.json that is there but can't be read (permissions, a cloud copy not
         // downloaded, a disk error) is not a first launch: the app runs on the
-        // defaults and never writes over that file this session.
+        // defaults and never writes over that file this session. Nor over the presentations: without show.json
+        // there's no telling which version they are.
         let showMissing = !fm.fileExists(atPath: showFile.path)
-        var unreadable = false
-        if !showMissing, (try? Data(contentsOf: showFile)) == nil {
-            do { _ = try Data(contentsOf: showFile) } catch {
-                unreadable = true
-                showFileLocked = true
-                report("show.json could not be read (\(error.localizedDescription)). Running on defaults; it will not be saved over.")
-            }
-        }
-        if unreadable {
+        if !showMissing, opened.files.show == nil {
+            showFileLocked = true
             show = Defaults.show()
             showDirty = false
-        } else if let raw = try? Data(contentsOf: showFile) {
+        } else if let raw = opened.files.show {
             let (data, moved) = remapMedia(raw)
             if moved { showDirty = true }
             do {
                 show = try dec.decode(ShowConfig.self, from: data)
+                let lost = dropped.take()
+                if !lost.isEmpty {
+                    lossyShow = opened.originals == nil
+                    unread("In your settings and playlists, \(DropLog.sentence(lost)). \(kept)")
+                }
             } catch {
-                // Never overwrite a file we could not read: move it aside first.
-                let aside = root.appendingPathComponent("show.unreadable-\(Int(Date().timeIntervalSince1970)).json")
-                try? fm.moveItem(at: showFile, to: aside)
+                _ = dropped.take()
                 show = Defaults.show()
                 showDirty = true
+                // Never overwrite a file we could not read: move it aside first, and leave it when it won't move.
+                let aside = root.appendingPathComponent("show.unreadable-\(Int(Date().timeIntervalSince1970)).json")
+                var place = "show.json"
+                if canSave {
+                    do { try fm.moveItem(at: showFile, to: aside); place = aside.lastPathComponent } catch { showFileLocked = true; showDirty = false }
+                }
+                unread("show.json is damaged, so your playlists, looks, themes and settings are the starting ones. The damaged file is kept in the library as \(place). Settings, Library and Backups can bring back an earlier copy.")
             }
         } else {
             show = Defaults.show()
@@ -123,18 +157,34 @@ final class Store {
         if show.control.vocalEnabled { show.control.vocalEnabled = false; showDirty = true }
 
         var list: [Presentation] = []
-        let files = (try? fm.contentsOfDirectory(at: presentationsDir, includingPropertiesForKeys: nil)) ?? []
-        for f in files where f.pathExtension == "json" {
-            if let raw = try? Data(contentsOf: f) {
-                let (data, moved) = remapMedia(raw)
-                if let p = try? dec.decode(Presentation.self, from: data) {
-                    list.append(p)
-                    fileNames[p.id] = f.lastPathComponent
-                    if moved { dirty.insert(p.id) }
-                }
+        var damaged = opened.files.unread
+        fileNames = [:]
+        for (name, raw) in opened.files.presentations.sorted(by: { $0.key < $1.key }) {
+            let (data, moved) = remapMedia(raw)
+            guard let p = Self.presentation(from: data, dec) else { _ = dropped.take(); damaged.append(name); continue }
+            let lost = dropped.take()
+            // Two files with one id (a copy made in Finder, or by a cloud folder when two Macs saved): the one changed
+            // last is used, and the other file is left alone.
+            if let i = list.firstIndex(where: { $0.id == p.id }), let other = fileNames[p.id] {
+                let newer = p.modified > list[i].modified
+                if p != list[i] { unread("\(newer ? other : name) and \(newer ? name : other) are two versions of one presentation. The one changed last (\(newer ? name : other)) is used; the other file is left as it is in the Presentations folder.") }
+                guard newer else { continue }
+                list.remove(at: i)
+                dirty.remove(p.id)
+                lossyFiles.remove(other)
+            }
+            list.append(p)
+            fileNames[p.id] = name
+            if moved { dirty.insert(p.id) }
+            if !lost.isEmpty {
+                if opened.originals == nil { lossyFiles.insert(name) }
+                unread("In \(p.name), \(DropLog.sentence(lost)). \(kept)")
             }
         }
-        if list.isEmpty && showDirty && !showFileLocked && showMissing {
+        if !damaged.isEmpty {
+            unread("\(damaged.count == 1 ? "This presentation file" : "These presentation files") couldn't be read: \(damaged.sorted().joined(separator: ", ")). \(damaged.count == 1 ? "It's" : "They're") left as \(damaged.count == 1 ? "it is" : "they are") in the library's Presentations folder, and never saved over.")
+        }
+        if list.isEmpty && damaged.isEmpty && showDirty && !showFileLocked && showMissing {
             // First launch: a starter library.
             list = Defaults.presentations(themes: show.themes)
             list.forEach { dirty.insert($0.id) }
@@ -321,7 +371,7 @@ final class Store {
         presentations.removeAll { $0.id == id }
         // Moved to the Trash, so a mistake can be undone in Finder.
         let f = presentationsDir.appendingPathComponent(fileNames[id] ?? "\(id.uuidString).json")
-        if !Store.readOnly {
+        if canSave {
             try? FileManager.default.trashItem(at: f, resultingItemURL: nil)
             fileNames[id] = nil
         }
@@ -556,7 +606,7 @@ final class Store {
     func redo() { if undoManager.canRedo { undoManager.redo() } else { NSSound.beep() } }
 
     private func scheduleSave() {
-        guard !Store.readOnly else { return }
+        guard canSave else { return }
         saveTimer?.invalidate()
         saveTimer = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: false) { [weak self] _ in
             self?.saveNow()
@@ -565,7 +615,8 @@ final class Store {
 
     /// The file a presentation is saved in: its name, made safe for Finder ("/" and ":" become "-"),
     /// and " 2", " 3"... when another presentation already has that file. A file that already fits keeps
-    /// its number, so names don't shuffle between launches.
+    /// its number, so names don't shuffle between launches. A file in the folder that isn't one of ours (one that
+    /// couldn't be read, or arrived since) counts as taken, so no save lands on it.
     func fileName(for p: Presentation) -> String {
         var base = p.name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
             .components(separatedBy: .controlCharacters).joined()
@@ -578,13 +629,14 @@ final class Store {
         if let mine = fileNames[p.id] {
             for n in 1...999 where candidate(n).lowercased() == mine.lowercased() && !taken.contains(mine.lowercased()) { return candidate(n) }
         }
+        func onDisk(_ name: String) -> Bool { FileManager.default.fileExists(atPath: presentationsDir.appendingPathComponent(name).path) }
         var n = 1
-        while taken.contains(candidate(n).lowercased()) { n += 1 }
+        while taken.contains(candidate(n).lowercased()) || onDisk(candidate(n)) { n += 1 }
         return candidate(n)
     }
 
     func saveNow() {
-        guard !Store.readOnly else { dirty.removeAll(); showDirty = false; return }
+        guard canSave else { dirty.removeAll(); showDirty = false; return }
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
         enc.dateEncodingStrategy = .iso8601
@@ -592,6 +644,7 @@ final class Store {
         var failed = Set<UUID>()
         for id in dirty {
             guard let p = presentation(id) else { continue }     // deleted since
+            if let f = fileNames[id], lossyFiles.contains(f), !keepLossy() { failed.insert(id); continue }
             do {
                 let data = try enc.encode(p)
                 // Named as in the app. A rename writes the new file, then removes the old one.
@@ -611,7 +664,7 @@ final class Store {
             }
         }
         dirty = failed
-        if showDirty && !showFileLocked {
+        if showDirty && !showFileLocked && (!lossyShow || keepLossy()) {
             var copy = show
             Self.saveRemotePassword(copy.control.remotePassword)
             UserDefaults.standard.set(copy.control.allowRemoteControl, forKey: "allowRemoteControl")
@@ -620,12 +673,49 @@ final class Store {
             copy.control.allowRemoteControl = false
             copy.control.allowedHosts = []
             do {
-                let data = try enc.encode(copy)
+                let data = try enc.encode(StoredShow(show: copy, version: steps.count))
                 try data.write(to: showFile, options: .atomic)
                 showDirty = false
             } catch {
                 report("show.json could not be saved: \(error.localizedDescription)")
             }
+        }
+    }
+
+    /// show.json as it is stored: the show and the library's version beside it. The version isn't part of ShowConfig,
+    /// so undo, a restore or an edit from the connector can't change it.
+    private struct StoredShow: Encodable {
+        var show: ShowConfig
+        var version: Int
+        func encode(to encoder: Encoder) throws {
+            try show.encode(to: encoder)
+            var c = encoder.container(keyedBy: NameKey.self)
+            try c.encode(version, forKey: NameKey(stringLiteral: LibraryUpgrade.versionKey))
+        }
+    }
+
+    /// Why nothing is saved this session (a newer library, a backup or an upgrade that failed); nil when it saves.
+    @ObservationIgnored private(set) var refusal: LibraryUpgrade.Refusal?
+    private var canSave: Bool { !Store.readOnly && refusal == nil }
+
+    /// What in the library couldn't be read, for the operator: shown at launch and in Settings, Library and Backups.
+    @ObservationIgnored private(set) var unreadNotes: [String] = []
+    private func unread(_ s: String) { unreadNotes.append(s); report(s) }
+
+    /// Files on disk with entries that were left out in memory: a backup of them is made before one is saved over.
+    @ObservationIgnored private var lossyShow = false
+    @ObservationIgnored private var lossyFiles = Set<String>()
+
+    /// Backs up the files as they are, once. Without that backup they aren't saved over; the change stays to be saved.
+    private func keepLossy() -> Bool {
+        do {
+            let b = try Backups.keepOriginals(of: root, before: "saving without the entries that couldn't be read")
+            log("the files with entries that couldn't be read are kept in Backups, \(b.lastPathComponent)")
+            lossyShow = false; lossyFiles = []
+            return true
+        } catch {
+            report("not saved, because the entries that couldn't be read couldn't be backed up first: \(error.localizedDescription)")
+            return false
         }
     }
 
@@ -636,6 +726,10 @@ final class Store {
 
     private func report(_ s: String) {
         problems.append(s)
+        log(s)
+    }
+
+    private func log(_ s: String) {
         NSLog("CueScreens library: %@", s)
         DispatchQueue.main.async { MainActor.assumeIsolated { Live.shared.log("Library: \(s)") } }
     }

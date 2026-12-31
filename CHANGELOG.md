@@ -5,7 +5,28 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+### Added
+- The library records the version of its format (`schemaVersion` in show.json). An older library is upgraded step by
+  step when it opens, after its files are copied to Backups as they are. The last 10 of these backups are kept
+  apart from the 30 daily ones. An upgrade that is interrupted is undone from that backup and started over.
+- A library saved by a newer version of the app opens without saving, or the app can quit; it is never saved over. The
+  same goes for a library that can't be read, backed up or upgraded.
+- The app says at launch, and in Settings, Library and Backups, what in the library couldn't be read: a damaged
+  show.json, presentation files by name, and entries left out of a list.
+- Restoring a backup and importing a playlist file upgrade what an older version made and refuse what a newer one made.
+  Playlist files now record the format too.
+
+### Changed
+- When show.json is there but can't be read, nothing is saved, where before presentations still were.
+- A backup isn't restored when a backup of the library as it is now can't be made first.
+
 ### Fixed
+- Saving could write over a presentation file that couldn't be read, or one of two files with the same id, when a
+  presentation had the same name.
+- Entries that couldn't be read were lost at the next save. The files are copied to Backups first.
+- A damaged show.json that couldn't be moved aside was saved over.
+- A read-only open (the screens engine, or a library another Mac has open) no longer moves a damaged show.json aside or
+  makes folders.
 - Claude no longer opens the app by starting up or beginning a new chat. The connector (0.2.2) lists its tools from
   the open app, the copy saved last time, or a copy packaged with it; only using a tool opens the app.
 
